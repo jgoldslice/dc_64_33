@@ -8,7 +8,9 @@
   const main=document.querySelector('.shell main');
   if(!main)return;
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
-  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  const paneProperties=['--v94-left','--v94-top','--v94-width','--v94-height'];
+  const translate=x=>'translate3d('+x+'px,0,0)';
   const debug=window.__blueprintMotionDebug={
     prepares:0,snapshots:0,lastPrepareMs:0,lastSettleMs:0,interruptions:0,
     owner:null,liveTranslation:0
@@ -34,9 +36,12 @@
   }
   function overlayOpen(){
     if(document.querySelector('.modal-back.open'))return true;
-    return [...document.querySelectorAll('[role="dialog"],.opening-overlay')]
-      .some(el=>!el.hidden&&el.getClientRects().length&&
-        getComputedStyle(el).visibility!=='hidden');
+    for(const el of document.querySelectorAll('dialog[open],[role="dialog"],.opening-overlay')){
+      // Most dialogs stay mounted inside hidden backdrops. Skip their geometry.
+      if(el.closest('[hidden],#modalBack:not(.open)'))continue;
+      if(el.getClientRects().length&&getComputedStyle(el).visibility!=='hidden')return true;
+    }
+    return false;
   }
   function cancelFrame(){
     if(frame){cancelAnimationFrame(frame);frame=0;}
@@ -46,10 +51,11 @@
     const m=motion;motion=null;
     if(!m)return;
     if(m.timer)clearTimeout(m.timer);
-    if(m.listener)m.source.removeEventListener('transitionend',m.listener);
-    for(const [node,original] of [[m.source,m.sourceStyle],[m.target,m.targetStyle]]){
+    for(const animation of m.animations)animation.cancel();
+    for(const {node,transform,priority} of m.panes){
       node.classList.remove('v94-live-pane','v94-live-source','v94-live-target');
-      node.style.cssText=original;
+      for(const property of paneProperties)node.style.removeProperty(property);
+      node.style.setProperty('transform',transform,priority);
     }
     m.parent.style.minHeight=m.parentMinHeight;
     m.target.inert=m.targetInert;
@@ -60,9 +66,9 @@
   }
   function finish(commit){
     if(!motion)return;
-    const dest=motion.to;
+    const {source,to}=motion;
     cleanup();
-    if(commit)tab(dest);
+    if(commit&&source.classList.contains('active'))tab(to);
   }
   function prepare(from,to,direction){
     if(motion)return;
@@ -70,14 +76,17 @@
     const source=document.getElementById(from),target=document.getElementById(to);
     if(!source||!target)return;
     const rect=source.getBoundingClientRect(),parent=source.parentElement;
+    if(!rect.width)return;
+    const easing=getComputedStyle(document.documentElement).getPropertyValue('--blueprint-motion-ease').trim()||'ease-out';
     const parentMinHeight=parent.style.minHeight;
     parent.style.minHeight=Math.ceil(Math.max(parent.getBoundingClientRect().height,
       source.offsetHeight))+'px';
     const current={
-      source,target,to,direction,width:rect.width,parent,parentMinHeight,
-      sourceStyle:source.style.cssText,targetStyle:target.style.cssText,
+      source,target,to,direction,width:rect.width,parent,parentMinHeight,easing,
       targetInert:target.inert,targetAria:target.getAttribute('aria-hidden'),
-      timer:0,listener:null,commit:false,progress:0
+      panes:[source,target].map(node=>({node,transform:node.style.transform,
+        priority:node.style.getPropertyPriority('transform')})),
+      timer:0,animations:[],commit:false
     };
     for(const node of [source,target]){
       node.style.setProperty('--v94-left',rect.left+'px');
@@ -100,9 +109,10 @@
     if(!motion)return;
     const m=motion;
     const travel=clamp(px*m.direction,0,m.width)*m.direction;
-    m.progress=Math.abs(travel)/m.width;
-    m.source.style.transform='translate3d('+travel+'px,0,0)';
-    m.target.style.transform='translate3d('+(travel-m.direction*m.width)+'px,0,0)';
+    if(travel===m.travel)return;
+    m.travel=travel;
+    m.source.style.transform=translate(travel);
+    m.target.style.transform=translate(travel-m.direction*m.width);
     debug.liveTranslation=travel;
   }
   function paintSoon(px){
@@ -111,31 +121,26 @@
     if(frame)return;
     frame=requestAnimationFrame(()=>{frame=0;if(motion)paint(motion.nextPixels);});
   }
-  function settle(commit,velocity){
-    if(!motion)return;
-    // A fast flick may end before the pending animation frame paints.
-    // Flush its last sampled position before computing the remaining travel.
-    if(frame&&Number.isFinite(motion.nextPixels)){
-      const next=motion.nextPixels;
-      cancelFrame();
-      paint(next);
-    }else cancelFrame();
-    const m=motion,position=m.progress;
+  function settle(commit,velocity,releasePixels=motion?.nextPixels){
+    const m=motion;
+    if(!m)return;
+    cancelFrame();
+    if(Number.isFinite(releasePixels))paint(releasePixels);
+    const position=Math.abs(m.travel)/m.width;
     const remaining=commit?1-position:position;
-    const duration=reduced()?0:Math.round(clamp(
+    const duration=reducedMotion.matches||!remaining?0:Math.round(clamp(
       70+remaining*165/(1+Math.min(Math.abs(velocity),1)),70,235));
     debug.lastSettleMs=duration;
     m.commit=commit;
-    if(!duration){finish(commit);return;}
-    const transition='transform '+duration+'ms cubic-bezier(.22,.8,.26,1)';
-    for(const node of [m.source,m.target])node.style.transition=transition;
-    // Force the browser to establish the current position before settling.
-    void m.source.offsetWidth;
-    paint(commit?m.direction*m.width:0);
-    let finished=false;
-    const complete=()=>{if(finished||motion!==m)return;finished=true;finish(commit);};
-    m.listener=e=>{if(e.target===m.source&&e.propertyName==='transform')complete();};
-    m.source.addEventListener('transitionend',m.listener);
+    if(!duration||typeof m.source.animate!=='function'){finish(commit);return;}
+    // Explicit endpoints let the browser settle transforms without forcing layout.
+    const width=m.direction*m.width,end=commit?width:0;
+    const animate=(node,offset)=>node.animate([
+      {transform:translate(m.travel-offset)}, {transform:translate(end-offset)}
+    ],{duration,easing:m.easing,fill:'both'});
+    m.animations.push(animate(m.source,0),animate(m.target,width));
+    const complete=()=>{if(motion===m)finish(commit);};
+    m.animations[0].onfinish=complete;
     m.timer=setTimeout(complete,duration+75);
   }
   function interrupt(){
@@ -146,7 +151,7 @@
   main.addEventListener('touchstart',e=>{
     interrupt();
     gesture=null;debug.owner=null;
-    if(e.touches.length!==1||overlayOpen()||protectedTarget(e.target)||
+    if(e.touches.length!==1||protectedTarget(e.target)||overlayOpen()||
       window.getSelection()?.toString().trim())return;
     const active=document.querySelector('.view.active');
     if(!active||!tabs.includes(active.id)||!active.contains(e.target))return;
@@ -170,7 +175,7 @@
     const touch=e.touches[0],dx=touch.clientX-g.x,dy=touch.clientY-g.y;
     const now=performance.now();
     g.points.push({x:touch.clientX,t:now});
-    g.points=g.points.filter(p=>now-p.t<140).slice(-10);
+    while(g.points.length>10||now-g.points[0].t>=140)g.points.shift();
     if(!g.locked){
       if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)*1.2){
         g.vertical=true;gesture=null;return;
@@ -181,7 +186,7 @@
       if(next<0||next>=tabs.length){gesture=null;return;}
       g.locked=true;g.direction=direction;g.to=tabs[next];
       debug.owner='tabs';
-      if(!reduced())prepare(g.from,g.to,direction);
+      if(!reducedMotion.matches)prepare(g.from,g.to,direction);
     }
     if(e.cancelable)e.preventDefault();
     if(motion)paintSoon(dx);
@@ -203,17 +208,19 @@
     const threshold=Math.min(95,Math.max(70,innerWidth*.21));
     const commit=(distance>=threshold||(distance>=36&&velocity>=.5))&&
       Math.abs(dx)>Math.abs(dy)*1.3;
-    if(reduced()){if(commit)tab(g.to);return;}
-    // Use the actual release coordinate, not an older 60/120Hz frame.
-    if(motion)paint(dx);
-    if(motion)settle(commit,velocity);
+    if(motion)settle(commit,velocity,dx);
+    else if(commit)tab(g.to);
   },{passive:true});
   main.addEventListener('touchcancel',()=>{
     gesture=null;debug.owner=null;if(motion)settle(false,0);
   },{passive:true});
-  document.querySelector('.bottom-nav')?.addEventListener('pointerdown',()=>{
-    gesture=null;if(motion)cleanup();
-  },true);
+  const nav=document.querySelector('.bottom-nav');
+  function cancelForNavigation(){gesture=null;debug.owner=null;cleanup();}
+  nav?.addEventListener('pointerdown',cancelForNavigation,true);
+  nav?.addEventListener('click',cancelForNavigation,true);
+  reducedMotion.addEventListener('change',event=>{
+    if(event.matches&&motion)finish(motion.commit);
+  });
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){gesture=null;if(motion)finish(motion.commit);}
   });

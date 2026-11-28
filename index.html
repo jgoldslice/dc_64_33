@@ -964,12 +964,12 @@ function dayLines(date){
   const {events,scheduled,due}=weekDayItems(date);
   const check=t=>`<label class="bp-cal-task-check"><input type="checkbox" data-task-check="${esc(t.id)}" aria-label="Complete ${esc(t.title)}" ${t.done?'checked':''}></label>`;
   const taskTitle=t=>`<button type="button" class="bp-cal-task-title" data-bp-jump-task="${esc(t.id)}" aria-label="Find ${esc(t.title)} in Plan">${esc(t.title)}</button>`;
-  const tasks=[
-    ...scheduled.map(t=>`<div class="day-line bp-cal-task ${t.done?'bp-cal-task-completed':''}">${check(t)}<span class="when">${timeText(t.scheduledTime)}</span>${taskTitle(t)}</div>`),
-    ...due.map(t=>`<div class="day-line bp-cal-due ${t.done?'bp-cal-task-completed':''}">${check(t)}${taskTitle(t)}<span class="due-mark">DUE</span></div>`)
+  const limit=7,total=scheduled.length+due.length;
+  const shown=[
+    ...scheduled.slice(0,limit).map(t=>`<div class="day-line bp-cal-task ${t.done?'bp-cal-task-completed':''}">${check(t)}<span class="when">${timeText(t.scheduledTime)}</span>${taskTitle(t)}</div>`),
+    ...due.slice(0,Math.max(0,limit-scheduled.length)).map(t=>`<div class="day-line bp-cal-due ${t.done?'bp-cal-task-completed':''}">${check(t)}${taskTitle(t)}<span class="due-mark">DUE</span></div>`)
   ];
-  const shown=tasks.slice(0,7);
-  const more=tasks.length>7?`<button type="button" class="bp-week-more" data-bp-week-more="${esc(date)}" aria-label="Show all tasks and events for ${esc(date)}">+${tasks.length-7} more tasks</button>`:'';
+  const more=total>limit?`<button type="button" class="bp-week-more" data-bp-week-more="${esc(date)}" aria-label="Show all tasks and events for ${esc(date)}">+${total-limit} more tasks</button>`:'';
   return [...events.map(e=>`<p class="day-line bp-cal-event"><span class="bp-cal-event-icon" aria-hidden="true">◷</span> <span class="when">${timeText(e.time)} </span>${esc(e.title)}</p>`),
     ...shown,more].join('')||'<p class="day-empty">—</p>';
 }
