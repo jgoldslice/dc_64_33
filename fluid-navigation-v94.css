@@ -3,7 +3,10 @@
 :root{
   --blueprint-motion-feedback:110ms;
   --blueprint-motion-fast:155ms;
-  --blueprint-motion-ease:cubic-bezier(.2,.75,.22,1);
+  --blueprint-motion-sheet:170ms;
+  --blueprint-motion-ease:cubic-bezier(.22,.8,.26,1);
+  --blueprint-sheet-radius:20px;
+  --blueprint-sheet-shadow:0 16px 55px #0003;
 }
 .v94-live-pane{
   display:block!important;position:fixed!important;
@@ -24,16 +27,21 @@
 @keyframes blueprint-v91-arrive{
   from{opacity:.25;transform:translate3d(0,5px,0)}to{opacity:1;transform:none}
 }
-#projectWorkspace:not([hidden]) .v6-project-title{
-  animation:blueprint-v91-arrive var(--blueprint-motion-fast) var(--blueprint-motion-ease)
+@keyframes blueprint-sheet-arrive{
+  from{opacity:0;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}
 }
-#projectWorkspace .v6-project-tabs button{
-  transition:background-color var(--blueprint-motion-feedback) ease,
-    border-color var(--blueprint-motion-feedback) ease,
-    color var(--blueprint-motion-feedback) ease
-}
-#v87EventBack:not([hidden]) .v87-event-sheet{
-  animation:blueprint-v91-arrive var(--blueprint-motion-fast) var(--blueprint-motion-ease) both
+@media(prefers-reduced-motion:no-preference){
+  #projectWorkspace:not([hidden]) .v6-project-title{
+    animation:blueprint-v91-arrive var(--blueprint-motion-fast) var(--blueprint-motion-ease)
+  }
+  #projectWorkspace .v6-project-tabs button{
+    transition-property:background-color,border-color,color;
+    transition-duration:var(--blueprint-motion-feedback);
+    transition-timing-function:var(--blueprint-motion-ease)
+  }
+  #bpSheet[open],.v87-event-back:not([hidden]) > .v87-event-sheet{
+    animation:blueprint-sheet-arrive var(--blueprint-motion-sheet) var(--blueprint-motion-ease)
+  }
 }
 /* The Today's Habits card stays the same size after four habits.
    Only the list scrolls; its heading and View all control stay fixed. */
@@ -59,12 +67,6 @@
   -webkit-overflow-scrolling:touch;
   touch-action:pan-x pan-y;
 }
-@media(prefers-reduced-motion:reduce){
-  #projectWorkspace:not([hidden]) .v6-project-title,
-  #v87EventBack:not([hidden]) .v87-event-sheet{animation:none!important}
-  #projectWorkspace .v6-project-tabs button{transition:none!important}
-}
-
 /* v9.5: calendar week selection is explicit; horizontal gestures belong to tabs. */
 .v94-week-tools{display:flex;align-items:center;gap:6px;margin-left:auto}
 .v94-week-arrow{display:grid;place-items:center;width:38px;height:38px;min-width:38px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--secondary-ui);font-size:24px;line-height:1;cursor:pointer}

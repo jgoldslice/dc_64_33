@@ -1,7 +1,7 @@
 #bpSheet {
   box-sizing:border-box; width:min(25rem,calc(100% - 2rem)); max-height:85dvh;
-  padding:0; border:1px solid var(--line,#8885); border-radius:20px;
-  background:var(--surface,Canvas); color:var(--ink,CanvasText); box-shadow:0 16px 64px #0003;
+  padding:0; border:1px solid var(--line,#8885); border-radius:var(--blueprint-sheet-radius);
+  background:var(--surface,Canvas); color:var(--ink,CanvasText); box-shadow:var(--blueprint-sheet-shadow);
 }
 #bpSheet::backdrop {background:#10182755}
 #bpSheet form {display:grid; gap:14px; padding:20px}
@@ -12,7 +12,6 @@
 #bpSheet button {min-height:44px;padding-inline:16px}
 #bpSheet .bp-danger {background:#ab2626;color:white}
 @media(max-width:560px){#bpSheet {margin:auto auto max(8px,env(safe-area-inset-bottom));max-height:78dvh}}
-@media(prefers-reduced-motion:no-preference){#bpSheet[open]{animation:bpSheetIn 170ms ease-out} @keyframes bpSheetIn{from{opacity:0;transform:translateY(8px)}}}
 #projectWorkspace:has(#projectNotes:not([hidden]):not(.hidden)) #projectTitle {display:none}
 
 /* Reserve actual layout space above the native overlay for Focus controls. */
