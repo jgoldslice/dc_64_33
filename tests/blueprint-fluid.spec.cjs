@@ -5,10 +5,15 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 async function dragToday(page, release) {
   return page.locator('#today .view-header h1').evaluate((target, release) => {
     const rect = target.getBoundingClientRect();
-    const touch = dx => new Touch({ identifier: 4, target, clientX: rect.left + 90 + dx, clientY: rect.top + 20 });
-    const dispatch = (type, point, active) => target.dispatchEvent(new TouchEvent(type, {
-      bubbles: true, cancelable: true, touches: active ? [point] : [], changedTouches: [point]
-    }));
+    const touch = dx => ({ identifier: 4, clientX: rect.left + 90 + dx, clientY: rect.top + 20 });
+    const dispatch = (type, point, active) => {
+      // Headless WebKit does not expose a constructible Touch object.
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, {
+        touches: { value: active ? [point] : [] }, changedTouches: { value: [point] }
+      });
+      target.dispatchEvent(event);
+    };
     dispatch('touchstart', touch(0), true);
     dispatch('touchmove', touch(-55), true);
     if (!release) return;

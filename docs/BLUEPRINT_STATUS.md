@@ -1,11 +1,29 @@
 # Blueprint — Development Status
 
-**Last documentation update:** 2026-11-27
+**Last documentation update:** 2026-11-28
 **Repository:** https://github.com/jgoldslice/dc_64_33  
 **Baseline commit inspected before adding these documentation files:** `05c6e74dbf4a1df2719a4aeba28076a8a113fe88`  
 **Verification scope:** Fetched root README and index.html; checked that AGENTS.md and this status file were absent; inspected recent commit identifiers. This is **not** a full source-code audit, automated test run, or iOS device test.
 
 > **Operating rule:** Update this file after substantive development. Separate verified current state from the owner's design requests and past reports. The default branch's live commit and test status can change between chats; fetch them again.
+
+## 2026-11-28 — Blueprint Fluid, first pass
+
+- [PR #108](https://github.com/jgoldslice/dc_64_33/pull/108) starts from `a53fd0afe373541ab472730a7cbbc9f5847d2b56`. Runtime commit `5b8db2138a6fc6a2ccb27ebe278fae590b35cae5` uses shared easing, timings, and sheet styling across tab swipes, the sidebar, project controls, calendar feedback, and event, day, and editor sheets. Reduce Motion suppresses entrances and can end a live swipe. Keyboard navigation cancels an active swipe, and touch gestures still exclude the notebook and nested controls.
+- Tab settling uses the actual release coordinate and explicit transform endpoints. It avoids reading pane width during release and skips geometry checks for hidden dialogs. The Week preview builds markup for at most seven task rows per day and retains the full count and task list in the day sheet. Theme colors, planner records, PencilKit, backup formats, and Firebase client and rule files are outside the runtime changes.
+- The repeatable benchmark in `scripts/benchmark-fluid.cjs` compares preview URLs in headless Chromium 141.0.7390.37 on Linux. Each viewport uses five warm-up runs and 20 recorded samples for both swipes and busy-day markup. Each markup sample averages 20 calls against one synthetic day with 500 tasks. Serve the baseline and candidate in separate local directories with `python3 -m http.server`, install `@playwright/test@1.56.1` and its Chromium browser, then run `node scripts/benchmark-fluid.cjs BASELINE_URL CANDIDATE_URL`.
+
+| Local benchmark | 390 × 844 baseline → candidate | 834 × 1194 baseline → candidate |
+| --- | ---: | ---: |
+| Busy-day markup median | 13.625 → 0.370 ms | 13.405 → 0.380 ms |
+| Busy-day markup p95 | 17.205 → 0.750 ms | 16.795 → 0.755 ms |
+| Swipe release handler p95 | 4.8 → 2.3 ms | 2.8 → 2.8 ms |
+| Pane width reads during 20 releases | 20 → 0 | 20 → 0 |
+| Headless animation callback interval p95 | 16.7 → 16.8 ms | 16.7 → 16.7 ms |
+
+- The browser numbers measure the named synthetic workloads. Physical iPhone/iPad frame pacing, touch and Pencil responsiveness still require measurements, with 16.7 ms and 8.3 ms frame intervals as the 60 Hz and 120 Hz targets on supported hardware.
+- All 75 Node tests and the six new WebKit regressions passed locally. The [PR checks](https://github.com/jgoldslice/dc_64_33/pull/108/checks) run the full browser suite and targeted WebKit fixtures for Fluid, sync and native Notes. A disposable Capacitor directory staged all 70 managed assets and preserved its native share hook and Firebase configuration.
+- For an iOS update, verify the existing Mac wrapper, fetch the reviewed release, stage it with `python3 scripts/stage-ios-web.py /path/to/canvas-ios/www --ref origin/main`, then run `npx cap copy ios` from that wrapper and run the existing App scheme in Xcode over the installed app with the same signing and bundle ID. Physical testing and native installation remain pending.
 
 ## 2026-11-27 — Native Notes navigation fixed and published; older iPhone sketch remains different
 
