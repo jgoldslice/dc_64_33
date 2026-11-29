@@ -36,6 +36,12 @@ test('native incoming sync reopens unchanged ink and displays changed ink from n
     window.__originalNativeKey=JSON.stringify([String(p.id),String(page.id)]);
   });
   await expect.poll(()=>page.evaluate(()=>__nativeShown?.base64)).toBe('b3JpZ2luYWw=');
+  const untouched=await page.evaluate(()=>{
+    const before=JSON.stringify([...__nativeInkFiles]);
+    for(const preset of ['paper-cut','playroom']){state.appStyle={preset};save(true);applyTheme();}
+    return before===JSON.stringify([...__nativeInkFiles]);
+  });
+  expect(untouched).toBe(true);
   await page.waitForFunction(()=>BlueprintFullSyncLocal.idle());
   await page.evaluate(async()=>{
     const {createFullSyncLocal}=await import('../sync/full-sync-local.mjs');
