@@ -3,7 +3,7 @@ const {submitSheet}=require('./sheet-helper.cjs');
 'use strict';
 const {test,expect}=require('@playwright/test');
 const base='http://127.0.0.1:8765/';
-test.use({browserName:'chromium'});
+test.use({browserName:process.env.BLUEPRINT_PREVIEW_BROWSER||'chromium'});
 async function create(page,name='QA Project'){
   await page.goto(base);await page.locator('[data-tab="brainstorm"]').click();
   await page.locator('#newProject').click();
@@ -180,4 +180,69 @@ test('project resource capture uses compact 44px modes and an aligned file choos
   }
   await page.locator('#v919CaptureCancel').click();
   expect(await page.evaluate(()=>v6Project().library.length)).toBe(0);
+});
+
+test('Notes card shows three newest native pages left to right and opens the selected page',async({page})=>{
+  await create(page);
+  await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=500;canvas.height=800;
+    const c=canvas.getContext('2d');c.fillStyle='#2463eb';c.fillRect(40,40,380,450);
+    window.__previewRequests=[];
+    window.Capacitor={isNativePlatform:()=>true,nativePromise:async(plugin,method,args)=>{
+      if(method==='exportDrawing'){
+        window.__previewRequests.push(args.pageId);
+        return {base64:'original-native-ink',preview:{base64:canvas.toDataURL().split(',')[1],width:500,height:800}};
+      }
+      return {available:false};
+    }};
+    const p=v6Project();p.notePages=Array.from({length:4},(_,i)=>({id:'native-'+i,title:'Sketch '+i,height:900,objects:[],strokes:[]}));
+    p.activeNotePageId='native-0';save();v6Render();
+  });
+  const cards=page.locator('[data-v919-note-page]');
+  await expect(cards).toHaveCount(3);
+  await expect.poll(()=>cards.evaluateAll(els=>els.map(e=>e.dataset.v919NotePage))).toEqual(['native-3','native-2','native-1']);
+  await expect(page.locator('[data-preview-ready="true"]')).toHaveCount(3);
+  expect(await page.evaluate(()=>window.__previewRequests.includes('native-0'))).toBe(false);
+  expect(await cards.first().locator('canvas').evaluate(el=>{
+    const bytes=el.getContext('2d').getImageData(0,0,el.width,el.height).data;
+    return bytes.some((v,i)=>i%4===0&&v<100&&bytes[i+2]>180);
+  })).toBe(true);
+  const before=await page.evaluate(()=>JSON.stringify(v6Project().notePages));
+  for(const width of [320,834,1194]){
+    await page.setViewportSize({width,height:900});
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+    const boxes=await cards.evaluateAll(els=>els.map(e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,width:r.width};}));
+    expect(boxes[1].x).toBeGreaterThan(boxes[0].x);expect(boxes[2].y).toBe(boxes[0].y);
+  }
+  await page.locator('#v919NotesPreview').screenshot({path:require('node:path').join(__dirname,'../test-results/notes-thumbnails.png')});
+  // Use the original web editor for navigation; drawing mock remains a preview source only.
+  await page.evaluate(()=>{window.Capacitor.isNativePlatform=()=>false;});
+  await cards.nth(1).click();
+  await expect(page.locator('#v76PageSelect')).toHaveValue('native-2');
+  expect(await page.evaluate(()=>JSON.stringify(v6Project().notePages))).toBe(before);
+});
+
+test('Notes thumbnails read synced browser ink and ignore late native previews after project changes',async({page})=>{
+  await create(page);
+  await page.evaluate(async()=>{
+    const c=document.createElement('canvas');c.width=400;c.height=800;c.getContext('2d').fillRect(30,30,200,400);
+    const blob=await new Promise(resolve=>c.toBlob(resolve));await v6Blob('put','qa-preview',blob);
+    const p=v6Project();p.notePages=[{id:'synced',title:'Synced sketch',height:900,objects:[],strokes:[],blueprintBrowserInk:{key:'editable-ink',preview:{key:'qa-preview',width:400,height:800}}}];
+    save();v6Render();
+  });
+  await expect(page.locator('[data-preview-ready]')).toHaveCount(1);
+  expect(await page.locator('[data-v919-note-page] canvas').evaluate(c=>c.getContext('2d').getImageData(100,100,1,1).data[0])).toBeLessThan(50);
+  await page.evaluate(()=>{
+    window.__latePreview=null;
+    window.Capacitor={isNativePlatform:()=>true,nativePromise:()=>new Promise(resolve=>{window.__latePreview=resolve;})};
+    v919RenderProjectOverview(v6Project());
+  });
+  await expect.poll(()=>page.evaluate(()=>typeof window.__latePreview)).toBe('function');
+  await page.evaluate(()=>{
+    const old=v6Project();const next={...structuredClone(old),id:'other-project',title:'Other project',notePages:[]};
+    state.projects.push(next);v6ActiveProjectId=next.id;v6Render();
+    window.__latePreview({preview:{base64:'not-a-png',width:10,height:10}});
+  });
+  await expect(page.locator('[data-v919-note-page]')).toHaveCount(0);
+  await expect(page.locator('#v919NotesPreview')).toContainText('Your notes will appear here');
 });

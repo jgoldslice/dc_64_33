@@ -1,4 +1,4 @@
-// A three-way JSON merge: no timestamps or last-writer-wins decisions.
+// A three-way JSON merge: content never uses timestamps to choose a winner.
 // Array items with IDs merge independently; ambiguous ordering or edits stop sync.
 export function canonicalJSON(value) {
   if (value === undefined) return undefined;
@@ -9,6 +9,18 @@ export function canonicalJSON(value) {
 export const equal = (a,b) => canonicalJSON(a) === canonicalJSON(b);
 const object = v => !!v && typeof v === 'object' && !Array.isArray(v);
 const itemId = v => object(v) && (typeof v.id === 'string' || Number.isSafeInteger(v.id)) ? String(v.id) : null;
+
+// Opening a project updates recency without editing its contents. Both peers
+// can do this independently, including while recovering a published checkpoint.
+function projectRecency(path, base, local, remote) {
+  if(path.length!==3||path[1]!=='data'||path[2]!=='lastOpenedAt')return false;
+  const timestamp=value=>Number.isSafeInteger(value)&&value>=0;
+  if(!timestamp(local)||!timestamp(remote)||(base!==undefined&&!timestamp(base)))return false;
+  try {
+    const record=JSON.parse(path[0]);
+    return Array.isArray(record)&&record.length===2&&record[0]==='projects'&&typeof record[1]==='string';
+  } catch { return false; }
+}
 
 function mergeOrder(base, local, remote, ids, path, conflicts, choice) {
   const kept = new Set(ids);
@@ -39,6 +51,7 @@ export function mergeJSON(base, local, remote, {choices = {}} = {}) {
     if (!keyedArrays && choice === 'cloud') return structuredClone(r);
     if (equal(l,r) || equal(r,b)) return structuredClone(l);
     if (equal(l,b)) return structuredClone(r);
+    if (projectRecency(path,b,l,r)) return Math.max(l,r);
     if (l === undefined || r === undefined) {
       conflicts.push({path,reason:'delete-edit'}); return structuredClone(l);
     }

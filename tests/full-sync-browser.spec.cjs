@@ -82,7 +82,7 @@ async function signIn(page){
 async function seedInk(page){
   await page.evaluate(async()=>{
     state.tasks=[{id:'t',title:'Original task',done:false}];state.events=[];state.habits=[{id:'h',title:'Study',days:{}}];state.goals=[];state.ideas=[];state.weeklyGoals=[];
-    state.projects=[{id:'p',title:'Shared Notes',notes:[],actions:[],library:[],contentBlocks:[],notePages:[{id:'ink',title:'Writing',height:900,objects:[{id:'text',type:'text',html:'Original text',x:20,y:20,width:210}],strokes:[]}]}];save(true);
+    state.projects=[{id:'p',title:'Shared Notes',lastOpenedAt:100,notes:[],actions:[],library:[],contentBlocks:[],notePages:[{id:'ink',title:'Writing',height:900,objects:[{id:'text',type:'text',html:'Original text',x:20,y:20,width:210}],strokes:[]}]}];save(true);
     const c=document.createElement('canvas');c.width=100;c.height=100;c.getContext('2d').fillRect(5,5,50,4);
     const png=c.toDataURL('image/png').split(',')[1];
     await v6Blob('put','sync-fixture-photo',new Blob([Uint8Array.from(atob(png),ch=>ch.charCodeAt(0))],{type:'image/png'}));
@@ -109,17 +109,34 @@ test('two devices automatically exchange full notes and habit edits, preserve in
     await confirmSetup(first,'[data-full-sync-start]');
     await confirmSetup(second,'[data-full-sync-join]');
     await expect.poll(()=>second.evaluate(()=>state.projects[0]?.title)).toBe('Shared Notes');
+    await a.setOffline(true);
+    await first.locator('#bpAppStylePreset').selectOption('studio-pop');
+    const styleRevision=backend.docs.get('users/fixture/sync/current').revision;
+    await second.locator('#bpAppStyleFont').selectOption('fraunces');
+    await expect.poll(()=>backend.docs.get('users/fixture/sync/current').revision,{timeout:20000}).toBeGreaterThan(styleRevision);
+    await a.setOffline(false);
+    await expect.poll(()=>second.evaluate(()=>document.documentElement.dataset.appStyle),{timeout:20000}).toBe('studio-pop');
+    await expect.poll(()=>second.evaluate(()=>state.appStyle?.font),{timeout:20000}).toBe('fraunces');
+    await expect.poll(()=>first.evaluate(()=>state.appStyle?.font),{timeout:20000}).toBe('fraunces');
     const sourcePage=await first.evaluate(()=>state.projects[0].notePages[0].id);
     const receivingPage=await second.evaluate(()=>state.projects[0].notePages[0].id);
     await a.setOffline(true);
-    await first.evaluate(()=>{state.projects[0].notePages[0].objects[0].html='Offline note edit';save(true);});
+    await first.evaluate(()=>{
+      state.projects[0].lastOpenedAt=300;
+      state.projects[0].notePages[0].objects[0].html='Offline note edit';
+      state.projects[0].notePages.push({id:'new-page',title:'New offline note',height:900,objects:[],strokes:[]});save(true);
+    });
     const previousRevision=backend.docs.get('users/fixture/sync/current').revision;
-    await second.evaluate(()=>{state.habits[0].days['2026-11-26']=true;save(true);});
+    await second.evaluate(()=>{state.projects[0].lastOpenedAt=200;state.habits[0].days['2026-11-26']=true;save(true);});
     await expect.poll(()=>backend.docs.get('users/fixture/sync/current').revision,{timeout:15000}).toBeGreaterThan(previousRevision);
     // Reload the offline writer once connected: durable edits and consent survive.
     await a.setOffline(false);await first.reload();
     await expect.poll(()=>second.evaluate(()=>state.projects[0].notePages[0].objects[0].html),{timeout:25000}).toBe('Offline note edit');
     await expect.poll(()=>first.evaluate(()=>state.habits[0].days['2026-11-26']),{timeout:25000}).toBe(true);
+    await expect.poll(()=>second.evaluate(()=>state.projects[0].notePages.length)).toBe(2);
+    expect(await second.evaluate(()=>state.projects[0].lastOpenedAt)).toBe(300);
+    await expect(first.locator('[data-full-sync-conflicts]')).toBeHidden();
+    await expect(second.locator('[data-full-sync-conflicts]')).toBeHidden();
     const archive=await second.evaluate(async()=>JSON.parse(await (await v74BuildCompleteBackup()).text()));
     expect(archive.attachments.some(file=>file.mime==='image/png'&&file.size>0)).toBe(true);
     expect(archive.drawings[0].base64).toBe('YWJj');expect(archive.drawings[0].preview).toBeTruthy();

@@ -355,6 +355,7 @@
 <link rel="stylesheet" href="areas-v939.css">
 <link rel="stylesheet" href="notes-workspace-v928.css">
 <link rel="stylesheet" href="project-appearance-v964.css">
+<link rel="stylesheet" href="app-style.css">
 <style>
 /* iOS Safari zooms focused inputs below 16px. Preserve pinch zoom and
    existing label typography while keeping editable controls readable. */
@@ -535,6 +536,19 @@
     </section>
     <section class="view" id="customize" aria-labelledby="customTitle"><div class="view-header"><div><div class="eyebrow">Your colors</div><h1 id="customTitle">Customize</h1></div><button type="button" class="text-button" id="closeCustomize">Done</button></div><div class="stack">
       <section class="card"><div class="card-heading"><h2>Appearance</h2></div><div class="segmented" role="group" aria-label="Appearance mode"><button data-appearance="light">Light</button><button data-appearance="dark">Dark</button><button data-appearance="system">System</button></div></section>
+      <section class="card" id="bpAppStylePanel" aria-labelledby="bpAppStyleHeading">
+        <div class="card-heading"><h2 id="bpAppStyleHeading">App style</h2></div>
+        <p class="bp-style-description">Choose a look, then make it yours. Styles keep your primary and secondary colors.</p>
+        <div class="bp-style-fields">
+          <label>Style<select id="bpAppStylePreset" aria-label="App style"></select></label>
+          <label>Heading font<select id="bpAppStyleFont" aria-label="Heading font"></select></label>
+          <label>Card colors<select id="bpAppStyleCards" aria-label="Card colors"><option value="style">Use style setting</option><option value="soft">Soft color</option><option value="vivid">Full color</option></select></label>
+          <label class="bp-style-radius"><span>Card corners <output id="bpAppStyleRadiusValue" for="bpAppStyleRadius">19 px</output></span><input id="bpAppStyleRadius" type="range" min="0" max="30" step="1" aria-label="Card corners"></label>
+        </div>
+        <div class="bp-style-preview" aria-label="Style preview"><div><strong>Weekly Focus</strong><small>Primary color</small></div><div><strong>Top Priorities</strong><small>Secondary color</small></div></div>
+        <div class="bp-style-footer"><p data-bp-style-preview-name>Original</p><button type="button" class="text-button" id="bpAppStyleDefaults">Use style defaults</button></div>
+        <p id="bpAppStyleStatus" role="status" aria-live="polite"></p>
+      </section>
       <section class="card"><h2>Primary Color</h2><p class="color-selection" id="primaryColorName" aria-live="polite"></p><div class="swatches" id="primarySwatches"></div><label class="color-input">Custom color <input type="color" id="primaryCustom" aria-label="Custom primary color"></label></section>
       <section class="card"><h2>Secondary Color</h2><p class="color-selection" id="secondaryColorName" aria-live="polite"></p><div class="swatches" id="secondarySwatches"></div><label class="color-input">Custom color <input type="color" id="secondaryCustom" aria-label="Custom secondary color"></label></section>
       <section class="card" id="openingCustomization" hidden style="display:none"><div class="card-heading"><h2>Opening</h2></div>
@@ -630,7 +644,7 @@ const format = (d) => d.toLocaleDateString('en-US',{month:'short',day:'numeric'}
 const weekDay = (d) => d.toLocaleDateString('en-US',{weekday:'short'});
 const timeText = (s) => { if (!s) return '';const [h,m]=s.split(':').map(Number);return new Date(2026,0,1,h,m).toLocaleTimeString('en-US',{hour:'numeric',minute:m?'2-digit':undefined}); };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const palettes = [['Sage','#78927d'],['Forest','#385c49'],['Ocean','#4d86a8'],['Lavender','#9183b8'],['Terracotta','#bd8068'],['Sand','#c6ae83'],['Rose','#c17f95'],['Charcoal','#626a70'],['Gold','#d4af37'],['Silver','#c0c0c0'],['Copper','#b87333'],['White','#ffffff'],['Black','#111111'],['Bronze','#a77b46'],['Slate','#708090']];
+const palettes = [['Sage','#78927d'],['Forest','#385c49'],['Ocean','#4d86a8'],['Lavender','#9183b8'],['Terracotta','#bd8068'],['Sand','#c6ae83'],['Rose','#c17f95'],['Charcoal','#626a70'],['Gold','#d4af37'],['Silver','#c0c0c0'],['Copper','#b87333'],['White','#ffffff'],['Black','#111111'],['Bronze','#a77b46'],['Slate','#708090'],['Violet','#6938ef'],['Lime','#c7f464'],['Coral','#ff5a47'],['Sunshine','#ffcc23'],['Electric Blue','#2258ed'],['Aqua','#2acdd4'],['Magenta','#d82e91']];
 const today = localToday();
 const defaults = {
   primary:'#78927d',secondary:'#c6ae83',appearance:'system',
@@ -869,6 +883,7 @@ function applyTheme(){
   document.documentElement.style.setProperty('--secondary-ui',secondaryContrast(state.secondary,dark));
   document.querySelector('meta[name="theme-color"]').content=dark?'#171c19':'#f7f4ed';
   document.querySelectorAll('[data-appearance]').forEach(b=>{b.classList.toggle('selected',b.dataset.appearance===state.appearance);b.setAttribute('aria-pressed',String(b.dataset.appearance===state.appearance));});
+  window.BlueprintAppStyle?.apply();
 }
 const roman=n=>{const symbols=[[1000,'M'],[900,'CM'],[500,'D'],[400,'CD'],[100,'C'],[90,'XC'],[50,'L'],[40,'XL'],[10,'X'],[9,'IX'],[5,'V'],[4,'IV'],[1,'I']];let out='';for(const [v,a] of symbols)while(n>=v){out+=a;n-=v;}return out;};
 const ranked=()=>state.tasks.filter(t=>t.priority&&!t.done).sort((a,b)=>(a.priorityRank||9999)-(b.priorityRank||9999)||String(a.dueDate||'').localeCompare(String(b.dueDate||'')));
@@ -2462,6 +2477,7 @@ v6Normalize();v6Render();
 <script src="areas-v939.js"></script>
 <script src="workflow-integration-v951.js"></script>
 <script src="project-appearance-v964.js"></script>
+<script src="app-style.js"></script>
 <script>
 window.BlueprintSyncLocal = (() => {
   function snapshot() {

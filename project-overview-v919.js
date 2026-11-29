@@ -19,23 +19,97 @@
     for(const url of previewURLs)URL.revokeObjectURL(url);
     previewURLs=[];
   }
+  async function drawNotePreview(project,page,button,token){
+    const canvas=button?.querySelector('canvas');if(!canvas)return;
+    const ctx=canvas.getContext('2d');
+    const current=()=>tokenSafe(project,token)&&button.isConnected;
+    const loadImage=source=>new Promise((resolve,reject)=>{
+      const img=new Image();img.onload=()=>resolve(img);img.onerror=reject;img.src=source;
+    });
+    async function blobImage(key){
+      const blob=await v6Blob('get',key);if(!blob||!current())return null;
+      const url=URL.createObjectURL(blob);
+      try{return await loadImage(url);}finally{URL.revokeObjectURL(url);}
+    }
+    let ink=null,inkWidth=0,inkHeight=0,unavailable=false;
+    try{
+      if(window.Capacitor?.isNativePlatform?.()){
+        const result=await Capacitor.nativePromise('BlueprintPencil','exportDrawing',{
+          projectId:String(project.id),pageId:String(page.id),includePreview:true});
+        if(!current())return;
+        if(result.preview){
+          ink=await loadImage('data:image/png;base64,'+result.preview.base64);
+          inkWidth=result.preview.width;inkHeight=result.preview.height;
+        }else if(result.base64)unavailable=true;
+      }else if(page.blueprintBrowserInk?.preview){
+        const preview=page.blueprintBrowserInk.preview;
+        ink=await blobImage(preview.key);inkWidth=preview.width;inkHeight=preview.height;
+        if(!ink)unavailable=true;
+      }else if(page.blueprintBrowserInk)unavailable=true;
+    }catch{unavailable=true;}
+    if(!current())return;
+    let width=Math.max(600,Number(page.width)||0,inkWidth),height=Math.max(800,Number(page.height)||0,inkHeight);
+    for(const stroke of page.strokes||[])for(const pt of stroke.points||[]){width=Math.max(width,pt.x+12);height=Math.max(height,pt.y+12);}
+    for(const item of page.objects||[]){width=Math.max(width,(Number(item.x)||0)+(Number(item.width)||250));height=Math.max(height,(Number(item.y)||0)+(Number(item.height)||150));}
+    const scale=Math.min(canvas.width/width,canvas.height/height);
+    ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.save();ctx.translate((canvas.width-width*scale)/2,0);ctx.scale(scale,scale);
+    if(ink)ctx.drawImage(ink,0,0,inkWidth,inkHeight);
+    for(const stroke of page.strokes||[]){
+      const points=stroke.points||[];if(!points.length)continue;
+      ctx.beginPath();ctx.strokeStyle=stroke.color||'#111';ctx.lineWidth=stroke.width||2.5;ctx.lineCap=ctx.lineJoin='round';
+      ctx.moveTo(points[0].x,points[0].y);
+      if(points.length===1)ctx.lineTo(points[0].x+.1,points[0].y+.1);
+      else for(const pt of points.slice(1))ctx.lineTo(pt.x,pt.y);
+      ctx.stroke();
+    }
+    for(const item of page.objects||[]){
+      if(!current()){ctx.restore();return;}
+      if(item.type==='image'&&item.key){
+        try{const img=await blobImage(item.key);if(img&&current())ctx.drawImage(img,Number(item.x)||0,Number(item.y)||0,Number(item.width)||250,Number(item.height)||(Number(item.width)||250)*img.height/img.width);}catch{unavailable=true;}
+      }else if(item.type==='text'){
+        const size=Number(item.fontSize)||18,lineHeight=size*1.35;
+        ctx.font=size+'px system-ui';ctx.fillStyle='#222';ctx.textBaseline='top';
+        const x=Number(item.x)||0;let y=Number(item.y)||0,line='';
+        for(const word of textPreview(item.html).split(' ')){
+          const next=line?line+' '+word:word;
+          if(line&&ctx.measureText(next).width>(Number(item.width)||250)){ctx.fillText(line,x,y);y+=lineHeight;line=word;}else line=next;
+        }
+        ctx.fillText(line,x,y);
+      }
+    }
+    ctx.restore();
+    if(current()){
+      button.dataset.previewReady='true';
+      if(unavailable){const hint=document.createElement('small');hint.textContent='Open to view full page';button.append(hint);}
+    }
+  }
   function renderPreview(project){
     releasePreviews();
     if(!project)return;
     const notes=byId('v919NotesPreview'),tasks=byId('v919TodoPreview'),library=byId('v919LibraryPreview');
     if(!notes||!tasks||!library)return;
     const pages=Array.isArray(project.notePages)?project.notePages:[];
-    // Most recently added pages first; never rearrange saved notebook data.
-    const snippets=pages.slice().reverse().map(p=>{
-      const content=(p.objects||[]).filter(o=>o.type==='text')
-        .map(o=>textPreview(o.html)).filter(Boolean).join(' ');
-      return {title:p.title||'Notes',content};
-    }).filter(x=>x.content).slice(0,3);
-    if(!snippets.length&&String(project.notebookText||'').trim())
-      snippets.push({title:'Notes',content:project.notebookText});
-    notes.innerHTML=snippets.length
-      ?snippets.map(n=>'<div class="v919-note-snippet"><strong>'+xss(n.title)+'</strong><p>'+xss(n.content.slice(0,220))+'</p></div>').join('')
+    // Page order records creation order even after sync remaps native IDs.
+    const recent=pages.slice(-3).reverse();
+    notes.classList.toggle('has-pages',recent.length>0);
+    notes.innerHTML=recent.length?recent.map(page=>{
+      const content=(page.objects||[]).filter(o=>o.type==='text').map(o=>textPreview(o.html)).join(' ');
+      return '<button type="button" class="v919-page-preview" data-v919-note-page="'+xss(page.id)+'" aria-label="Open '+xss(page.title||'Untitled page')+'">'+
+        '<canvas width="420" height="560" aria-hidden="true"></canvas><span>'+xss(page.title||'Untitled page')+'</span>'+
+        '<span class="v919-preview-description">'+xss(content)+'</span></button>';
+    }).join(''):String(project.notebookText||'').trim()
+      ?'<p class="muted small">'+xss(project.notebookText.slice(0,220))+'</p>'
       :'<p class="muted small">Your notes will appear here. Open Notes to start writing.</p>';
+    if(v6ProjectTab==='overview'){
+      const token=previewToken;
+      // Bound native raster work to three pages, and abandon obsolete renders.
+      void (async()=>{for(const page of recent){
+        if(!tokenSafe(project,token))return;
+        const button=[...notes.querySelectorAll('[data-v919-note-page]')].find(el=>el.dataset.v919NotePage===String(page.id));
+        await drawNotePreview(project,page,button,token);
+      }})();
+    }
 
     const actions=Array.isArray(project.actions)?project.actions:[];
     const shown=[...actions.filter(a=>!a.done),...actions.filter(a=>a.done)].slice(0,4);
@@ -241,8 +315,13 @@
     openCapture({url,title,projectId:args.get('project')||'',mode:'link'});
   }
   document.addEventListener('click',e=>{
-    const el=e.target instanceof Element?e.target.closest('[data-v919-project-open],[data-v919-capture-open],#v919BackOverview'):null;
+    const el=e.target instanceof Element?e.target.closest('[data-v919-note-page],[data-v919-project-open],[data-v919-capture-open],#v919BackOverview'):null;
     if(!el)return;
+    if(el.matches('[data-v919-note-page]')){
+      const project=currentProject(),page=project?.notePages?.find(p=>String(p.id)===el.dataset.v919NotePage);
+      if(!page)return;
+      project.activeNotePageId=page.id;save();showSection('notes');return;
+    }
     if(el.matches('[data-v919-capture-open]')){openCapture({projectId:currentProject()?.id});return;}
     if(el.id==='v919BackOverview')showSection('overview');
     else showSection(el.dataset.v919ProjectOpen);

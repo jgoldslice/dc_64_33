@@ -1,8 +1,11 @@
 /* Canvas 8.2 — cache only our own app's assets, never another site's caches. */
-const CACHE='canvas-v976-blueprint-fluid';
+const CACHE='canvas-v979-pilot-fluid-styles';
 const PREFIX='canvas-';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest','./icon.svg',
+  './app-style.js','./app-style.css',
+  './fonts/manrope-latin.woff2','./fonts/fraunces-latin.woff2','./fonts/space-grotesk-latin.woff2','./fonts/outfit-latin.woff2',
+  './fonts/manrope-OFL.txt','./fonts/fraunces-OFL.txt','./fonts/space-grotesk-OFL.txt','./fonts/outfit-OFL.txt',
   './blueprint-cloud-backup.mjs','./sync/planner-sync.mjs','./sync/firebase-planner-store.mjs','./sync/planner-pilot.mjs',
   './sync/full-sync-merge.mjs','./sync/full-sync-codec.mjs','./sync/full-sync-store.mjs','./sync/full-sync-engine.mjs','./sync/full-sync-local.mjs','./sync/full-sync-ui.mjs',
   './drawing-archive.js','./blueprint-sheet.js','./blueprint-sheet.css','./v74.js','./v74.css','./polish.css','./v76.js','./v76.css',

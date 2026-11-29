@@ -31,6 +31,26 @@ test('independent additions converge deterministically and competing reorder ope
   assert.equal(resolved.value.find(v=>v.id==='c').title,'cloud edit');
   assert.deepEqual(resolved.value.map(v=>v.id),['a','c','b']);
 });
+test('opening a project on both peers merges recency while note and ink conflicts still require review',async()=>{
+  const {mergeJSON}=await mergeModule;
+  const project=key('projects','p'),page=key('pages','p','one');
+  const base={[project]:{data:{id:'p',title:'Project',lastOpenedAt:100},pages:[{id:'one'}]},[page]:{page:{id:'one',text:'original'},ink:'original'}};
+  const local=clone(base),remote=clone(base);
+  local[project].data.lastOpenedAt=300;remote[project].data.lastOpenedAt=200;
+  local[key('pages','p','new')]={page:{id:'new',text:'new sketch'},ink:'new drawing'};
+  local[project].pages.push({id:'new'});
+  const result=mergeJSON(base,local,remote);
+  assert.equal(result.conflicts.length,0);
+  assert.equal(result.value[project].data.lastOpenedAt,300);
+  assert.equal(result.value[key('pages','p','new')].ink,'new drawing');
+  assert.deepEqual(mergeJSON(base,remote,local).value,result.value);
+  local[page].page.text='device text';remote[page].page.text='cloud text';
+  local[page].ink='device ink';remote[page].ink='cloud ink';
+  assert.deepEqual(mergeJSON(base,local,remote).conflicts.map(c=>c.path),[[page,'page','text'],[page,'ink']]);
+  local[project].data.lastOpenedAt=null;
+  assert.ok(mergeJSON(base,local,remote).conflicts.some(c=>c.path.at(-1)==='lastOpenedAt'));
+  assert.equal(mergeJSON({data:{lastOpenedAt:100}},{data:{lastOpenedAt:300}},{data:{lastOpenedAt:200}}).conflicts.length,1);
+});
 async function fixture(){
   const bytes=Buffer.from('image-fixture'),sha256=crypto.createHash('sha256').update(bytes).digest('hex');
   return {format:'canvas-complete-backup',version:3,state:{tasks:[],events:[],habits:[],goals:[],weeklyGoals:[],ideas:[],categories:['Research'],projects:[{id:'p',title:'A',activeNotePageId:'page',notebookText:'derived',notes:[],actions:[],library:[{id:'photo',key:'local-file',mime:'image/png'}],contentBlocks:[],notePages:[{id:'page',height:900,objects:[{id:'img',type:'image',key:'local-file',x:20}],strokes:[]}]}]},attachments:[{key:'local-file',mime:'image/png',base64:bytes.toString('base64'),size:bytes.length,sha256}],drawings:[{projectId:'p',pageId:'page',base64:'YWJj',preview:{base64:'preview-fixture',width:500,height:900}}]};
@@ -88,6 +108,24 @@ test('a crash/local edit after cloud publication recovers from the durable pendi
   h.after(()=>{h.after(null);h.edit(g=>g[key('tasks','t')].title='newer local edit');});
   await assert.rejects(h.engine.cycle(),/local changed/);assert.ok(h.checkpoint().pending);
   await h.engine.cycle();assert.deepEqual(h.device(),h.cloud());assert.equal(h.device()[key('tasks','t')].title,'newer local edit');assert.equal(h.device()[key('tasks','t')].done,true);assert.equal(h.checkpoint().pending,null);
+});
+test('published checkpoint recovery permits a new sketch after both peers opened the project',async()=>{
+  const h=await harness(),project=key('projects','p'),page=key('pages','p','new');
+  h.edit(g=>{g[project]={data:{id:'p',lastOpenedAt:100},pages:[]};});
+  await h.engine.start('source');
+  h.edit(g=>{g[key('tasks','t')].done=true;});
+  h.remote(g=>{g[project].data.lastOpenedAt=200;});
+  h.after(()=>{h.after(null);h.edit(g=>{
+    g[project].data.lastOpenedAt=300;g[project].pages.push({id:'new'});
+    g[page]={page:{id:'new'},ink:'a'.repeat(64)};
+  });});
+  await assert.rejects(h.engine.cycle(),/local changed/);
+  assert.ok(h.checkpoint().pending);
+  await h.engine.cycle();
+  assert.equal(h.device()[project].data.lastOpenedAt,300);
+  assert.equal(h.cloud()[page].ink,'a'.repeat(64));
+  assert.equal(h.checkpoint().pending,null);
+  assert.deepEqual(h.device(),h.cloud());
 });
 test('conflicts leave both sides unchanged until a reviewed choice; stale reviews cannot overwrite new edits',async()=>{
   const h=await harness();await h.engine.start('source');h.edit(g=>g[key('tasks','t')].title='device');h.remote(g=>g[key('tasks','t')].title='cloud');
