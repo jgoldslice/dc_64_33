@@ -27,7 +27,7 @@
 .wb-titlebar{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 .wb-titlebar h2{font:normal clamp(25px,3vw,32px)/1.2 Georgia,serif;margin:5px 0 0}
 .wb-titlebar button,.wb-week-pager button{min-width:44px;min-height:44px;display:grid;place-items:center;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:23px}
-.wb-progress-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin-top:19px}
+.wb-progress-nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin-top:19px}
 .wb-progress-nav button{min-width:0;min-height:44px;border:0;background:transparent;color:var(--muted);padding:6px 2px 4px;font-size:clamp(10px,1.2vw,12px);text-align:center}
 .wb-progress-nav button::before{content:'';display:block;height:4px;background:var(--line);border-radius:6px;margin-bottom:8px}
 .wb-progress-nav button[aria-current="step"]{color:var(--ink);font-weight:700}
@@ -151,3 +151,8 @@
 .wb-review-group .wb-block-title{margin-bottom:4px}
 .wb-review-group .wb-block-title h3{margin:0}
 [data-wb-launch-dates]:not([hidden]){display:block;font-size:.8em;font-weight:500}
+
+.wb-deadline-action{font-size:12px;color:var(--muted)}
+#bpSheet .wb-habit-picker{min-width:0;border:0;padding:0;display:flex;flex-wrap:wrap;gap:7px}
+#bpSheet .wb-habit-picker label{display:flex;align-items:center;gap:4px;min-height:44px}
+#bpSheet .wb-habit-picker input{width:20px;min-height:20px;margin:0}

@@ -182,10 +182,12 @@ test('weekly task cards adapt to the screen and completed work rolls into a reco
   await page.setViewportSize({width:320,height:740});
   expect(await columnCount()).toBe(1);
   expect(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
-  await page.locator('[data-wb-schedule-task="active"]').selectOption('2026-12-02');
+  await page.locator('[data-wb-deadline="active"]').click();
+  await page.locator('#wbDeadlineForm').getByLabel('Day').fill('2026-12-02');
+  await page.locator('#wbDeadlineForm').getByRole('button',{name:'Save'}).click();
   await page.locator('[data-wb-add-priority="active"]').click();
   await expect(page.locator('[data-wb-priority-row="active"]')).toContainText('Characterize the new catalysts');
-  await expect(page.locator('[data-wb-schedule-task="active"]')).toHaveValue('2026-12-02');
+  await expect(grid).toContainText('Due Dec 2');
   await page.locator('[data-wb-close]').click();
 
   await page.clock.setFixedTime(new Date('2026-11-30T18:00:00Z'));

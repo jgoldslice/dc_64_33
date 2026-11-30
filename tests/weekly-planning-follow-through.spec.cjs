@@ -40,14 +40,18 @@ test('carry-forward and goal steps can be scheduled, reviewed, resumed and appli
   await page.getByRole('button',{name:'+ Make task'}).click();
   await expect(page.getByRole('button',{name:'+ Make task'})).toHaveCount(0);
   await page.locator('#wbProgress [data-wb-stage="3"]').click();
-  await expect(page.getByLabel('Schedule Process data')).toHaveValue('2026-11-23');
-  await page.getByLabel('Schedule Process data').selectOption('2026-11-25');
-  await page.getByLabel('Schedule Review spectra').selectOption('2026-11-26');
+  await page.getByLabel('Edit deadline for Process data').click();
+  await page.locator('#wbDeadlineForm').getByLabel('Day').fill('2026-11-25');
+  await page.locator('#wbDeadlineForm').getByLabel('Time (optional)').fill('13:30');
+  await page.locator('#wbDeadlineForm').getByRole('button',{name:'Save'}).click();
+  await page.getByLabel('Add deadline for Review spectra').click();
+  await page.locator('#wbDeadlineForm').getByLabel('Day').fill('2026-11-26');
+  await page.locator('#wbDeadlineForm').getByRole('button',{name:'Save'}).click();
   await page.locator('#wbProgress [data-wb-stage="4"]').click();
-  await expect(page.locator('#wbMain')).toContainText('Process data · On calendar Nov 25');
-  await expect(page.locator('#wbMain')).toContainText('Review spectra · On calendar Nov 26 · Research');
+  await expect(page.locator('#wbMain')).toContainText('Process data · Deadline → Nov 25');
+  await expect(page.locator('#wbMain')).toContainText('Review spectra · Due Nov 26 · On calendar Nov 23 · Research');
   await page.getByRole('button',{name:'Edit tasks',exact:true}).click();
-  await expect(page.getByLabel('Schedule Review spectra')).toHaveValue('2026-11-26');
+  await expect(page.locator('.wb-task-grid')).toContainText('Due Nov 26');
   expect(await page.evaluate(()=>state.tasks)).toHaveLength(1);
   await page.getByRole('button',{name:'Close weekly planning'}).click();
   await expect(launch).toContainText('Continue planning');
@@ -57,12 +61,12 @@ test('carry-forward and goal steps can be scheduled, reviewed, resumed and appli
   const areaLaunch=page.locator('[data-wb-launch]');
   await expect(areaLaunch).toContainText('Continue planning');
   await areaLaunch.click();
-  await expect(page.getByLabel('Schedule Process data')).toHaveValue('2026-11-25');
+  await expect(page.locator('.wb-task-grid')).toContainText('Due Nov 25');
   await page.locator('#wbProgress [data-wb-stage="4"]').click();
   await page.getByRole('button',{name:'Apply Weekly Blueprint'}).click();
   expect(await page.evaluate(()=>state.tasks)).toMatchObject([
-    {id:'carry',dueDate:'2026-11-20',scheduledDate:'2026-11-25',scheduledTime:''},
-    {title:'Review spectra',goalId:'goal',actionId:'step',area:'Research',dueDate:'',scheduledDate:'2026-11-26'}
+    {id:'carry',dueDate:'2026-11-25',dueTime:'13:30',scheduledDate:'2026-11-23',scheduledTime:''},
+    {title:'Review spectra',goalId:'goal',actionId:'step',area:'Research',dueDate:'2026-11-26',scheduledDate:'2026-11-23'}
   ]);
   await expect(areaLaunch).toContainText('Design Next Week');
 });
@@ -160,4 +164,56 @@ test('Today collapses the backlog while keeping scheduled and starred work visib
   await expect(today.getByRole('button',{name:'Find Backlog 1 in Plan'})).toBeHidden();
   await today.locator('.bp-today-overdue summary').click();
   await expect(today.getByRole('button',{name:'Find Backlog 1 in Plan'})).toBeVisible();
+});
+
+test('Adjust drafts habit changes and deletion without mutating saved habits until Apply',async({page})=>{
+  await page.goto('/');
+  await page.evaluate(()=>{
+    state.habits=[{id:'keep',title:'Read',schedule:[1,2],days:{'2026-11-23':true},weeklyTarget:2},{id:'remove',title:'Old routine',schedule:[1],days:{}}];
+    save(true);render();
+  });
+  await page.locator('[data-tab="week"]').click();
+  await page.locator('#wbWeekLaunch').click();
+  await page.locator('[data-wb-next]').click();
+  await expect(page.locator('#wbTitle')).toHaveText('Adjust');
+  await page.locator('[data-wb-edit-habit="keep"]').click();
+  await page.locator('#wbHabitForm').getByLabel('Habit name').fill('Read scriptures');
+  await page.locator('#wbHabitForm').getByLabel('Wed').check();
+  await page.locator('#wbHabitForm').getByRole('button',{name:'Save'}).click();
+  await page.locator('[data-wb-remove-habit="remove"]').click();
+  await page.locator('#bpSheet').getByRole('button',{name:'Delete',exact:true}).click();
+  expect(await page.evaluate(()=>state.habits.map(h=>h.title))).toEqual(['Read','Old routine']);
+  await page.locator('[data-wb-step="4"]').click();
+  await expect(page.locator('#wbMain')).toContainText('Adjust Read scriptures');
+  await expect(page.locator('#wbMain')).toContainText('Delete Old routine');
+  await page.locator('[data-wb-next]').click();
+  expect(await page.evaluate(()=>state.habits)).toMatchObject([{id:'keep',title:'Read scriptures',schedule:[1,2,3],days:{'2026-11-23':true}}]);
+});
+
+test('new weekly tasks have optional deadlines and cancel leaves saved scheduling intact',async({page})=>{
+  await page.goto('/');
+  await page.evaluate(()=>{
+    state.tasks=[{id:'scheduled',title:'Existing task',dueDate:'',scheduledDate:'2026-12-02',scheduledTime:'08:00',done:false}];
+    save(true);render();
+  });
+  await page.locator('[data-tab="week"]').click();
+  await page.locator('#wbWeekLaunch').click();
+  await page.locator('[data-wb-step="3"]').click();
+  await expect(page.locator('.wb-task-grid')).not.toContainText('Unscheduled');
+  await expect(page.locator('.wb-task-grid')).not.toContainText('No deadline');
+  await page.locator('[data-wb-deadline="scheduled"]').click();
+  await page.locator('#wbDeadlineForm').getByLabel('Day').fill('2026-12-03');
+  await page.locator('#wbDeadlineForm').getByLabel('Time (optional)').fill('13:00');
+  await page.locator('#wbDeadlineForm').getByRole('button',{name:'Cancel'}).click();
+  await expect(page.locator('[data-wb-deadline="scheduled"]')).toHaveText('+ Add deadline');
+  await page.locator('[data-wb-task-toggle]').click();
+  await expect(page.locator('#wbNewTaskForm [name="dueDate"]')).toHaveValue('');
+  await page.locator('#wbNewTaskForm [name="title"]').fill('Flexible task');
+  await page.locator('#wbNewTaskForm button[type="submit"]').click();
+  await page.locator('[data-wb-step="4"]').click();
+  await page.locator('[data-wb-next]').click();
+  expect(await page.evaluate(()=>state.tasks)).toMatchObject([
+    {id:'scheduled',dueDate:'',scheduledDate:'2026-12-02',scheduledTime:'08:00'},
+    {title:'Flexible task',dueDate:'',scheduledDate:''}
+  ]);
 });

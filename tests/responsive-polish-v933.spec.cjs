@@ -83,5 +83,6 @@ test('Today Schedule adds an event directly while Plan owns Task creation',async
   await page.locator('#myplan .plan-tabs [data-plan-tab="tasks"]').click();
   await page.locator('#tasks > .plan-toolbar [data-open="task"]').click();
   const taskForm=page.getByRole('dialog',{name:'Add Task',exact:true});
-  await expect(taskForm.getByLabel('Deadline')).toBeVisible();
+  await expect(taskForm.getByLabel('Deadline',{exact:true})).toBeVisible();
+  await expect(taskForm.getByLabel('Deadline time (optional)',{exact:true})).toBeVisible();
 });
