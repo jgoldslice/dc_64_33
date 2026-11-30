@@ -211,8 +211,8 @@ test('Prioritize lists all app tasks and can rank a Project to-do without a dead
   await page.locator('[data-wb-launch]').click();
   await page.locator('[data-wb-step="3"]').click();
   const list=page.getByRole('region',{name:'All tasks'});
-  const row=title=>list.locator('.wb-row').filter({hasText:title});
-  await expect(list.locator('.wb-row')).toHaveCount(8);
+  const row=title=>list.locator('.wb-task-entry').filter({hasText:title});
+  await expect(list.locator('.wb-task-entry')).toHaveCount(8);
   for(const title of ['Undated task','Overdue task','Future task','Area task','Goal task','Project task'])
     await expect(row(title).getByRole('button',{name:'+ Prioritize'})).toBeVisible();
   await expect(row('Previously starred')).toContainText('Prioritized');

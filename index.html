@@ -439,7 +439,7 @@
     <section class="view" id="myplan" aria-label="Plan">
       <div class="segmented plan-tabs" role="tablist" aria-label="Plan sections"><button type="button" data-plan-tab="overview" role="tab" class="selected" aria-selected="true">Areas</button><button type="button" data-plan-tab="goals" role="tab" aria-selected="false">Goals</button><button type="button" data-plan-tab="tasks" role="tab" aria-selected="false">Tasks</button><button type="button" data-plan-tab="habits" role="tab" aria-selected="false">Habits</button></div>
     <section class="plan-panel active" id="overview" aria-label="Areas"><div id="bpAreasRoot" aria-live="off"></div><span class="bp-visually-hidden" id="wbDraftStatus" aria-live="polite"></span><div class="wb-overview-sections"><section class="card"><div class="card-heading"><h2>Active Goals</h2><button type="button" class="text-button" data-wb-view-goals>View all</button></div><div id="wbOverviewGoals"></div></section><section class="card"><div class="card-heading"><h2>Coming Up</h2><button type="button" class="text-button" data-wb-view-week>View week</button></div><div id="wbOverviewUpcoming"></div></section></div><div id="wbUndoRegion" aria-live="polite"></div></section>
-    <section class="plan-panel" id="tasks" aria-label="Tasks"><div class="stack"><section class="card"><div class="card-heading"><h2>Priority Order</h2></div><div id="tasksPriority"></div></section><section class="card"><div class="card-heading"><h2>All Tasks</h2></div><div id="allTasks"></div></section></div><div class="plan-toolbar"><button class="primary-button" data-open="task">+ Task</button></div></section>
+    <section class="plan-panel" id="tasks" aria-label="Tasks"><div class="stack"><section class="card"><div class="card-heading"><h2>Priority Order</h2></div><div id="tasksPriority"></div></section><section class="card"><div class="card-heading"><h2>All Tasks</h2></div><details id="taskArchive" hidden><summary>Task Archive <span id="taskArchiveCount"></span></summary><div id="archivedTasks"></div></details><div id="allTasks"></div></section></div><div class="plan-toolbar"><button class="primary-button" data-open="task">+ Task</button></div></section>
     <section class="plan-panel" id="goals" aria-label="Goals">
       <div class="stack" id="goalsList"></div>
       <div class="plan-toolbar"><button class="primary-button" data-open="goal">+ Goal</button></div>
@@ -1006,13 +1006,38 @@ function showOpening(){
 
 // Focused render paths keep independent cards stable after small checkbox edits.
 // The all-screens render remains the fallback for structural changes.
+function setTaskCompletion(task,done,completedOn){
+  if(!!task.done===done)return;
+  task.done=done;
+  if(done)task.completedOn=completedOn||localToday();
+  else delete task.completedOn;
+}
+function taskCompletionDay(task){
+  const valid=date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date);
+  if(valid(task.completedOn))return task.completedOn;
+  // Older checkoffs have no completion date. Use the latest recorded task date.
+  return [task.dueDate||task.date,task.scheduledDate].filter(valid).sort().at(-1)||'';
+}
+function isTaskArchived(task,weekStart){
+  const completed=task.done&&taskCompletionDay(task);
+  return !!completed&&completed<weekStart;
+}
+let taskArchiveWeek;
 function renderTaskSections(today=localToday()){
   const orderedPriorities=ranked();
   const rankMap=new Map(orderedPriorities.map((t,i)=>[String(t.id),i+1]));
   const priorities=orderedPriorities;
   $('priorities').innerHTML=priorities.length?priorities.slice(0,5).map(t=>taskRow(t,rankMap,true)).join(''):'<p class="empty">Mark important tasks as priorities to rank them here.</p>';
   $('tasksPriority').innerHTML=priorities.length?priorities.map((t,i)=>`<div class="priority-edit-row"><span class="rank-badge">${roman(i+1)}</span><span class="entry-text">${esc(t.title)}</span><button data-priority-move="${t.id}" data-dir="-1" ${i===0?'disabled':''} aria-label="Move ${esc(t.title)} up">↑</button><button data-priority-move="${t.id}" data-dir="1" ${i===priorities.length-1?'disabled':''} aria-label="Move ${esc(t.title)} down">↓</button></div>`).join(''):'<p class="empty">No priorities yet. Mark any task as a priority.</p>';
-  $('allTasks').innerHTML=state.tasks.slice().sort((a,b)=>Number(a.done)-Number(b.done)||String(a.dueDate||'9999').localeCompare(String(b.dueDate||'9999'))).map(t=>taskRow(t,rankMap)).join('')||'<p class="empty">Add your first task.</p>';
+  const monday=taskArchiveWeek=iso(startOfWeek(new Date(today+'T12:00:00')));
+  const active=[],archived=[];
+  for(const task of state.tasks)(isTaskArchived(task,monday)?archived:active).push(task);
+  active.sort((a,b)=>Number(a.done)-Number(b.done)||String(a.dueDate||'9999').localeCompare(String(b.dueDate||'9999')));
+  archived.sort((a,b)=>taskCompletionDay(b).localeCompare(taskCompletionDay(a)));
+  $('allTasks').innerHTML=active.map(t=>taskRow(t,rankMap)).join('')||'<p class="empty">'+(archived.length?'No current tasks.':'Add your first task.')+'</p>';
+  $('taskArchive').hidden=!archived.length;
+  $('taskArchiveCount').textContent='('+archived.length+')';
+  $('archivedTasks').innerHTML=archived.map(t=>taskRow(t,rankMap)).join('');
 }
 function renderHabitSections(today=localToday(),start=selectedWeek){
   const scheduled=state.habits.filter(h=>isScheduled(h,localToday()));
@@ -1315,6 +1340,7 @@ function tab(name){
   if(name!=='customize')lastMainTab=name;
   document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id===name));
   if(name==='brainstorm'&&typeof v6Render==='function')v6Render();
+  if(name==='myplan'&&activePlanTab==='tasks'&&taskArchiveWeek!==iso(startOfWeek(new Date())))renderTaskSections();
   document.querySelectorAll('.bottom-nav button').forEach(b=>{
     const active=b.dataset.tab===lastMainTab;
     b.classList.toggle('active',active);
@@ -1402,10 +1428,12 @@ function planTab(name){
 function jumpToPlan(section,id='',kind=''){
   planTab(section);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    const collection=kind==='task'?document.querySelectorAll('#allTasks [data-bp-task-row]'):
+    const collection=kind==='task'?document.querySelectorAll('#tasks [data-bp-task-row]'):
       kind==='habit'?document.querySelectorAll('#habitManager [data-bp-habit-row]'):[];
     const target=[...collection].find(node=>String(kind==='task'?node.dataset.bpTaskRow:node.dataset.bpHabitRow)===String(id));
     if(!target){window.scrollTo({top:0,behavior:'instant'});return;}
+    const archive=target.closest('#taskArchive');
+    if(archive)archive.open=true;
     target.scrollIntoView({block:'center',behavior:'instant'});
     target.classList.add('bp-plan-jump-highlight');
     target.focus({preventScroll:true});
@@ -1607,14 +1635,16 @@ document.addEventListener('change',(e)=>{
     const ideaAction=idea?.actions?.find(a=>String(a.id)===String(item.ideaActionId||''));
     const project=state.projects.find(p=>String(p.id)===String(item.projectId||''));
     const projectAction=project?.actions?.find(a=>String(a.id)===String(item.projectActionId||''));
+    const completedOn=item.completedOn;
     const before={done:item.done,goalDone:goalAction?.done,ideaDone:ideaAction?.done,
       projectAction:projectAction?{...projectAction}:null};
-    item.done=x.checked;
+    setTaskCompletion(item,x.checked);
     if(goalAction)goalAction.done=x.checked;
     if(ideaAction)ideaAction.done=x.checked;
     if(projectAction)v6SyncTaskAction(item);
     if(!save(true)){
       item.done=before.done;
+      if(completedOn===undefined)delete item.completedOn;else item.completedOn=completedOn;
       if(goalAction)goalAction.done=before.goalDone;
       if(ideaAction)ideaAction.done=before.ideaDone;
       if(projectAction)Object.assign(projectAction,before.projectAction);
@@ -1623,12 +1653,12 @@ document.addEventListener('change',(e)=>{
   }
   else if(x.dataset.ideaActionCheck){
     const n=activeIdea(),a=n?.actions?.find(a=>String(a.id)===String(x.dataset.ideaActionCheck));if(!a)return;
-    a.done=x.checked;n.updated=new Date().toISOString();const t=state.tasks.find(t=>String(t.id)===String(a.taskId));if(t)t.done=x.checked;
+    a.done=x.checked;n.updated=new Date().toISOString();const t=state.tasks.find(t=>String(t.id)===String(a.taskId));if(t)setTaskCompletion(t,x.checked);
     save();renderIdeaPopup();renderIdeas();render();return;
   }
   else if(x.dataset.weekgoalCheck){const item=state.weeklyGoals.find(t=>String(t.id)===x.dataset.weekgoalCheck);if(item)item.done=x.checked;}
   else if(x.dataset.habitCheck){const item=state.habits.find(t=>String(t.id)===x.dataset.habitCheck);if(item)item.days[x.dataset.date]=x.checked;}
-  else if(x.dataset.actionCheck){const g=state.goals.find(t=>String(t.id)===x.dataset.actionCheck);if(g){const a=g.actions.find(a=>String(a.id)===String(x.dataset.actionId));if(a){a.done=x.checked;for(const t of state.tasks.filter(t=>String(t.goalId)===x.dataset.actionCheck&&String(t.actionId||'')===String(a.id)))t.done=x.checked;}}expandedGoals.add(x.dataset.actionCheck);}
+  else if(x.dataset.actionCheck){const g=state.goals.find(t=>String(t.id)===x.dataset.actionCheck);if(g){const a=g.actions.find(a=>String(a.id)===String(x.dataset.actionId));if(a){a.done=x.checked;for(const t of state.tasks.filter(t=>String(t.goalId)===x.dataset.actionCheck&&String(t.actionId||'')===String(a.id)))setTaskCompletion(t,x.checked);}}expandedGoals.add(x.dataset.actionCheck);}
   else if(x.id==='primaryCustom'||x.id==='secondaryCustom'){const prop=x.id.replace('Custom','');if(/^#[a-fA-F0-9]{6}$/.test(x.value))state[prop]=x.value;else return;}
   else return;
   save();
@@ -2426,7 +2456,7 @@ document.addEventListener('change',e=>{
   }
   if(x.dataset.v6Check&&p){
     const a=p.actions.find(a=>String(a.id)===x.dataset.v6Check);if(!a)return;
-    a.done=x.checked;const t=state.tasks.find(t=>String(t.id)===String(a.taskId));if(t)t.done=x.checked;
+    a.done=x.checked;const t=state.tasks.find(t=>String(t.id)===String(a.taskId));if(t)setTaskCompletion(t,x.checked);
     save();v6RenderActions(p);render();return;
   }
   if(x.dataset.taskCheck){
@@ -2434,7 +2464,7 @@ document.addEventListener('change',e=>{
     if(t?.projectId&&t.projectActionId){
       const pr=state.projects.find(p=>String(p.id)===String(t.projectId));
       const a=pr?.actions.find(a=>String(a.id)===String(t.projectActionId));
-      if(a){a.done=x.checked;save();if(v6Project())v6RenderActions(v6Project());}
+      if(a&&v6Project())v6RenderActions(v6Project());
     }
   }
 });

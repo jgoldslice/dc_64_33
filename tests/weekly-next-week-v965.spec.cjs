@@ -10,8 +10,10 @@ test('next week planning stages new goals, selected-day events, and optional tas
   expect(await page.evaluate(()=>BlueprintWeekly.getDraft().weekStart)).toBe('2026-11-23');
   await page.locator('[data-wb-step="1"]').click();
   await page.locator('[data-wb-add-goal]').click();
-  const goal=page.locator('[data-wb-goal-field="title"]').last();
-  await goal.fill('Complete lab report');
+  const goal=page.locator('#wbNewGoalForm');
+  await expect(page.getByRole('dialog',{name:'Add goal',exact:true})).toBeVisible();
+  await goal.getByLabel('Goal name').fill('Complete lab report');
+  await goal.getByRole('button',{name:'Add goal'}).click();
   expect(await page.evaluate(()=>state.goals.some(g=>g.title==='Complete lab report'))).toBe(false);
   await page.locator('[data-wb-step="2"]').click();
   await expect(page.locator('#wbEventForm')).toBeHidden();
@@ -69,17 +71,17 @@ test('a new goal can be removed while retaining and unlinking its drafted tasks'
   await page.locator('[data-wb-launch]').click();
   await page.locator('[data-wb-step="1"]').click();
   await page.locator('[data-wb-add-goal]').click();
-  await expect(page.locator('[data-wb-goal-field="title"]')).toHaveValue('');
-  await page.locator('[data-wb-step="4"]').click();
-  await expect(page.locator('#wbMain')).toContainText('Unnamed goal');
-  await page.locator('[data-wb-next]').click();
-  await expect(page.locator('#wbStatus')).toContainText('Give each new goal a name');
-  await page.locator('[data-wb-step="1"]').click();
-  if(!await page.locator('[data-wb-goal-details]').last().evaluate(el=>el.open))await page.locator('[data-wb-goal-details] summary').last().click();
-  await page.locator('[data-wb-remove-goal]').click();
+  const goalForm=page.locator('#wbNewGoalForm');
+  await expect(goalForm.getByLabel('Goal name')).toBeFocused();
+  await goalForm.getByLabel('Goal name').fill('   ');
+  await goalForm.getByRole('button',{name:'Add goal'}).click();
+  await expect(goalForm).toBeVisible();
+  await goalForm.getByRole('button',{name:'Cancel'}).click();
+  await expect(page.locator('[data-wb-add-goal]')).toBeFocused();
   expect(await page.evaluate(()=>BlueprintWeekly.getDraft().newGoals)).toHaveLength(0);
   await page.locator('[data-wb-add-goal]').click();
-  await page.locator('[data-wb-goal-field="title"]').fill('Research milestone');
+  await goalForm.getByLabel('Goal name').fill('Research milestone');
+  await goalForm.getByRole('button',{name:'Add goal'}).click();
   await page.locator('[data-wb-step="3"]').click();
   await page.locator('[data-wb-task-toggle]').click();
   await page.locator('#wbNewTaskForm input[name="title"]').fill('Finish the analysis');
@@ -142,4 +144,58 @@ test('only today is highlighted on a Sunday and other weeks stay neutral',async(
   expect(nextWeekend).toBe(backgrounds.ordinaryDay);
   await page.locator('#v94WeekBack').click();
   await expect(page.locator('#weekGrid [data-week-event-date="2026-11-22"]')).toHaveClass(/today/);
+});
+
+test('weekly task cards adapt to the screen and completed work rolls into a recoverable archive',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-11-29T18:00:00Z'));
+  await page.setViewportSize({width:1194,height:834});
+  await page.goto('/');
+  await page.evaluate(()=>{
+    state.tasks=[
+      {id:'finished',title:'Finish catalyst memo',done:false,priority:true,priorityRank:1},
+      {id:'open-old',title:'Carry the overdue task',dueDate:'2026-11-23',done:false},
+      {id:'legacy',title:'Legacy checkoff',dueDate:'2026-11-23',done:true},
+      {id:'unknown',title:'Older undated checkoff',done:true},
+      {id:'active',title:'Characterize the new catalysts',done:false},
+      {id:'wide',title:'VeryLongUnbrokenTaskTitle'.repeat(5),done:false}
+    ];
+    save(true);render();
+  });
+  await page.locator('[data-tab="myplan"]').click();
+  await page.locator('[data-plan-tab="tasks"]').click();
+  await page.locator('#allTasks [data-task-check="finished"]').check();
+  expect(await page.evaluate(()=>state.tasks.find(t=>t.id==='finished').completedOn)).toBe('2026-11-29');
+
+  await page.locator('[data-tab="week"]').click();
+  await page.locator('#wbWeekLaunch').click();
+  await expect(page.locator('#wbMain')).toContainText('Finish catalyst memo');
+  await page.locator('[data-wb-step="3"]').click();
+  const grid=page.locator('.wb-task-grid');
+  await expect(grid).not.toContainText('Finish catalyst memo');
+  await expect(grid).not.toContainText('Legacy checkoff');
+  await expect(grid).toContainText('Carry the overdue task');
+  await expect(grid).toContainText('Older undated checkoff');
+  const columnCount=()=>grid.evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
+  expect(await columnCount()).toBe(3);
+  await page.setViewportSize({width:834,height:1194});
+  expect(await columnCount()).toBe(2);
+  await page.setViewportSize({width:320,height:740});
+  expect(await columnCount()).toBe(1);
+  expect(await grid.evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
+  await page.locator('[data-wb-schedule-task="active"]').selectOption('2026-12-02');
+  await page.locator('[data-wb-add-priority="active"]').click();
+  await expect(page.locator('[data-wb-priority-row="active"]')).toContainText('Characterize the new catalysts');
+  await expect(page.locator('[data-wb-schedule-task="active"]')).toHaveValue('2026-12-02');
+  await page.locator('[data-wb-close]').click();
+
+  await page.clock.setFixedTime(new Date('2026-11-30T18:00:00Z'));
+  await page.reload();
+  await page.locator('[data-tab="myplan"]').click();
+  await page.locator('[data-plan-tab="tasks"]').click();
+  await expect(page.locator('#allTasks')).not.toContainText('Finish catalyst memo');
+  await page.locator('#taskArchive summary').click();
+  await expect(page.locator('#archivedTasks')).toContainText('Legacy checkoff');
+  await page.locator('#archivedTasks [data-task-check="finished"]').click();
+  await expect(page.locator('#allTasks [data-task-check="finished"]')).not.toBeChecked();
+  expect(await page.evaluate(()=>state.tasks.find(t=>t.id==='finished').completedOn)).toBeUndefined();
 });
