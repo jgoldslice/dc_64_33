@@ -27,7 +27,7 @@
     taskDone:{},habitDays:{},carry:{},carryToCalendar:{},taskSchedule:{},goals:{},goalBases:{},newGoals:[],
     newEvents:[],eventEdits:{},eventForm:{title:'',date:start,time:'09:00'},
     editingEvent:null,priority:null,priorityTouched:false,
-    newTasks:[],taskForm:{title:'',dueDate:start,goalId:'',area:''},
+    newTasks:[],taskForm:{title:'',dueDate:'',goalId:'',area:''},
     created:Date.now()
   });
   // Unreadable weekly drafts are user data too: never silently replace their
@@ -173,7 +173,7 @@
       draft.editingEvent=null;showEventForm=false;
       draft.eventForm={title:'',date:draft.selectedDay,time:'09:00'};
     }else{
-      draft.taskForm={title:'',dueDate:draft.weekStart,goalId:'',area:''};
+      draft.taskForm={title:'',dueDate:'',goalId:'',area:''};
     }
   }
   function priorityIds(tasks=allAvailableTasks()){
@@ -290,7 +290,7 @@
       // while browsing weeks, but use a date in the newly displayed week.
       next.eventForm={title:old.editingEvent?'':old.eventForm?.title||'',
         date:next.selectedDay,time:old.eventForm?.time||'09:00'};
-      next.taskForm={title:old.taskForm?.title||'',dueDate:next.weekStart,
+      next.taskForm={title:old.taskForm?.title||'',dueDate:old.taskForm?.dueDate?next.weekStart:'',
         goalId:old.taskForm?.goalId||'',area:old.taskForm?.area||''};
     }
     draft=next;
@@ -535,7 +535,7 @@
     const goal=goalFor(entry.goalId),area=priorityTaskArea(entry.area,goal);
     const content=draftEntryFields(
       '<label>Task name<input name="title" autofocus required maxlength="160" value="'+attr(entry.title)+'"></label>'+
-      '<label>Due date<input name="dueDate" type="date" value="'+attr(entry.dueDate||draft.weekStart)+'"></label>'+
+      '<label>Deadline (optional)<input name="dueDate" type="date" value="'+attr(entry.dueDate||'')+'"></label>'+
       '<label>Connected goal<select name="goalId"><option value="">None</option>'+
       [...state.goals,...(draft.newGoals||[])].map(g=>'<option value="'+attr(g.id)+'" '+(idString(entry.goalId)===idString(g.id)?'selected':'')+'>'+attr(g.title||'New goal')+'</option>').join('')+
       '</select></label><label>Area<select name="area" '+(goal?'disabled':'')+'>'+categoryOptions(area,true)+'</select></label>');
@@ -559,12 +559,12 @@
     const fields=new FormData(content.closest('form'));
     const title=clean(fields.get('title'));
     if(!title)return;
-    const task={id:'wbt-'+uid(),title,dueDate:String(fields.get('dueDate')||draft.weekStart),
+    const task={id:'wbt-'+uid(),title,dueDate:String(fields.get('dueDate')||''),
       goalId:String(fields.get('goalId')||''),area:priorityTaskArea(fields.get('area'))};
     draft.newTasks.push(task);
     draft.priority=priorityIds().concat(idString(task.id));
     draft.priorityTouched=true;
-    draft.taskForm={title:'',dueDate:task.dueDate,goalId:task.goalId,area:draft.taskForm.area||''};
+    draft.taskForm={title:'',dueDate:'',goalId:task.goalId,area:draft.taskForm.area||''};
     storeDraft();renderSheet(false);
     E('wbMain').querySelector('[data-wb-task-toggle]')?.focus({preventScroll:true});
   }

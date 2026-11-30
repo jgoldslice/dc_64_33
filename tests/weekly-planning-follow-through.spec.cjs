@@ -189,3 +189,31 @@ test('Adjust drafts habit changes and deletion without mutating saved habits unt
   await page.locator('[data-wb-next]').click();
   expect(await page.evaluate(()=>state.habits)).toMatchObject([{id:'keep',title:'Read scriptures',schedule:[1,2,3],days:{'2026-11-23':true}}]);
 });
+
+test('new weekly tasks have optional deadlines and cancel leaves saved scheduling intact',async({page})=>{
+  await page.goto('/');
+  await page.evaluate(()=>{
+    state.tasks=[{id:'scheduled',title:'Existing task',dueDate:'',scheduledDate:'2026-12-02',scheduledTime:'08:00',done:false}];
+    save(true);render();
+  });
+  await page.locator('[data-tab="week"]').click();
+  await page.locator('#wbWeekLaunch').click();
+  await page.locator('[data-wb-step="3"]').click();
+  await expect(page.locator('.wb-task-grid')).not.toContainText('Unscheduled');
+  await expect(page.locator('.wb-task-grid')).not.toContainText('No deadline');
+  await page.locator('[data-wb-deadline="scheduled"]').click();
+  await page.locator('#wbDeadlineForm').getByLabel('Day').fill('2026-12-03');
+  await page.locator('#wbDeadlineForm').getByLabel('Time (optional)').fill('13:00');
+  await page.locator('#wbDeadlineForm').getByRole('button',{name:'Cancel'}).click();
+  await expect(page.locator('[data-wb-deadline="scheduled"]')).toHaveText('+ Add deadline');
+  await page.locator('[data-wb-task-toggle]').click();
+  await expect(page.locator('#wbNewTaskForm [name="dueDate"]')).toHaveValue('');
+  await page.locator('#wbNewTaskForm [name="title"]').fill('Flexible task');
+  await page.locator('#wbNewTaskForm button[type="submit"]').click();
+  await page.locator('[data-wb-step="4"]').click();
+  await page.locator('[data-wb-next]').click();
+  expect(await page.evaluate(()=>state.tasks)).toMatchObject([
+    {id:'scheduled',dueDate:'',scheduledDate:'2026-12-02',scheduledTime:'08:00'},
+    {title:'Flexible task',dueDate:'',scheduledDate:''}
+  ]);
+});

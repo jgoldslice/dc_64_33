@@ -309,7 +309,8 @@
       const project=state.projects.find(p=>String(p.id)===String(t.projectId||'')&&t.projectId);
       const goal=state.goals.find(g=>String(g.id)===String(t.goalId||'')&&t.goalId);
       const context=[goal?.category||project?.area||t.area||'',project?.title].filter(Boolean).join(' · ');
-      const timing=t.scheduledDate===dayDate?(t.scheduledTime?timeText(t.scheduledTime):'Scheduled'):'Due';
+      const deadline=t.dueDate===dayDate?'Due'+(t.dueTime?' '+timeText(t.dueTime):''):'';
+      const timing=t.scheduledDate===dayDate?(t.scheduledTime?timeText(t.scheduledTime):'Scheduled')+(deadline&&t.dueTime?' · '+deadline:''):deadline||'Due';
       return '<div class="bp-day-task '+(t.done?'done':'')+'">'+
         '<label class="bp-habit-check-label"><input type="checkbox" data-task-check="'+esc(t.id)+'" aria-label="Complete '+esc(t.title)+'" '+(t.done?'checked':'')+'></label>'+
         '<div class="bp-day-task-info"><button type="button" class="bp-day-task-title" data-bp-jump-task="'+esc(t.id)+'">'+esc(t.title)+'</button>'+
