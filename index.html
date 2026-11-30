@@ -1299,6 +1299,7 @@ function openModal(type,id=null,parent=null,{scheduledDate=''}={}){
   const projectField=formLine('Project',`<select name="projectId"><option value="">None</option>${missingProject?'<option value="'+esc(selectedProjectId)+'" selected>Previously linked Project (unavailable)</option>':''}${state.projects.map(p=>`<option value="${esc(p.id)}" ${String(p.id)===selectedProjectId?'selected':''}>${esc(p.title)}</option>`).join('')}</select>`);
   if(type==='task')fields=name(item?.title)
     +formLine('Deadline',`<input type="date" name="dueDate" value="${esc(item?.dueDate??($('today').classList.contains('active')?localToday():''))}">`)
+    +formLine('Deadline time (optional)',`<input type="time" name="dueTime" value="${esc(item?.dueTime||'')}">`)
     +formLine('On calendar',`<input type="date" name="scheduledDate" value="${esc(item?.scheduledDate??scheduledDate)}">`)
     +formLine('Scheduled time',`<input type="time" name="scheduledTime" value="${esc(item?.scheduledTime||'')}">`)
     +`<label class="inline-check"><input type="checkbox" name="priority" ${item?.priority?'checked':''}>Priority</label>`
@@ -1458,7 +1459,7 @@ function handleSave(event){
       (t&&selectedProjectValue===String(t.projectId||''))?t.projectId||'':
       (targetGoal?.projectId&&selectedProjectValue===String(targetGoal.projectId))?targetGoal.projectId:'');
     const area=targetGoal?.category||project?.area||state.categories.find(a=>a===String(fd.get('area')||''))||t?.area||'';
-    const fields={title,date:dueDate,dueDate,scheduledDate:String(fd.get('scheduledDate')||''),
+    const fields={title,date:dueDate,dueDate,...(dueDate&&fd.get('dueTime')?{dueTime:String(fd.get('dueTime'))}:t?.dueTime?{dueTime:''}:{}),scheduledDate:String(fd.get('scheduledDate')||''),
       scheduledTime:String(fd.get('scheduledDate')||'')?String(fd.get('scheduledTime')||''):'',
       priority,priorityRank,goalId,actionIndex,area,projectId};
     const record=t||{id:uid(),done:false};

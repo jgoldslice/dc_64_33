@@ -3,7 +3,7 @@
 const {test,expect}=require('@playwright/test');
 const base='http://127.0.0.1:8765/';
 
-test('Plan defaults to Overview and Weekly Blueprint opens as an accessible five-stage modal',async({page})=>{
+test('Plan defaults to Overview and Weekly Blueprint opens as an accessible six-stage modal',async({page})=>{
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base);
   await page.locator('[data-tab="myplan"]').click();
@@ -13,7 +13,9 @@ test('Plan defaults to Overview and Weekly Blueprint opens as an accessible five
   await page.locator('[data-wb-launch]').click();
   await expect(page.locator('#wbOverlay [role="dialog"]')).toBeVisible();
   await expect(page.locator('#wbTitle')).toHaveText('Report');
-  await expect(page.locator('#wbProgress button')).toHaveCount(5);
+  await expect(page.locator('#wbProgress button')).toHaveCount(6);
+  await page.locator('[data-wb-next]').click();
+  await expect(page.locator('#wbTitle')).toHaveText('Adjust');
   await page.locator('[data-wb-next]').click();
   await expect(page.locator('#wbTitle')).toHaveText('Goals');
   await page.keyboard.press('Escape');
