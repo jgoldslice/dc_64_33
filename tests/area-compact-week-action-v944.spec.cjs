@@ -30,12 +30,14 @@ test('Area actions are compact siblings below the cards, with no weekly feature 
     expect(rects.areaBottom-rects.areaTop).toBeGreaterThanOrEqual(44);
   }
 });
-test('Compact Design Week button launches the existing five-stage planner and retains drafts',async({page})=>{
+test('Compact Design Week button launches the six-stage planner and retains drafts',async({page})=>{
   await plan(page,390);
   await page.locator('#bpAreasRoot [data-wb-launch]').click();
   await expect(page.locator('#wbOverlay [role="dialog"]')).toBeVisible();
   await expect(page.locator('#wbTitle')).toHaveText('Report');
-  await expect(page.locator('#wbProgress button')).toHaveCount(5);
+  await expect(page.locator('#wbProgress button')).toHaveCount(6);
+  await page.locator('[data-wb-next]').click();
+  await expect(page.locator('#wbTitle')).toHaveText('Adjust');
   await page.locator('[data-wb-next]').click();
   await expect(page.locator('#wbTitle')).toHaveText('Goals');
   await page.keyboard.press('Escape');
