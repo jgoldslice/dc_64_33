@@ -86,6 +86,8 @@ test('Review protects unfinished forms and keeps linked project checkoffs in App
   await stage(3);
   await page.locator('[data-wb-task-toggle]').click();
   await page.locator('#wbNewTaskForm [name="title"]').fill('Unused task entry');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#wbNewTaskForm')).toBeHidden();
   await stage(4);
   const apply=page.getByRole('button',{name:'Apply Weekly Blueprint'});
   await expect(apply).toBeDisabled();

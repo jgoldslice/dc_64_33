@@ -1,11 +1,18 @@
 # Blueprint — Development Status
 
-**Last documentation update:** 2026-11-28
+**Last documentation update:** 2026-11-29
 **Repository:** https://github.com/jgoldslice/dc_64_33  
 **Baseline commit inspected before adding these documentation files:** `05c6e74dbf4a1df2719a4aeba28076a8a113fe88`  
 **Verification scope:** Fetched root README and index.html; checked that AGENTS.md and this status file were absent; inspected recent commit identifiers. This is **not** a full source-code audit, automated test run, or iOS device test.
 
 > **Operating rule:** Update this file after substantive development. Separate verified current state from the owner's design requests and past reports. The default branch's live commit and test status can change between chats; fetch them again.
+
+## 2026-11-29 — Design Next Week cards, entry pop-ups, and task archive
+
+- Runtime commit `dc6d9231a327be24549377e6ab815c60a8726286` starts from `763ee39f5ff0f071638c75515c192aedeaeb3ae4`. Prioritize uses a responsive card grid for All tasks and keeps task scheduling and ranking available. Add task and Add goal use the shared Blueprint sheet. Created items stay in the weekly draft until Review → Apply. A dismissed task form can be resumed, and Cancel discards the unfinished entry.
+- Completed tasks with a completion date before the planned week leave its Prioritize grid. Plan → Tasks → Task Archive groups tasks completed before the current Monday, and unchecking an archived task reopens it. Recent completions remain in the weekly Report and historical calendar items retain their task links. The archive is a view of existing task records. It deletes no records and uses the existing backup and full planner sync formats. New checkoffs record an optional local-calendar `completedOn` date. Older checkoffs use their latest deadline or scheduled date when present. Undated legacy checkoffs stay visible because their completion week is unknown.
+- Automated verification ran 77 standalone Node tests successfully. The local browser suite reported 437 passes, one cloud fixture timeout that passed on serial retry, and one WebKit launch failure caused by missing host libraries. The serial cloud and Design Week verification passed all eight cases. Chromium geometry checks cover 1194, 834 and 320 px widths. JavaScript syntax and Git diff checks passed. GitHub Actions and published-site verification are tracked on the pull request.
+- A disposable Capacitor web directory staged the 80 managed files and retained a synthetic native share hook. To update a verified existing Mac wrapper, fetch the release, run `python3 scripts/stage-ios-web.py /path/to/canvas-ios/www --ref origin/main` from the repository, run `npx cap copy ios` from the wrapper, then build and run the existing App scheme in Xcode over the existing install with the same signing and bundle ID. Physical iPhone/iPad testing and native installation are pending.
 
 ## 2026-11-28 — Blueprint Fluid, first pass
 

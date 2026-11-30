@@ -38,7 +38,7 @@
        !draft.taskDone||!draft.habitDays||!draft.goals))
       throw Error('Saved weekly draft has an invalid structure');
   }catch(error){draftLoadError=error;draft=null;console.error('Blueprint weekly draft could not be read',error);}
-  let returnFocus=null,originalOverflow='',goalOpen=new Set(),dragged=null,pointerDrag=null,showEventForm=false,showTaskForm=false;
+  let returnFocus=null,originalOverflow='',goalOpen=new Set(),dragged=null,pointerDrag=null,showEventForm=false;
   const background=document.querySelector('.shell');
   const overlay=document.createElement('div');
   overlay.id='wbOverlay';
@@ -171,7 +171,6 @@
       draft.editingEvent=null;showEventForm=false;
       draft.eventForm={title:'',date:draft.selectedDay,time:'09:00'};
     }else{
-      showTaskForm=false;
       draft.taskForm={title:'',dueDate:draft.weekStart,goalId:'',area:''};
     }
   }
@@ -240,7 +239,6 @@
     returnFocus=document.activeElement;
     const targetStart=draftStart();
     showEventForm=!!draft&&(!!draft.editingEvent||unfinishedEvent());
-    showTaskForm=!!clean(draft?.taskForm?.title);
     if(!draft&&!draftLoadError)draft=newDraft(targetStart);
     else if(draft&&draft.weekStart!==targetStart&&!meaningfulChanges()&&!Object.keys(draft.carry).length&&
       !unfinishedForms().length){
@@ -266,6 +264,7 @@
     recovery.hidden=true;
     E('wbBackButton').disabled=false;E('wbNextButton').disabled=false;
     storeDraft();renderSheet(true);E('wbMain').focus({preventScroll:true});
+    if(draft.step===3&&clean(draft.taskForm?.title))openTaskForm(E('wbMain').querySelector('[data-wb-task-toggle]'));
   }
   function close(){
     if(overlay.hidden)return;
@@ -302,7 +301,9 @@
     const tasks=state.tasks.filter(t=>{
       const due=t.dueDate||t.date||'';
       const scheduled=t.scheduledDate||'';
-      return [due,scheduled].some(date=>date&&(date>=first&&date<=last||date<first&&!doneTask(t)))||
+      const completed=t.done?taskCompletionDay(t):'';
+      return (completed>=first&&completed<=last)||
+        [due,scheduled].some(date=>date&&(date>=first&&date<=last||date<first&&!doneTask(t)))||
         Object.hasOwn(draft.carry,idString(t.id));
     }).sort((a,b)=>(a.dueDate||'').localeCompare(b.dueDate||''));
     let taskRows='';
@@ -428,35 +429,90 @@
         '<button type="button" data-wb-remove-priority="'+attr(ids[i])+'" aria-label="Remove from priorities">×</button></span></div>';
     }
     ordered+='</div>';
-    const taskRows=tasks.sort((a,b)=>Number(doneTask(a))-Number(doneTask(b))).map(t=>{
+    const taskRows=tasks.filter(t=>!doneTask(t)||!isTaskArchived(t,draft.weekStart)).sort((a,b)=>Number(doneTask(a))-Number(doneTask(b))).map(t=>{
       const status=doneTask(t)?'Completed':selected.has(idString(t.id))?'Prioritized':'';
       const action=status?'<span class="wb-chip">'+status+'</span>':
         '<button type="button" class="wb-inline-action" data-wb-add-priority="'+attr(t.id)+'">+ Prioritize</button>';
       const scheduled=taskSchedule(t);
       const dates=datesForWeek();
       if(scheduled&&!dates.includes(scheduled))dates.unshift(scheduled);
-      const picker=doneTask(t)?'':'<label class="wb-schedule-task">On calendar<select aria-label="Schedule '+attr(t.title)+
+      const picker=doneTask(t)?'':'<label class="wb-schedule-task"><span>On calendar</span><select aria-label="Schedule '+attr(t.title)+
         '" data-wb-schedule-task="'+attr(t.id)+'"><option value="">Unscheduled</option>'+
         dates.map(date=>'<option value="'+date+'" '+(date===scheduled?'selected':'')+'>'+dayName(date)+' '+niceDate(date)+'</option>').join('')+'</select></label>';
-      return '<div class="wb-task-entry"><div class="wb-row"><span class="wb-row-main">'+attr(t.title)+'<small>'+deadline(t)+'</small></span>'+action+'</div>'+picker+'</div>';
+      return '<article class="wb-task-entry"><div class="wb-task-card-title"><strong>'+attr(t.title)+'</strong><small>'+deadline(t)+'</small></div>'+
+        '<div class="wb-task-card-actions">'+picker+action+'</div></article>';
     }).join('');
-    const form=draft.taskForm;
-    const goal=goalFor(form.goalId),area=priorityTaskArea(form.area,goal);
     return '<h3 class="wb-section-heading">Set your priorities</h3><p class="wb-subtext">Rank what matters this week. Drag to reorder, or use the arrows.</p>'+
       '<section class="wb-block"><div class="wb-block-title"><h3>Priority order</h3><small>'+ids.length+' selected</small></div>'+
       (ids.length?ordered:'<p class="wb-empty">No priorities selected.</p>')+'</section>'+
-      '<section class="wb-block" aria-labelledby="wbAllTasksTitle"><div class="wb-block-title"><h3 id="wbAllTasksTitle">All tasks</h3></div>'+
-      (taskRows?'<div class="wb-list">'+taskRows+'</div>':'<p class="wb-empty">No tasks yet.</p>')+'</section>'+
-      '<button type="button" class="wb-input-button" data-wb-task-toggle>+ Add task</button>'+
-      '<section class="wb-block" '+(showTaskForm?'':'hidden')+'><div class="wb-block-title"><h3>Add a priority task</h3></div>'+
-      '<form class="wb-new-priority" id="wbNewTaskForm"><label>Task name<input maxlength="160" required name="title" value="'+attr(form.title||'')+'" placeholder="What needs to get done?"></label>'+
-      '<label class="wb-priority-date">Due date<input name="dueDate" type="date" value="'+attr(form.dueDate||draft.weekStart)+'"></label>'+
+      '<section class="wb-block" aria-labelledby="wbAllTasksTitle"><div class="wb-block-title"><h3 id="wbAllTasksTitle">All tasks</h3>'+
+      '<button type="button" class="wb-input-button" data-wb-task-toggle>+ Add task</button></div>'+
+      (taskRows?'<div class="wb-task-grid">'+taskRows+'</div>':'<p class="wb-empty">No tasks to show for this week.</p>')+'</section>';
+  }
+  function categoryOptions(selected,unassigned){
+    return (unassigned?'<option value="">Unassigned</option>':'')+
+      state.categories.map(category=>'<option value="'+attr(category)+'" '+(category===selected?'selected':'')+'>'+attr(category)+'</option>').join('');
+  }
+  function draftEntryFields(markup){
+    const content=document.createElement('div');
+    content.className='wb-draft-fields';
+    content.innerHTML=markup;
+    const title=content.querySelector('[name="title"]');
+    title.addEventListener('input',()=>title.setCustomValidity(title.value&&!clean(title.value)?'Enter a name.':''));
+    return content;
+  }
+  async function openTaskForm(anchor){
+    const entry=draft.taskForm;
+    const goal=goalFor(entry.goalId),area=priorityTaskArea(entry.area,goal);
+    const content=draftEntryFields(
+      '<label>Task name<input name="title" autofocus required maxlength="160" value="'+attr(entry.title)+'"></label>'+
+      '<label>Due date<input name="dueDate" type="date" value="'+attr(entry.dueDate||draft.weekStart)+'"></label>'+
       '<label>Connected goal<select name="goalId"><option value="">None</option>'+
-      [...state.goals,...(draft.newGoals||[])].map(g=>'<option value="'+attr(g.id)+'" '+(idString(form.goalId)===idString(g.id)?'selected':'')+'>'+attr(g.title||'New goal')+'</option>').join('')+
-      '</select></label>'+
-      '<label>Area<select name="area" '+(goal?'disabled':'')+'><option value="">Unassigned</option>'+
-      state.categories.map(a=>'<option value="'+attr(a)+'" '+(a===area?'selected':'')+'>'+attr(a)+'</option>').join('')+
-      '</select></label><button type="submit" class="wb-input-button">+ Add task</button></form></section>';
+      [...state.goals,...(draft.newGoals||[])].map(g=>'<option value="'+attr(g.id)+'" '+(idString(entry.goalId)===idString(g.id)?'selected':'')+'>'+attr(g.title||'New goal')+'</option>').join('')+
+      '</select></label><label>Area<select name="area" '+(goal?'disabled':'')+'>'+categoryOptions(area,true)+'</select></label>');
+    const openedDraft=draft;
+    content.addEventListener('input',e=>{
+      const fields=content.closest('form').elements;
+      const selectedArea=fields.area;
+      draft.taskForm={title:fields.title.value,dueDate:fields.dueDate.value,goalId:fields.goalId.value,
+        area:selectedArea.disabled?draft.taskForm.area||'':selectedArea.value};
+      if(e.target===fields.goalId){
+        const linkedGoal=goalFor(fields.goalId.value);
+        selectedArea.disabled=!!linkedGoal;
+        selectedArea.value=priorityTaskArea(draft.taskForm.area,linkedGoal);
+      }
+      queueDraftSave();
+    });
+    const result=await BlueprintSheet.open({title:'Add task',action:'+ Add task',formId:'wbNewTaskForm',content,anchor,
+      onCancel:()=>{if(draft===openedDraft){discardForm('task');storeDraft();}}});
+    if(draft!==openedDraft)return;
+    if(!result){flushDraftSave();return;}
+    const fields=new FormData(content.closest('form'));
+    const title=clean(fields.get('title'));
+    if(!title)return;
+    const task={id:'wbt-'+uid(),title,dueDate:String(fields.get('dueDate')||draft.weekStart),
+      goalId:String(fields.get('goalId')||''),area:priorityTaskArea(fields.get('area'))};
+    draft.newTasks.push(task);
+    draft.priority=priorityIds().concat(idString(task.id));
+    draft.priorityTouched=true;
+    draft.taskForm={title:'',dueDate:task.dueDate,goalId:task.goalId,area:draft.taskForm.area||''};
+    storeDraft();renderSheet(false);
+    E('wbMain').querySelector('[data-wb-task-toggle]')?.focus({preventScroll:true});
+  }
+  async function openGoalForm(anchor){
+    const content=draftEntryFields(
+      '<label>Goal name<input name="title" autofocus required maxlength="160"></label>'+
+      '<label>Category<select name="category">'+categoryOptions(state.categories[0],false)+'</select></label>'+
+      '<label>Motivation<textarea name="motivation" maxlength="3000" rows="2"></textarea></label>');
+    const openedDraft=draft;
+    if(!await BlueprintSheet.open({title:'Add goal',action:'Add goal',formId:'wbNewGoalForm',content,anchor})||draft!==openedDraft)return;
+    const fields=new FormData(content.closest('form'));
+    const title=clean(fields.get('title'));
+    if(!title)return;
+    (draft.newGoals||(draft.newGoals=[])).push({id:'wbg-'+uid(),title,category:String(fields.get('category')||'Personal'),
+      motivation:clean(fields.get('motivation')),actions:[]});
+    storeDraft();renderSheet(false);
+    E('wbMain').querySelector('[data-wb-add-goal]')?.focus({preventScroll:true});
   }
   function reviewMarkup(){
     const taskChanges=Object.entries(draft.taskDone).filter(([id,val])=>{const t=current(id);return t&&t.done!==val;});
@@ -503,7 +559,7 @@
     for(const [kind,stage] of unfinishedForms()){
       markup+='<section class="wb-review-group"><h3>Unfinished '+kind+'</h3>'+
         '<p>Finish adding it to the draft or discard the entry before applying.</p>'+
-        '<button type="button" class="wb-inline-action" data-wb-stage="'+stage+'">Finish '+kind+'</button>'+
+        '<button type="button" class="wb-inline-action" data-wb-stage="'+stage+'" data-wb-finish-form="'+kind+'">Finish '+kind+'</button>'+
         '<button type="button" class="wb-inline-action" data-wb-discard-form="'+kind+'">Discard '+kind+' entry</button></section>';
     }
     for(const {id,title,field,value,saved} of goalConflicts()){
@@ -692,6 +748,16 @@
           if(t&&!t.done){t.priority=true;t.priorityRank=++count;}
         }
       }
+      // Stamp the final completion state once, after linked changes and Report checkoffs.
+      const reportEnd=add(previousWeek(),6),today=localToday();
+      const originalTasks=new Map(before.tasks.map(task=>[idString(task.id),task]));
+      for(const task of next.tasks){
+        const prior=originalTasks.get(idString(task.id)),done=!!task.done;
+        if(!!prior?.done===done)continue;
+        task.done=!!prior?.done;
+        const checkoff=Object.hasOwn(draft.taskDone,idString(task.id));
+        setTaskCompletion(task,done,checkoff&&reportEnd<today?reportEnd:today);
+      }
       // Use the same project completion update as the main task checkbox.
       for(const task of next.tasks){
         if(!task.projectId||!task.projectActionId||current(task.id)?.done===task.done)continue;
@@ -793,20 +859,6 @@
   }
   overlay.addEventListener('submit',function(e){
     if(e.target.id==='wbEventForm'){e.preventDefault();saveEvent();}
-    if(e.target.id==='wbNewTaskForm'){
-      e.preventDefault();
-      const f=new FormData(e.target),title=clean(f.get('title')).slice(0,160);
-      if(!title||!e.target.reportValidity())return;
-      const area=f.get('area');
-      const newTask={id:'wbt-'+uid(),title,dueDate:String(f.get('dueDate')||draft.weekStart),goalId:String(f.get('goalId')||''),
-        area:priorityTaskArea(area)};
-      draft.newTasks.push(newTask);
-      draft.priority=priorityIds().concat(idString(newTask.id));
-      draft.priorityTouched=true;
-      draft.taskForm={title:'',dueDate:newTask.dueDate,goalId:newTask.goalId,area:draft.taskForm.area||''};
-      showTaskForm=false;
-      storeDraft();renderSheet(false);
-    }
   });
   overlay.addEventListener('input',function(e){
     const x=e.target;
@@ -819,16 +871,6 @@
     }else if(x.closest('#wbEventForm')){
       const f=x.closest('form');
       draft.eventForm={title:f.elements.title.value,date:f.elements.date.value,time:f.elements.time.value};
-    }else if(x.closest('#wbNewTaskForm')){
-      const f=x.closest('form');
-      const area=f.elements.area;
-      draft.taskForm={title:f.elements.title.value,dueDate:f.elements.dueDate.value,goalId:f.elements.goalId.value,
-        area:area.disabled?draft.taskForm.area||'':area.value};
-      if(x===f.elements.goalId){
-        const goal=goalFor(draft.taskForm.goalId);
-        area.disabled=!!goal;
-        area.value=priorityTaskArea(draft.taskForm.area,goal);
-      }
     }else return;
     queueDraftSave();
   });
@@ -898,17 +940,17 @@
       storeDraft();renderSheet(false);return;
     }
 
-    if(button.dataset.wbStage!==undefined){setStep(Number(button.dataset.wbStage));return;}
+    if(button.dataset.wbStage!==undefined){
+      setStep(Number(button.dataset.wbStage));
+      if(button.dataset.wbFinishForm==='task')openTaskForm(E('wbMain').querySelector('[data-wb-task-toggle]'));
+      return;
+    }
     if(button.hasAttribute('data-wb-back')){setStep(draft.step-1);return;}
     if(button.hasAttribute('data-wb-next')){if(draft.step===4)apply();else setStep(draft.step+1);return;}
     if(button.dataset.wbWeek){weekChange(Number(button.dataset.wbWeek));return;}
     if(button.dataset.wbSelectDay){draft.selectedDay=button.dataset.wbSelectDay;draft.eventForm.date=draft.selectedDay;showEventForm=true;storeDraft();renderSheet(false);return;}
-    if(button.hasAttribute('data-wb-task-toggle')){showTaskForm=!showTaskForm;renderSheet(false);return;}
-    if(button.hasAttribute('data-wb-add-goal')){
-      const g={id:'wbg-'+uid(),title:'',category:state.categories[0]||'Personal',motivation:'',actions:[]};
-      (draft.newGoals||(draft.newGoals=[])).push(g);goalOpen.add(idString(g.id));storeDraft();renderSheet(false);
-      overlay.querySelector('[data-wb-goal-field="title"][data-wb-goal="'+g.id+'"]')?.focus();return;
-    }
+    if(button.hasAttribute('data-wb-task-toggle')){openTaskForm(button);return;}
+    if(button.hasAttribute('data-wb-add-goal')){openGoalForm(button);return;}
     if(button.dataset.wbRemoveGoal){
       const id=button.dataset.wbRemoveGoal;
       const goal=(draft.newGoals||[]).find(g=>idString(g.id)===id);

@@ -1,13 +1,14 @@
 'use strict';
 window.BlueprintSheet = (() => {
   const drafts = new Map();
-  function open({title, message, fields = [], content, action = 'Save', danger = false, key = '', anchor = document.activeElement}) {
+  function open({title, message, fields = [], content, action = 'Save', danger = false, key = '', formId = '', onCancel, anchor = document.activeElement}) {
     if (document.querySelector('#bpSheet')) return Promise.resolve(null);
     const dialog = document.createElement('dialog');
     dialog.id = 'bpSheet';
     dialog.setAttribute('aria-labelledby', 'bpSheetTitle');
     const form = document.createElement('form');
     form.method = 'dialog';
+    if(formId)form.id=formId;
     const heading = document.createElement('h2');
     heading.id = 'bpSheetTitle';
     heading.textContent = title;
@@ -35,7 +36,10 @@ window.BlueprintSheet = (() => {
     const cancel = document.createElement('button');
     cancel.type = 'button';
     cancel.textContent = 'Cancel';
-    cancel.onclick = () => dialog.close('cancel');
+    cancel.onclick = () => {
+      onCancel?.();
+      dialog.close('cancel');
+    };
     const submit = document.createElement('button');
     submit.type = 'submit';
     submit.value = 'accept';
@@ -73,7 +77,7 @@ window.BlueprintSheet = (() => {
       place();
       window.addEventListener('resize', place);
       dialog.addEventListener('close', () => window.removeEventListener('resize', place), {once:true});
-      (inputs[0] || content?.querySelector('[aria-pressed="true"]') || cancel).focus({preventScroll:true});
+      (inputs[0] || content?.querySelector('[autofocus], [aria-pressed="true"]') || cancel).focus({preventScroll:true});
       window.dispatchEvent(new Event('blueprint:sheet-change'));
     });
   }

@@ -181,6 +181,8 @@ test('weekly priority task keeps its selected Area through draft resume and Appl
       return rect.left>=bounds.left-1&&rect.right<=bounds.right+1&&rect.height>=44;
     });
   })).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
   await page.locator('[data-wb-close]').click();
   await page.reload();
   await plan();
@@ -231,6 +233,8 @@ test('weekly tasks inherit the goal Area and legacy drafts still apply as unassi
   await page.locator('[data-wb-step="3"]').click();
   await page.locator('[data-wb-task-toggle]').click();
   await expect(area).toHaveValue('School');
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
   await page.locator('[data-wb-close]').click();
   await page.evaluate(()=>{
     const key='blueprint-weekly-v918-draft';
@@ -244,6 +248,8 @@ test('weekly tasks inherit the goal Area and legacy drafts still apply as unassi
   await page.locator('[data-wb-launch]').click();
   await page.locator('[data-wb-task-toggle]').click();
   await expect(area).toHaveValue('School');
+  await page.keyboard.press('Escape');
+  await expect(form).toBeHidden();
   await page.locator('[data-wb-step="4"]').click();
   await expect(page.locator('#wbMain')).toContainText(/Write abstract.*School/);
   await page.locator('[data-wb-next]').click();

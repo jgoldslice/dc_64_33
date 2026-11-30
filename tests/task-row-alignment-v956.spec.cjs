@@ -4,6 +4,7 @@ const base='http://127.0.0.1:8765/';
 test.use({browserName:'chromium'});
 
 test('Plan task rows keep long titles and actions in bounds across iPhone and iPad widths',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-11-22T18:00:00Z'));
   await page.goto(base);
   await page.evaluate(()=>{
     state.tasks=[
@@ -62,6 +63,7 @@ test('Plan task rows keep long titles and actions in bounds across iPhone and iP
 });
 
 test('Plan star and Edit remain interactive without date popup',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-11-22T18:00:00Z'));
   await page.goto(base);
   await page.evaluate(()=>{
     state.tasks=[

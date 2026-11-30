@@ -10,7 +10,7 @@
    if(!a)return;
    a.status=status;a.done=status==='done';
    const task=state.tasks.find(t=>String(t.id)===String(a.taskId));
-   if(task)task.done=a.done;
+   if(task)setTaskCompletion(task,a.done);
    save();v6RenderActions(p);render();
  }
  const oldNotes=v6RenderNotes;

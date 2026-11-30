@@ -334,10 +334,15 @@
     const previous=item.done;
     item.done=!!x.checked;
     const task=state.tasks.find(t=>String(t.id)===String(item.taskId));
-    if(task)task.done=item.done;
+    const taskBefore=task&&{done:task.done,completedOn:task.completedOn};
+    if(task)setTaskCompletion(task,item.done);
     if(!save(true)){
       item.done=previous;
-      if(task)task.done=previous;
+      if(task){
+        task.done=taskBefore.done;
+        if(taskBefore.completedOn===undefined)delete task.completedOn;
+        else task.completedOn=taskBefore.completedOn;
+      }
       x.checked=previous;
     }
     v6RenderActions(p);
