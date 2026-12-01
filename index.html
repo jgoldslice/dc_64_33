@@ -546,6 +546,11 @@
           <label>Heading font<select id="bpAppStyleFont" aria-label="Heading font"></select></label>
           <label>Card colors<select id="bpAppStyleCards" aria-label="Card colors"><option value="style">Use style setting</option><option value="soft">Soft color</option><option value="vivid">Full color</option></select></label>
           <label class="bp-style-radius"><span>Card corners <output id="bpAppStyleRadiusValue" for="bpAppStyleRadius">19 px</output></span><input id="bpAppStyleRadius" type="range" min="0" max="30" step="1" aria-label="Card corners"></label>
+          <label class="bp-style-radius" id="bpGlassOpacityControl">
+            <span>Tab Bar Opacity <output id="bpGlassOpacityValue" for="bpGlassOpacity" aria-hidden="true">48%</output></span>
+            <input id="bpGlassOpacity" type="range" min="0" max="100" step="1" value="48" aria-label="Tab Bar Opacity">
+            <small id="bpGlassOpacityNotice" hidden>Your display settings use an opaque tab bar.</small>
+          </label>
         </div>
         <div class="bp-style-preview" aria-label="Style preview"><div><strong>Weekly Focus</strong><small>Primary color</small></div><div><strong>Top Priorities</strong><small>Secondary color</small></div></div>
         <div class="bp-style-footer"><p data-bp-style-preview-name>Original</p><button type="button" class="text-button" id="bpAppStyleDefaults">Use style defaults</button></div>

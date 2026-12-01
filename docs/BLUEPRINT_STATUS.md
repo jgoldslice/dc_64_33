@@ -9,6 +9,8 @@
 
 ## 2026-11-30 — Blueprint Fluid Glass (PR #112, open)
 
+- Customize → App style includes a 0–100% Tab Bar Opacity slider on floating layouts. It defaults to 48%, previews changes live, and remembers the choice locally on each device. System opaque display modes disable the control while retaining its value. Cache revision is `canvas-v982-glass-opacity`.
+
 - Material follow-up after iPad feedback reduces the floating bar surface to 48% opacity with 8 px of blur and a more visible edge. The selected tab also lets the backdrop show through. Reduce Transparency, forced colors, and browsers without backdrop filtering retain solid surfaces. The asset cache revision is `canvas-v982-glass-clear`.
 
 - iPad follow-up: full-width portrait and landscape use the floating tabs alongside Split View. Mac keeps the desktop rail. Quick Add and Customize stay in the app header on iPad, and the web Notes canvas is fitted above the floating bar. Cache revision `canvas-v982-glass-ipad` includes the layout script and stylesheet. The existing Xcode project copy was staged for an in-place update. Physical installation and verification of this revision are pending.

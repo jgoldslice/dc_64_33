@@ -163,6 +163,32 @@ test('glass follows the theme and respects Reduce Motion', async ({ page }) => {
   expect((await material(page)).filter).toBe(dark.filter);
 });
 
+test('Customize previews glass opacity from 0 to 100 and remembers the setting', async ({ page }) => {
+  await openBlueprint(page);
+  await page.locator('#paletteLauncher').click();
+  const slider = page.getByRole('slider', { name: 'Tab Bar Opacity' });
+  const valueLabel = page.locator('#bpGlassOpacityValue');
+  await expect(slider).toHaveValue('48');
+  await expect(valueLabel).toHaveText('48%');
+
+  await slider.fill('0');
+  await expect(valueLabel).toHaveText('0%');
+  expect((await material(page)).alpha).toBe(0);
+
+  await slider.fill('100');
+  await expect(valueLabel).toHaveText('100%');
+  expect((await material(page)).alpha).toBe(255);
+
+  await slider.fill('32');
+  await slider.dispatchEvent('change');
+  await page.reload();
+  await expect(page.locator('#openingOverlay')).toBeHidden();
+  await page.locator('#paletteLauncher').click();
+  await expect(slider).toHaveValue('32');
+  await expect(valueLabel).toHaveText('32%');
+  expect((await material(page)).alpha).toBeCloseTo(82, 0);
+});
+
 test('Reduce Transparency makes the glass material opaque on compact layouts', async ({ page, context, browserName }) => {
   test.skip(browserName !== 'chromium', 'Playwright only exposes this media feature through Chromium CDP');
   await openBlueprint(page);
@@ -174,6 +200,9 @@ test('Reduce Transparency makes the glass material opaque on compact layouts', a
   expect(await material(page)).toMatchObject({ filter: 'none', alpha: 255 });
   expect((await material(page, nav(page).locator('button[aria-current="page"]'))).alpha).toBe(255);
   await expect(nav(page)).toHaveCSS('border-radius', '26px');
+  await page.locator('#paletteLauncher').click();
+  await expect(page.getByRole('slider', { name: 'Tab Bar Opacity' })).toBeDisabled();
+  await expect(page.locator('#bpGlassOpacityNotice')).toBeVisible();
 });
 
 test('the glass stylesheet serves an opaque fallback without backdrop-filter', async ({ page }) => {

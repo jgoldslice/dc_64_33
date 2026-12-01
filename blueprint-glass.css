@@ -65,9 +65,17 @@
 .bp-glass-tabs .v94-live-target { z-index: 4; }
 .bp-glass-tabs .v94-live-source { z-index: 5; }
 
+#bpGlassOpacityControl {
+  display: none;
+}
+
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .bp-glass-tabs #bpGlassOpacityControl {
+    display: grid;
+  }
+
   .bp-glass-tabs .bottom-nav {
-    background: color-mix(in srgb, var(--surface) 48%, transparent);
+    background: color-mix(in srgb, var(--surface) var(--bp-glass-opacity, 48%), transparent);
     -webkit-backdrop-filter: blur(8px) saturate(145%);
     backdrop-filter: blur(8px) saturate(145%);
   }
