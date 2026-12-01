@@ -2,14 +2,15 @@ import {createFullSyncStore} from './full-sync-store.mjs';
 import {createFullSyncEngine,SyncConflict} from './full-sync-engine.mjs';
 import {createFullSyncLocal,syncCheckpoint} from './full-sync-local.mjs';
 const preferenceKey='blueprint-full-sync-device-v1';
-export function installFullSync(card,{getClient,downloadChunks}){
-  const section=card.parentElement.querySelector('[data-full-sync]');
+export function installFullSync(settings,{getClient,downloadChunks}){
+  const section=settings.querySelector('[data-full-sync]');
   const status=section.querySelector('[data-full-sync-status]');
   const start=section.querySelector('[data-full-sync-start]');
   const join=section.querySelector('[data-full-sync-join]');
   const pause=section.querySelector('[data-full-sync-pause]');
   const resume=section.querySelector('[data-full-sync-resume]');
-  const recovery=section.querySelector('[data-full-sync-recovery]');
+  const recovery=settings.querySelector('[data-full-sync-recovery]');
+  const recoveryStatus=settings.querySelector('[data-local-recovery-status]');
   const conflicts=section.querySelector('[data-full-sync-conflicts]');
   let client=null,session=null,timer=null,unsubscribe=null,dirty=true,busy=false,externalBusy=false,review=null;
   function readPreference(){
@@ -37,8 +38,8 @@ export function installFullSync(card,{getClient,downloadChunks}){
       for(const b of [start,join,resume])b.disabled=busy||externalBusy||!account;
       pause.disabled=false;
       recovery.hidden=!localStorage.getItem('blueprint-sync-last-recovery');
-      if(!account&&!busy)status.textContent='Sign in above to set up automatic sync.';
-      else if(account&&!pref&&status.textContent==='Sign in above to set up automatic sync.')
+      if(!account&&!busy)status.textContent='Sign in to set up automatic sync.';
+      else if(account&&!pref&&status.textContent==='Sign in to set up automatic sync.')
         status.textContent='Choose this device as the starting planner, or join the shared planner from another device.';
       else if(pref&&(!matches)&&!busy)status.textContent='Sync is paused: this device’s planner or account changed. Set up this device again to continue.';
     }catch(error){status.textContent=error.message;for(const b of [start,join,resume])b.disabled=true;}
@@ -103,7 +104,7 @@ export function installFullSync(card,{getClient,downloadChunks}){
     busy=true;render();
     try{
       const connected=await getClient();await connected.auth.authStateReady();client=connected;
-      if(!client.auth.currentUser)throw Error('Sign in above before setting up sync.');
+      if(!client.auth.currentUser)throw Error('Sign in before setting up sync.');
       const account=client.auth.currentUser;
       await ensureNative();
       if(!navigator.locks)throw Error('This browser cannot coordinate sync safely. Use a current Safari or Chrome browser.');
@@ -151,11 +152,12 @@ export function installFullSync(card,{getClient,downloadChunks}){
     if(accepted&&session===current&&review===selected)void tick({choice,reviewContext:selected.context});
   });
   recovery.addEventListener('click',async()=>{
+    recoveryStatus.textContent='';
     try{
       const key=localStorage.getItem('blueprint-sync-last-recovery');
       const blob=await globalThis.v6Blob('get',key);if(!blob)throw Error('The local recovery copy is unavailable.');
       const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='blueprint-before-sync.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
-    }catch(error){status.textContent=error.message;}
+    }catch(error){recoveryStatus.textContent=error.message;}
   });
   function refresh(nextClient){
     client=nextClient;

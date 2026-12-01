@@ -324,6 +324,9 @@
   .entry .task-row-actions .delete-completed-task:focus-visible{color:#dc7771;text-decoration:underline}
   .entry .task-row-actions button:focus-visible{outline:2px solid var(--secondary-ui);outline-offset:2px;border-radius:5px}
 
+#bpBackupRecovery > summary { cursor: pointer; font-size: 1.125rem; font-weight: 700; line-height: 1.5; min-height: 44px; padding-block: 9px; }
+#bpBackupRecovery[open] > summary { margin-bottom: 12px; }
+#blueprint-data-settings p[role="status"]:empty { margin: 0; }
   </style>
 
   <link rel="stylesheet" href="v74.css">
@@ -563,36 +566,61 @@
         <label class="setting-label">Opening Message<textarea id="openingMessageInput" rows="3" maxlength="280" placeholder="Write your message..."></textarea></label>
         <button type="button" class="secondary-button" id="previewOpening">Preview Opening</button>
       </section>
-      <section class="card"><h2>Your Data</h2><p class="muted small">Saved on this device. Export a backup before clearing Safari data or switching phones.</p><div class="row-buttons"><button class="secondary-button" id="exportData">Export backup</button><button class="secondary-button" id="importData">Import backup</button><button class="secondary-button" id="v926CheckLocal">Check local storage</button></div><div id="v926StorageReport" class="muted small" role="status" aria-live="polite" hidden></div><input hidden type="file" id="importFile" accept=".json,application/json"></section>
-      <section class="card" id="blueprint-cloud-backup">
-        <h2>Cloud Backup</h2>
-        <p class="muted small">Save or restore a complete Blueprint backup, including notes, images and handwriting. Backups are manual, private to your signed-in account, and support up to 100 MiB each. On the web, iPad handwriting is shown as a read-only preview when included by an updated iOS backup.</p>
-        <div class="row-buttons">
-          <button type="button" class="secondary-button" data-cloud-sign-in disabled>Continue with Google</button>
-          <button type="button" class="secondary-button" data-cloud-save hidden>Back up now</button>
-          <button type="button" class="secondary-button" data-cloud-restore hidden>Restore latest</button>
-          <button type="button" class="secondary-button" data-cloud-preview hidden>Preview planner sync</button>
-          <button type="button" class="secondary-button" data-cloud-sign-out hidden>Sign out</button>
-        </div>
-        <p class="muted small" role="status" aria-live="polite"></p>
-        <div data-cloud-review hidden><p class="muted small" data-cloud-summary></p><details><summary>Review record changes</summary><pre data-cloud-changes style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto"></pre></details><button type="button" class="secondary-button" data-cloud-apply>Apply reviewed sync</button></div>
-      </section>
-      <section class="card" id="blueprint-full-sync" data-full-sync aria-labelledby="fullSyncTitle" style="margin-bottom:calc(120px + env(safe-area-inset-bottom))">
-        <h3 id="fullSyncTitle">Automatic Sync</h3>
-        <p class="muted small">Keep tasks, goals, habits, projects, notes, images and handwriting together across your devices. Sync runs while Blueprint is open and reconnects after offline edits. Backups remain available separately.</p>
-        <div class="row-buttons">
-          <button type="button" class="secondary-button" data-full-sync-start disabled>Start from this device</button>
-          <button type="button" class="secondary-button" data-full-sync-join disabled>Join shared planner</button>
-          <button type="button" class="secondary-button" data-full-sync-pause hidden>Pause sync</button>
-          <button type="button" class="secondary-button" data-full-sync-resume hidden>Resume sync</button>
-          <button type="button" class="secondary-button" data-full-sync-recovery hidden>Export pre-sync recovery copy</button>
-        </div>
-        <p class="muted small" role="status" aria-live="polite" data-full-sync-status>Sign in above to set up automatic sync.</p>
-        <div data-full-sync-conflicts hidden><p>These changes overlap. Choose which version to use for the conflicting edits. Other changes will merge.</p><div class="row-buttons">
-          <button type="button" class="secondary-button" data-full-sync-choice="device">Keep this device’s conflicting edits</button>
-          <button type="button" class="secondary-button" data-full-sync-choice="cloud">Keep shared conflicting edits</button>
-        </div></div>
-      </section>
+      <div id="blueprint-data-settings" class="stack" style="margin-bottom:calc(120px + env(safe-area-inset-bottom))">
+        <section class="card" id="blueprint-full-sync" data-full-sync aria-labelledby="fullSyncTitle">
+          <h2 id="fullSyncTitle">Automatic Sync</h2>
+          <p class="muted small">Keep your planner, notes, images and handwriting up to date across your devices. Offline edits sync when you reconnect with Blueprint open.</p>
+          <div class="row-buttons">
+            <button type="button" class="secondary-button" data-cloud-sign-in disabled>Continue with Google</button>
+            <button type="button" class="secondary-button" data-cloud-sign-out hidden>Sign out</button>
+            <button type="button" class="secondary-button" data-full-sync-start disabled>Start from this device</button>
+            <button type="button" class="secondary-button" data-full-sync-join disabled>Join shared planner</button>
+            <button type="button" class="secondary-button" data-full-sync-pause hidden>Pause sync</button>
+            <button type="button" class="secondary-button" data-full-sync-resume hidden>Resume sync</button>
+          </div>
+          <p class="muted small" role="status" data-cloud-account-status></p>
+          <p class="muted small" role="status" data-full-sync-status>Sign in to set up automatic sync.</p>
+          <div data-full-sync-conflicts hidden>
+            <p>These changes overlap. Choose which version to use for the conflicting edits. Other changes will merge.</p>
+            <div class="row-buttons">
+              <button type="button" class="secondary-button" data-full-sync-choice="device">Keep this device’s conflicting edits</button>
+              <button type="button" class="secondary-button" data-full-sync-choice="cloud">Keep shared conflicting edits</button>
+            </div>
+          </div>
+        </section>
+        <details class="card" id="bpBackupRecovery">
+          <summary>Backups &amp; Recovery</summary>
+          <div class="stack">
+            <section aria-labelledby="bpCloudBackupHeading" id="blueprint-cloud-backup">
+              <h3 id="bpCloudBackupHeading">Cloud backups</h3>
+              <p class="muted small">Save or restore a manual snapshot of your planner, notes, images and handwriting. Sign in under Automatic Sync to use cloud backups.</p>
+              <div class="row-buttons">
+                <button type="button" class="secondary-button" data-cloud-save hidden>Back up now</button>
+                <button type="button" class="secondary-button" data-cloud-restore hidden>Restore latest</button>
+                <button type="button" class="secondary-button" data-cloud-preview hidden>Preview planner sync</button>
+              </div>
+              <p class="muted small" role="status" data-cloud-backup-status></p>
+              <div data-cloud-review hidden>
+                <p class="muted small" data-cloud-summary></p>
+                <details><summary>Review record changes</summary><pre data-cloud-changes style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto"></pre></details>
+                <button type="button" class="secondary-button" data-cloud-apply>Apply reviewed sync</button>
+              </div>
+            </section>
+            <section aria-labelledby="bpLocalBackupHeading">
+              <h3 id="bpLocalBackupHeading">Files on this device</h3>
+              <div class="row-buttons">
+                <button type="button" class="secondary-button" id="exportData">Export backup</button>
+                <button type="button" class="secondary-button" id="importData">Import backup</button>
+                <button type="button" class="secondary-button" id="v926CheckLocal">Check local storage</button>
+                <button type="button" class="secondary-button" data-full-sync-recovery hidden>Export pre-sync recovery copy</button>
+              </div>
+              <p class="muted small" role="status" data-local-recovery-status></p>
+              <div id="v926StorageReport" class="muted small" role="status" aria-live="polite" hidden></div>
+              <input hidden type="file" id="importFile" accept=".json,application/json">
+            </section>
+          </div>
+        </details>
+      </div>
     </div></section>
   </main>
 </div>

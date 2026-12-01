@@ -76,7 +76,7 @@ async function signIn(page){
   await page.getByRole('button',{name:'Customize colors',exact:true}).click({timeout:10000});
   await page.locator('[data-cloud-sign-in]').click({timeout:10000});
   // A slow SDK load can deliberately require a second user gesture.
-  if(await page.locator('#blueprint-cloud-backup > [role="status"]').textContent()==='Google sign-in is ready. Tap Continue with Google.')await page.locator('[data-cloud-sign-in]').click();
+  if(await page.locator('[data-cloud-account-status]').textContent()==='Google sign-in is ready. Tap Continue with Google.')await page.locator('[data-cloud-sign-in]').click();
   await expect(page.locator('[data-full-sync-start]')).toBeEnabled();
 }
 async function seedInk(page){
@@ -108,6 +108,17 @@ test('two devices automatically exchange full notes and habit edits, preserve in
     await seedInk(first);await signIn(first);await signIn(second);
     await confirmSetup(first,'[data-full-sync-start]');
     await confirmSetup(second,'[data-full-sync-join]');
+    const recovery = second.locator('#bpBackupRecovery');
+    const recoveryCopy = recovery.locator('[data-full-sync-recovery]');
+    await expect(recoveryCopy).toBeHidden();
+    await recovery.locator(':scope > summary').click();
+    const [download] = await Promise.all([
+      second.waitForEvent('download'),
+      recoveryCopy.click()
+    ]);
+    expect(download.suggestedFilename()).toBe('blueprint-before-sync.json');
+    await recovery.locator(':scope > summary').click();
+    await expect(second.locator('[data-full-sync-status]')).toContainText('Up to date');
     await expect.poll(()=>second.evaluate(()=>state.projects[0]?.title)).toBe('Shared Notes');
     await a.setOffline(true);
     await first.locator('#bpAppStylePreset').selectOption('studio-pop');

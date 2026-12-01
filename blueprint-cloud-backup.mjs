@@ -230,28 +230,32 @@ async function connect(progress = () => {}) {
     projectId: config.projectId};
 }
 
-function install(card) {
-  const status = card.querySelector('[role="status"]');
-  const signIn = card.querySelector('[data-cloud-sign-in]');
-  const signOut = card.querySelector('[data-cloud-sign-out]');
-  const save = card.querySelector('[data-cloud-save]');
-  const restore = card.querySelector('[data-cloud-restore]');
-  const preview = card.querySelector('[data-cloud-preview]');
-  const reviewPanel = card.querySelector('[data-cloud-review]');
-  const apply = card.querySelector('[data-cloud-apply]');
+function install(settings) {
+  const accountStatus = settings.querySelector('[data-cloud-account-status]');
+  const status = settings.querySelector('[data-cloud-backup-status]');
+  const signIn = settings.querySelector('[data-cloud-sign-in]');
+  const signOut = settings.querySelector('[data-cloud-sign-out]');
+  const save = settings.querySelector('[data-cloud-save]');
+  const restore = settings.querySelector('[data-cloud-restore]');
+  const preview = settings.querySelector('[data-cloud-preview]');
+  const reviewPanel = settings.querySelector('[data-cloud-review]');
+  const apply = settings.querySelector('[data-cloud-apply]');
   const buttons = [signIn, signOut, save, restore, preview, apply];
   let review = null, pilot = null, reviewUid = null;
   function clearReview() { review = null; pilot = null; reviewUid = null; reviewPanel.hidden = true; }
   let client,connecting;
   let busy = false;
-  const fullSync=installFullSync(card,{getClient:ensureClient,downloadChunks:downloadBackupChunks});
+  const fullSync = installFullSync(settings, {
+    getClient: ensureClient,
+    downloadChunks: downloadBackupChunks
+  });
   async function ensureClient(){
     if(client)return client;
-    if(!connecting)connecting=connect(message=>{status.textContent=message;}).then(connected=>{
+    if(!connecting)connecting=connect(message=>{accountStatus.textContent=message;}).then(connected=>{
       client=connected;
       client.authApi.onAuthStateChanged(client.auth,user=>{
         render();fullSync.refresh(client);
-        if(!busy)status.textContent=user?'Signed in as '+(user.email||'Google account'):'Signed out.';
+        if(!busy)accountStatus.textContent=user?'Signed in as '+(user.email||'Google account'):'Signed out.';
       });
       fullSync.refresh(client);return client;
     }).finally(()=>{connecting=null;});
@@ -268,17 +272,17 @@ function install(card) {
     fullSync.refresh(client);
   }
 
-  function run(action, fallback) {
+  function run(action, fallback, actionStatus = status) {
     return async () => {
       if (busy) return;
       busy = true;
       fullSync.setExternalBusy(true);
       render();
-      status.textContent = 'Working…';
+      actionStatus.textContent = 'Working…';
       try {
         await action();
       } catch (error) {
-        status.textContent = error instanceof Error && error.name === 'Error' && !error.code
+        actionStatus.textContent = error instanceof Error && error.name === 'Error' && !error.code
           ? error.message : fallback;
       } finally {
         busy = false;
@@ -294,20 +298,20 @@ function install(card) {
       throw new Error('This iOS build needs the Blueprint Google Sign-In bridge.');
     }
     await ensureClient();
-    status.textContent = 'Checking saved sign-in…';
+    accountStatus.textContent = 'Checking saved sign-in…';
     await withDeadline(client.auth.authStateReady(), 20000,
       'Saved sign-in did not respond. Close and reopen Blueprint, then try again.');
     const {auth, authApi} = client;
     if (!auth.currentUser && !native && globalThis.navigator.userActivation?.isActive === false) {
-      status.textContent = 'Google sign-in is ready. Tap Continue with Google.';
+      accountStatus.textContent = 'Google sign-in is ready. Tap Continue with Google.';
       return;
     }
     if (!auth.currentUser && native) {
-      status.textContent = 'Opening Google sign-in…';
+      accountStatus.textContent = 'Opening Google sign-in…';
       const {idToken, accessToken} = await withDeadline(
         globalThis.Capacitor.nativePromise('BlueprintGoogleSignIn', 'signIn', {}), 120000,
         'Google sign-in did not respond. Close any Google sign-in screen and reopen Blueprint to try again.');
-      status.textContent = 'Finishing Google sign-in…';
+      accountStatus.textContent = 'Finishing Google sign-in…';
       await withDeadline(authApi.signInWithCredential(auth, authApi.GoogleAuthProvider.credential(idToken, accessToken)),
         30000, 'Google account verification timed out. Check your connection and try again.');
     } else if (!auth.currentUser) {
@@ -315,16 +319,16 @@ function install(card) {
       provider.setCustomParameters({prompt: 'select_account'});
       await authApi.signInWithPopup(auth, provider);
     }
-    status.textContent = 'Signed in as ' + (auth.currentUser.email || 'Google account');
-  }, 'Google sign-in did not complete. Check your connection and try again.'));
+    accountStatus.textContent = 'Signed in as ' + (auth.currentUser.email || 'Google account');
+  }, 'Google sign-in did not complete. Check your connection and try again.', accountStatus));
 
   signOut.addEventListener('click', run(async () => {
     await client.authApi.signOut(client.auth);
     if (globalThis.Capacitor?.isNativePlatform?.()) {
       await globalThis.Capacitor.nativePromise('BlueprintGoogleSignIn', 'signOut', {});
     }
-    status.textContent = 'Signed out.';
-  }, 'Could not finish signing out.'));
+    accountStatus.textContent = 'Signed out.';
+  }, 'Could not finish signing out.', accountStatus));
 
   save.addEventListener('click', run(async () => {
     clearReview();
@@ -397,5 +401,5 @@ function install(card) {
   render();
 }
 
-const card = globalThis.document?.getElementById('blueprint-cloud-backup');
-if (card) install(card);
+const settings = globalThis.document?.getElementById('blueprint-data-settings');
+if (settings) install(settings);

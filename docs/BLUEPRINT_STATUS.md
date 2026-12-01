@@ -7,6 +7,11 @@
 
 > **Operating rule:** Update this file after substantive development. Separate verified current state from the owner's design requests and past reports. The default branch's live commit and test status can change between chats; fetch them again.
 
+## 2026-11-30 — Customize backup and recovery
+
+- Automatic Sync now contains the Google account controls and sync status. The collapsed Backups & Recovery disclosure contains manual cloud snapshots, local file import/export, storage checks, and the pre-sync recovery download. Existing backup and sync formats and confirmation flows are retained. The offline cache advances to `canvas-v982-backup-recovery`.
+- All 77 standalone Node tests pass. Browser fixtures cover the closed disclosure, sign-in, cloud restore confirmation, local export, and the pre-sync recovery download. Physical device verification is pending.
+
 ## 2026-11-30 — Blueprint Fluid Glass (PR #112, open)
 
 - Customize → App style includes a 0–100% Tab Bar Opacity slider on floating layouts. It defaults to 48%, previews changes live, and remembers the choice locally on each device. System opaque display modes disable the control while retaining its value. Cache revision is `canvas-v982-glass-opacity`.
