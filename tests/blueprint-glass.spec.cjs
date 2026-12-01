@@ -198,7 +198,7 @@ test('Reduce Transparency makes the glass material opaque on compact layouts', a
   });
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)).toBe(true);
   expect(await material(page)).toMatchObject({ filter: 'none', alpha: 255 });
-  expect((await material(page, nav(page).locator('button[data-tab].active'))).alpha).toBe(255);
+  await expect.poll(async () => (await material(page, nav(page).locator('button[data-tab].active'))).alpha).toBe(255);
   await expect(nav(page)).toHaveCSS('border-radius', '26px');
   await page.locator('#paletteLauncher').click();
   await expect(page.getByRole('slider', { name: 'Tab Bar Opacity' })).toBeDisabled();
