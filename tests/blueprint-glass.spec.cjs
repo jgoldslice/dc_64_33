@@ -1,3 +1,4 @@
+const { submitSheet } = require('./sheet-helper.cjs');
 const { test, expect } = require('@playwright/test');
 
 test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -109,7 +110,11 @@ test('the floating tabs stay above the live panes and selection follows the swip
   await expect(page.locator('.v94-live-pane')).toHaveCount(0);
 });
 
-test('wide workspace retains the rail and moves the existing New action', async ({ page }) => {
+test('wide desktop retains the rail and moves the existing New action', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { value: 'MacIntel' });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 0 });
+  });
   await page.setViewportSize({ width: 834, height: 1194 });
   await openBlueprint(page);
   await expect(nav(page)).toHaveCSS('flex-direction', 'column');
@@ -197,4 +202,42 @@ test('the installed offline worker includes the glass material', async ({ page, 
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(nav(page)).toHaveCSS('border-radius', '26px');
   }
+});
+
+test('iPad keeps floating tabs in portrait, landscape and Split View', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15' });
+    Object.defineProperty(navigator, 'platform', { value: 'MacIntel' });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+  });
+  await page.setViewportSize({ width: 834, height: 1194 });
+  await openBlueprint(page);
+
+  for (const viewport of [
+    { width: 834, height: 1194 },
+    { width: 1194, height: 834 },
+    { width: 694, height: 900 },
+    { width: 1194, height: 834 }
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(nav(page)).toHaveCSS('flex-direction', 'row');
+    await expect(nav(page)).toHaveCSS('border-radius', '26px');
+    const bar = await nav(page).boundingBox();
+    expect(bar.y).toBeGreaterThan(viewport.height - 100);
+    expect(bar.x + bar.width / 2).toBeCloseTo(viewport.width / 2, 0);
+    await expect(tabs(page)).toHaveText(['Today', 'Week', 'Plan', 'Brainstorm']);
+    await expect(page.locator('.canvas-ipad-collapse')).toBeHidden();
+    await expect(page.locator('.app-header #bpQuickAdd')).toBeVisible();
+    await expect(page.locator('#paletteLauncher')).toBeVisible();
+  }
+  expect((await material(page)).filter).toContain('blur(');
+
+  await nav(page).getByRole('button', { name: 'Brainstorm' }).tap();
+  await page.locator('#newProject').click();
+  await submitSheet(page, 'Glass iPad Notes');
+  await page.locator('[data-v919-project-open="notes"]').click();
+  await expect(page.locator('#v815ZoomViewport')).toBeVisible();
+  await expect.poll(() => page.locator('#v815ZoomViewport').evaluate(paper =>
+    paper.getBoundingClientRect().bottom < document.querySelector('.bottom-nav').getBoundingClientRect().top
+  )).toBe(true);
 });

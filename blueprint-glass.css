@@ -1,93 +1,137 @@
-/* Compact navigation uses the complement of the workspace sidebar breakpoint. */
-@media not all and (min-width: 740px) and (min-height: 600px) {
-  :root {
-    --bp-glass-bottom: calc(env(safe-area-inset-bottom) + 10px);
-    --bp-glass-clearance: calc(var(--bp-glass-bottom) + max(82px, 5.125rem));
-    scroll-padding-bottom: var(--bp-glass-clearance);
-  }
+/* The floating tabs share a material and safe-area clearance across compact
+   windows and the full-width iPad layout. */
+:root.bp-glass-tabs {
+  --bp-glass-bottom: calc(env(safe-area-inset-bottom) + 10px);
+  --bp-glass-clearance: calc(var(--bp-glass-bottom) + max(82px, 5.125rem));
+  scroll-padding-bottom: var(--bp-glass-clearance);
+}
 
-  .shell {
-    padding-bottom: var(--bp-glass-clearance);
-  }
+.bp-glass-tabs .shell {
+  padding-bottom: var(--bp-glass-clearance);
+}
 
-  .bottom-nav {
-    inset: auto max(10px, env(safe-area-inset-right)) var(--bp-glass-bottom)
-      max(10px, env(safe-area-inset-left));
-    max-width: 440px;
-    margin-inline: auto;
-    transform: none;
-    align-items: stretch;
-    gap: 2px;
-    padding: 5px;
-    border: 1px solid color-mix(in srgb, var(--line) 70%, var(--ink));
-    border-radius: 26px;
+.bp-glass-tabs .bottom-nav {
+  inset: auto max(10px, env(safe-area-inset-right)) var(--bp-glass-bottom)
+    max(10px, env(safe-area-inset-left));
+  max-width: 440px;
+  margin-inline: auto;
+  transform: none;
+  align-items: stretch;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid color-mix(in srgb, var(--line) 70%, var(--ink));
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: 0 6px 20px #0002, inset 0 1px 0 #ffffff30;
+}
+
+.bp-glass-tabs .bottom-nav > button[data-tab] {
+  flex: 1 1 0;
+  justify-content: center;
+  gap: 3px;
+  padding: 5px 2px;
+  min-height: 54px;
+  border-radius: 20px;
+  color: var(--ink);
+  font-size: 0.6875rem;
+  line-height: 1.15;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+
+.bp-glass-tabs .bottom-nav > button[data-tab].active {
+  background: color-mix(in srgb, var(--primary) 23%, var(--surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 34%, var(--line));
+  color: var(--ink);
+  font-weight: 750;
+}
+
+/* Keep the customizable accent legible against both glass materials. */
+:root.bp-glass-tabs .bottom-nav > button[data-tab]:not(.active) .v911-nav-icon,
+:root.bp-glass-tabs:not(.bp-styled) .bottom-nav > button[data-tab].active .v911-nav-icon {
+  stroke: var(--primary-ui) !important;
+}
+
+.bp-glass-tabs .bottom-nav > button[data-tab]:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Keep the fixed bar available during a swipe, below sheets and popovers. */
+.bp-glass-tabs .v94-live-target { z-index: 4; }
+.bp-glass-tabs .v94-live-source { z-index: 5; }
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .bp-glass-tabs .bottom-nav {
+    background: color-mix(in srgb, var(--surface) 80%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(125%);
+    backdrop-filter: blur(12px) saturate(125%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+  .bp-glass-tabs .bottom-nav {
     background: var(--surface);
-    box-shadow: 0 6px 20px #0002, inset 0 1px 0 #ffffff30;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .bp-glass-tabs .bottom-nav > button[data-tab].active:not(:focus-visible) {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bp-glass-tabs .bottom-nav > button[data-tab] {
+    transition: background-color var(--blueprint-motion-feedback) var(--blueprint-motion-ease);
+  }
+}
+
+@media (min-width: 740px) and (min-height: 600px) {
+  .bp-glass-tabs .shell {
+    margin-left: 0;
   }
 
-  .bottom-nav > button[data-tab] {
-    flex: 1 1 0;
-    justify-content: center;
+  .bp-glass-tabs .shell > .app-header {
+    display: flex !important;
+    justify-content: space-between;
+  }
+
+  .bp-glass-tabs .shell .app-header .brand-home {
+    display: block;
+  }
+
+  .bp-glass-tabs .bottom-nav {
+    z-index: 6;
+    width: auto;
+    flex-direction: row;
+    overflow: visible;
+  }
+
+  .bp-glass-tabs .bottom-nav > button[data-tab] {
+    flex-direction: column;
+    width: auto;
+    text-align: center;
+    letter-spacing: normal;
+  }
+
+  .bp-glass-tabs body.canvas-ipad-sidebar-collapsed .bottom-nav > button[data-tab] {
     gap: 3px;
     padding: 5px 2px;
-    min-height: 54px;
-    border-radius: 20px;
-    color: var(--ink);
-    font-size: 0.6875rem;
-    line-height: 1.15;
-    font-weight: 600;
-    text-align: center;
-    overflow-wrap: anywhere;
-    touch-action: manipulation;
   }
 
-  .bottom-nav > button[data-tab].active {
-    background: color-mix(in srgb, var(--primary) 23%, var(--surface));
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 34%, var(--line));
-    color: var(--ink);
-    font-weight: 750;
+  .bp-glass-tabs body.canvas-ipad-sidebar-collapsed .bottom-nav > button[data-tab] span {
+    display: inline;
   }
 
-  /* Keep the customizable accent legible against both glass materials. */
-  :root .bottom-nav > button[data-tab]:not(.active) .v911-nav-icon,
-  :root:not(.bp-styled) .bottom-nav > button[data-tab].active .v911-nav-icon {
-    stroke: var(--primary-ui) !important;
-  }
-
-  .bottom-nav > button[data-tab]:focus-visible {
-    outline-offset: -2px;
-  }
-
-  /* Keep the fixed bar available during a swipe, below sheets and popovers. */
-  .v94-live-target { z-index: 4; }
-  .v94-live-source { z-index: 5; }
-
-  @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-    .bottom-nav {
-      background: color-mix(in srgb, var(--surface) 80%, transparent);
-      -webkit-backdrop-filter: blur(12px) saturate(125%);
-      backdrop-filter: blur(12px) saturate(125%);
-    }
-  }
-
-  @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-    .bottom-nav {
-      background: var(--surface);
-      -webkit-backdrop-filter: none;
-      backdrop-filter: none;
-    }
-  }
-
-  @media (forced-colors: active) {
-    .bottom-nav > button[data-tab].active:not(:focus-visible) {
-      outline: 1px solid Highlight;
-      outline-offset: -1px;
-    }
-  }
-
-  @media (prefers-reduced-motion: no-preference) {
-    .bottom-nav > button[data-tab] {
-      transition: background-color var(--blueprint-motion-feedback) var(--blueprint-motion-ease);
-    }
+  .bp-glass-tabs .canvas-ipad-nav-head,
+  .bp-glass-tabs .canvas-ipad-nav-footer,
+  .bp-glass-tabs .canvas-ipad-collapse,
+  .bp-glass-tabs #v892FocusCanvas {
+    display: none;
   }
 }
