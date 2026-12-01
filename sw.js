@@ -1,9 +1,9 @@
 /* Canvas 8.2 — cache only our own app's assets, never another site's caches. */
-const CACHE='canvas-v981-design-week-adjust';
+const CACHE='canvas-v982-glass';
 const PREFIX='canvas-';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest','./icon.svg',
-  './app-style.js','./app-style.css',
+  './app-style.js','./app-style.css','./blueprint-glass.css',
   './fonts/manrope-latin.woff2','./fonts/fraunces-latin.woff2','./fonts/space-grotesk-latin.woff2','./fonts/outfit-latin.woff2',
   './fonts/manrope-OFL.txt','./fonts/fraunces-OFL.txt','./fonts/space-grotesk-OFL.txt','./fonts/outfit-OFL.txt',
   './blueprint-cloud-backup.mjs','./sync/planner-sync.mjs','./sync/firebase-planner-store.mjs','./sync/planner-pilot.mjs',
