@@ -1,11 +1,19 @@
 # Blueprint — Development Status
 
-**Last documentation update:** 2026-11-29
+**Last documentation update:** 2026-11-30
 **Repository:** https://github.com/jgoldslice/dc_64_33  
 **Baseline commit inspected before adding these documentation files:** `05c6e74dbf4a1df2719a4aeba28076a8a113fe88`  
 **Verification scope:** Fetched root README and index.html; checked that AGENTS.md and this status file were absent; inspected recent commit identifiers. This is **not** a full source-code audit, automated test run, or iOS device test.
 
 > **Operating rule:** Update this file after substantive development. Separate verified current state from the owner's design requests and past reports. The default branch's live commit and test status can change between chats; fetch them again.
+
+## 2026-11-30 — Blueprint Fluid Glass (PR #112, open)
+
+- [PR #112](https://github.com/jgoldslice/dc_64_33/pull/112) starts from `5b2efc978807dad632d943cb938dfcf6051fe1b3`. Runtime commit `fad25f77afd77bf068338a382f8da0f6054edb0c` adds a fixed, floating bottom tab bar for compact windows. It uses the existing tab state, icons, custom colors and motion timings. The existing sidebar breakpoint remains 740 × 600 CSS px. The bar remains above live swipe panes, preserves sheet priority, and reserves safe-area-aware clearance at the end of the page.
+- The glass uses one backdrop filter and falls back to an opaque theme surface for reduced transparency, forced colors, and browsers without backdrop filtering. Reduce Motion uses the existing app behavior. The service worker now precaches the stylesheet under `canvas-v982-glass`. No planner schema, Firebase configuration, backup format, or native source changes.
+- Local verification passed 77 standalone Node cases and all 451 browser smoke cases across the full run and a serial retry of the WebKit attachment case after installing host dependencies. The final Glass spec passed 10 Chromium cases and 9 WebKit cases. Across the targeted WebKit run and corrected cache-test rerun, 32 cases passed, with one Chromium-only Reduce Transparency emulation case skipped in WebKit. Both engines verify stylesheet precaching. Chromium additionally reloads offline because Playwright's WebKit offline emulation blocks reload before the worker can respond. Syntax and diff checks passed.
+- Reviewed [light](reviews/blueprint-glass-light.webp) and [dark](reviews/blueprint-glass-dark.webp) captures at iPhone, iPad Split View, and full-width iPad sizes. A disposable Capacitor staging directory received all 81 managed files, including the new stylesheet, and retained a synthetic native share hook.
+- Physical iPhone and iPad verification is pending for home-indicator insets, actual Split View resizing, system Reduce Transparency, touch/swipe feel, and the native Notes/PencilKit transition. The PR remains open. After release approval, stage the reviewed revision into the verified existing Mac Capacitor wrapper with `scripts/stage-ios-web.py`, run `npx cap copy ios` from that wrapper, and build/run the existing App scheme in Xcode using the same signing and bundle ID. No deployment or native installation was performed.
 
 ## 2026-11-29 — Design Next Week deadline sheets and habit adjustments (PR #111, merged)
     

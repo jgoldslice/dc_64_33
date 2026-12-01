@@ -178,14 +178,23 @@ test('the glass stylesheet serves an opaque fallback without backdrop-filter', a
   await expect(nav(page)).toHaveCSS('border-radius', '26px');
 });
 
-test('the installed offline worker includes the glass material', async ({ page, context }) => {
+test('the installed offline worker includes the glass material', async ({ page, context, browserName }) => {
   await openBlueprint(page);
   await page.evaluate(async () => {
     await navigator.serviceWorker.register('sw.js');
     await navigator.serviceWorker.ready;
   });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await context.setOffline(true);
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await expect(nav(page)).toHaveCSS('border-radius', '26px');
+  const cached = await page.evaluate(async () => {
+    const css = await caches.match('blueprint-glass.css');
+    return css?.ok && (await css.text()).includes('--bp-glass-clearance');
+  });
+  expect(cached).toBe(true);
+
+  // Playwright's WebKit offline emulation blocks reload before cache fallback.
+  if (browserName === 'chromium') {
+    await context.setOffline(true);
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await expect(nav(page)).toHaveCSS('border-radius', '26px');
+  }
 });
