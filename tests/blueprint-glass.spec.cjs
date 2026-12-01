@@ -139,7 +139,7 @@ test('glass follows the theme and respects Reduce Motion', async ({ page }) => {
   expect(light.filter).toContain('blur(');
   expect(light.alpha).toBeLessThan(140);
   expect(light.alpha).toBeGreaterThan(100);
-  const selected = nav(page).locator('button[aria-current="page"]');
+  const selected = nav(page).locator('button[data-tab].active');
   const selectedMaterial = await material(page, selected);
   expect(selectedMaterial.alpha).toBeGreaterThan(light.alpha);
   expect(selectedMaterial.alpha).toBeLessThan(200);
@@ -198,7 +198,7 @@ test('Reduce Transparency makes the glass material opaque on compact layouts', a
   });
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)).toBe(true);
   expect(await material(page)).toMatchObject({ filter: 'none', alpha: 255 });
-  expect((await material(page, nav(page).locator('button[aria-current="page"]'))).alpha).toBe(255);
+  expect((await material(page, nav(page).locator('button[data-tab].active'))).alpha).toBe(255);
   await expect(nav(page)).toHaveCSS('border-radius', '26px');
   await page.locator('#paletteLauncher').click();
   await expect(page.getByRole('slider', { name: 'Tab Bar Opacity' })).toBeDisabled();
@@ -215,7 +215,7 @@ test('the glass stylesheet serves an opaque fallback without backdrop-filter', a
   });
   await openBlueprint(page);
   expect(await material(page)).toMatchObject({ filter: 'none', alpha: 255 });
-  expect((await material(page, nav(page).locator('button[aria-current="page"]'))).alpha).toBe(255);
+  expect((await material(page, nav(page).locator('button[data-tab].active'))).alpha).toBe(255);
   await expect(nav(page)).toHaveCSS('border-radius', '26px');
 });
 
