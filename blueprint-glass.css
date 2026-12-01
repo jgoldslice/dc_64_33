@@ -22,7 +22,7 @@
   border: 1px solid color-mix(in srgb, var(--line) 70%, var(--ink));
   border-radius: 26px;
   background: var(--surface);
-  box-shadow: 0 6px 20px #0002, inset 0 1px 0 #ffffff30;
+  box-shadow: 0 6px 20px #0003, inset 0 1px 0 #ffffff80, inset 0 -1px 0 #ffffff25;
 }
 
 .bp-glass-tabs .bottom-nav > button[data-tab] {
@@ -49,9 +49,12 @@
 }
 
 /* Keep the customizable accent legible against both glass materials. */
-:root.bp-glass-tabs .bottom-nav > button[data-tab]:not(.active) .v911-nav-icon,
-:root.bp-glass-tabs:not(.bp-styled) .bottom-nav > button[data-tab].active .v911-nav-icon {
+:root.bp-glass-tabs .bottom-nav > button[data-tab] .v911-nav-icon {
   stroke: var(--primary-ui) !important;
+}
+
+:root.bp-glass-tabs .bottom-nav > button[data-tab].active .v911-nav-icon {
+  stroke: var(--ink) !important;
 }
 
 .bp-glass-tabs .bottom-nav > button[data-tab]:focus-visible {
@@ -64,9 +67,14 @@
 
 @supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
   .bp-glass-tabs .bottom-nav {
-    background: color-mix(in srgb, var(--surface) 80%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(125%);
-    backdrop-filter: blur(12px) saturate(125%);
+    background: color-mix(in srgb, var(--surface) 48%, transparent);
+    -webkit-backdrop-filter: blur(8px) saturate(145%);
+    backdrop-filter: blur(8px) saturate(145%);
+  }
+
+  .bp-glass-tabs .bottom-nav > button[data-tab].active {
+    background: color-mix(in srgb,
+      color-mix(in srgb, var(--primary) 27%, var(--surface)) 65%, transparent);
   }
 }
 
@@ -75,6 +83,10 @@
     background: var(--surface);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
+  }
+
+  .bp-glass-tabs .bottom-nav > button[data-tab].active {
+    background: color-mix(in srgb, var(--primary) 23%, var(--surface));
   }
 }
 

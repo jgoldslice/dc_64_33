@@ -11,8 +11,8 @@ async function openBlueprint(page) {
   await expect(page.locator('#openingOverlay')).toBeHidden();
 }
 
-async function material(page) {
-  return nav(page).evaluate(bar => {
+async function material(page, target = nav(page)) {
+  return target.evaluate(bar => {
     const css = getComputedStyle(bar);
     const context = document.createElement('canvas').getContext('2d');
     context.fillStyle = css.backgroundColor;
@@ -137,7 +137,12 @@ test('glass follows the theme and respects Reduce Motion', async ({ page }) => {
   await openBlueprint(page);
   const light = await material(page);
   expect(light.filter).toContain('blur(');
-  expect(light.alpha).toBeLessThan(255);
+  expect(light.alpha).toBeLessThan(140);
+  expect(light.alpha).toBeGreaterThan(100);
+  const selected = nav(page).locator('button[aria-current="page"]');
+  const selectedMaterial = await material(page, selected);
+  expect(selectedMaterial.alpha).toBeGreaterThan(light.alpha);
+  expect(selectedMaterial.alpha).toBeLessThan(200);
 
   await page.evaluate(() => {
     state.appearance = 'dark';
@@ -167,6 +172,7 @@ test('Reduce Transparency makes the glass material opaque on compact layouts', a
   });
   expect(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches)).toBe(true);
   expect(await material(page)).toMatchObject({ filter: 'none', alpha: 255 });
+  expect((await material(page, nav(page).locator('button[aria-current="page"]'))).alpha).toBe(255);
   await expect(nav(page)).toHaveCSS('border-radius', '26px');
 });
 
@@ -180,6 +186,7 @@ test('the glass stylesheet serves an opaque fallback without backdrop-filter', a
   });
   await openBlueprint(page);
   expect(await material(page)).toMatchObject({ filter: 'none', alpha: 255 });
+  expect((await material(page, nav(page).locator('button[aria-current="page"]'))).alpha).toBe(255);
   await expect(nav(page)).toHaveCSS('border-radius', '26px');
 });
 

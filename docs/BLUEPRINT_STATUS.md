@@ -9,6 +9,8 @@
 
 ## 2026-11-30 — Blueprint Fluid Glass (PR #112, open)
 
+- Material follow-up after iPad feedback reduces the floating bar surface to 48% opacity with 8 px of blur and a more visible edge. The selected tab also lets the backdrop show through. Reduce Transparency, forced colors, and browsers without backdrop filtering retain solid surfaces. The asset cache revision is `canvas-v982-glass-clear`.
+
 - iPad follow-up: full-width portrait and landscape use the floating tabs alongside Split View. Mac keeps the desktop rail. Quick Add and Customize stay in the app header on iPad, and the web Notes canvas is fitted above the floating bar. Cache revision `canvas-v982-glass-ipad` includes the layout script and stylesheet. The existing Xcode project copy was staged for an in-place update. Physical installation and verification of this revision are pending.
 
 - [PR #112](https://github.com/jgoldslice/dc_64_33/pull/112) starts from `5b2efc978807dad632d943cb938dfcf6051fe1b3`. Runtime commit `fad25f77afd77bf068338a382f8da0f6054edb0c` adds a fixed, floating bottom tab bar for compact windows. It uses the existing tab state, icons, custom colors and motion timings. The existing sidebar breakpoint remains 740 × 600 CSS px. The bar remains above live swipe panes, preserves sheet priority, and reserves safe-area-aware clearance at the end of the page.
