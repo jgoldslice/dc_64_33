@@ -31,10 +31,10 @@ export async function archiveToGraph(archive) {
       seen.add(String(row.id));
       if(name==='projects'){
         rewriteKeys(row,mapping);
-        const pages=row.notePages||[], refs=[];
+        const pages=row.notePages||[], refs=new Set();
         for(const page of pages){
           const original=String(page.id), identity=String(page.blueprintSyncPageId||page.id);
-          if(refs.includes(identity))throw Error('Duplicate synced notebook page.');refs.push(identity);
+          if(refs.has(identity))throw Error('Duplicate synced notebook page.');refs.add(identity);
           const drawing=drawings.get(key(row.id,original));
           const ink=drawing?.base64 ? await put({kind:'ink',base64:drawing.base64,...(drawing.preview?{preview:drawing.preview}:{})}) : null;
           page.id=identity;delete page.blueprintSyncPageId;
@@ -46,7 +46,7 @@ export async function archiveToGraph(archive) {
         // It is derived only after real note pages have been created.
         if(pages.length)delete data.notebookText;
         delete data.sketchDraftId;
-        graph[key(name,row.id)]={data,pages:refs.map(id=>({id})),draft};
+        graph[key(name,row.id)]={data,pages:[...refs].map(id=>({id})),draft};
       }else graph[key(name,row.id)]=row;
     }
     graph[key('order',name)]=rows.map(row=>({id:String(row.id)}));delete state[name];
@@ -83,18 +83,23 @@ export async function graphToArchive(graph, readObject) {
     if(value.kind==='asset')attachments.set('sync-'+hash,{key:'sync-'+hash,...value});
     else if(value.kind!=='ink')throw Error('Unsupported shared file.');
   }
+  const collectionIds=new Map(),pageIds=new Map();
   for(const name of collections){
     const order=graph[key('order',name)];
     if(!Array.isArray(order))throw Error('A shared planner collection is missing.');
-    const ids=new Set();state[name]=[];
+    const ids=new Set();collectionIds.set(name,ids);state[name]=[];
     for(const {id} of order){
       if(ids.has(String(id)))throw Error('Duplicate shared planner identity.');ids.add(String(id));
       const value=graph[key(name,id)];if(!value)throw Error('A shared planner record is missing.');
+      const recordId=name==='projects'?value.data?.id:value.id;
+      if(recordId===undefined||String(recordId)!==String(id))throw Error('A shared planner record identity does not match.');
       if(name!=='projects'){state[name].push(structuredClone(value));continue;}
       const project=structuredClone(value.data);project.notePages=[];
+      const projectPages=new Set();pageIds.set(String(project.id),projectPages);
       for(const ref of value.pages){
         const record=graph[key('pages',id,ref.id)];if(!record)throw Error('A shared notebook page is missing.');
         const page=structuredClone(record.page);page.id=ref.id;page.blueprintSyncPageId=ref.id;project.notePages.push(page);
+        projectPages.add(String(page.id));
         const ink=record.ink?objects.get(record.ink):null;
         if(record.ink&&(ink?.kind!=='ink'||typeof ink.base64!=='string'||!ink.base64))
           throw Error('Invalid shared notebook drawing.');
@@ -107,13 +112,13 @@ export async function graphToArchive(graph, readObject) {
   // Orphans are never silently discarded by a damaged order manifest.
   for(const id of Object.keys(graph)){
     const parts=JSON.parse(id);
-    if(collections.includes(parts[0])&&!state[parts[0]].some(v=>String(v.id)===parts[1]))throw Error('A shared planner record has no order entry.');
-    if(parts[0]==='pages'&&!state.projects.some(p=>String(p.id)===parts[1]&&p.notePages.some(pg=>String(pg.id)===parts[2])))throw Error('A shared page has no project.');
+    if(collectionIds.has(parts[0])&&!collectionIds.get(parts[0]).has(parts[1]))throw Error('A shared planner record has no order entry.');
+    if(parts[0]==='pages'&&!pageIds.get(parts[1])?.has(parts[2]))throw Error('A shared page has no project.');
   }
   for(const task of state.tasks){
     for(const [field,collection] of [['projectId','projects'],['goalId','goals'],['ideaId','ideas']])
       if(task[field]!==undefined&&task[field]!==null&&task[field]!==''&&
-         !state[collection].some(row=>String(row.id)===String(task[field])))
+         !collectionIds.get(collection).has(String(task[field])))
         throw Error('A related '+collection.slice(0,-1)+' was removed while its task changed. Review those records before syncing.');
   }
   for(const asset of attachments.values())delete asset.kind;
@@ -129,18 +134,28 @@ export {key as graphKey};
 // references in step with those surviving records (including delete/edit choices).
 export function reconcileGraphOrders(graph){
   const result=structuredClone(graph);
-  const parts=Object.keys(result).map(id=>[id,JSON.parse(id)]);
+  const collectionIds=new Map(collections.map(name=>[name,[]])),pageIds=new Map(),projects=new Map();
+  for(const id of Object.keys(result)){
+    const [name,owner,page]=JSON.parse(id);
+    if(collectionIds.has(name))collectionIds.get(name).push(owner);
+    if(name==='projects')projects.set(owner,result[id]);
+    if(name==='pages'){
+      if(!pageIds.has(owner))pageIds.set(owner,[]);
+      pageIds.get(owner).push(page);
+    }
+  }
   function order(existing,ids){
     const set=new Set(ids);const kept=existing.filter(ref=>set.has(String(ref.id)));
     const present=new Set(kept.map(ref=>String(ref.id)));
     return [...kept,...ids.filter(id=>!present.has(id)).sort().map(id=>({id}))];
   }
-  for(const collection of collections){
+  for(const [collection,ids] of collectionIds){
     const id=key('order',collection);
     if(!Array.isArray(result[id]))continue;
-    result[id]=order(result[id],parts.filter(([,p])=>p[0]===collection).map(([,p])=>p[1]));
+    result[id]=order(result[id],ids);
   }
-  for(const [id,p] of parts)if(p[0]==='projects'&&Array.isArray(result[id].pages))
-    result[id].pages=order(result[id].pages,parts.filter(([,child])=>child[0]==='pages'&&child[1]===p[1]).map(([,child])=>child[2]));
+  for(const [projectId,project] of projects){
+    if(Array.isArray(project.pages))project.pages=order(project.pages,pageIds.get(projectId)||[]);
+  }
   return result;
 }

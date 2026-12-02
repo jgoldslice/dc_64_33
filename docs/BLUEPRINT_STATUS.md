@@ -7,6 +7,21 @@
 
 > **Operating rule:** Update this file after substantive development. Separate verified current state from the owner's design requests and past reports. The default branch's live commit and test status can change between chats; fetch them again.
 
+## 2026-12-02 — Blueprint Fluid Phase II sync processing (review branch)
+
+- Stacked on drawing integrity [#114](https://github.com/jgoldslice/dc_64_33/pull/114), runtime `fb75708cf1dafb91e9d8f042d7b871f43092bcb1`. A settled cycle with a verified local snapshot and the exact acknowledged cloud head skips reassembling an archive and rewriting the journal. Actual changes and pending recovery still use the guarded three-way merge, related-record checks, and durable checkpoints. The conflict fingerprint is computed only when needed. An incoming merge reuses its validated archive for staging; the importer still performs its own validation and token checks.
+- The Firebase store checks the current head with Firestore and keeps the latest verified graph for that account-scoped session. Matching immutable record hashes reuse the previous records, so a planner above the 1,000-entry object cache limit does not repeatedly download them. Publishing hashes and stages changed records, plus the new manifest. Initial hydration still verifies every downloaded object. Canonical conversion uses indexed ID lookups instead of scanning collections and pages for each reference. No wire format, rule, or recovery checkpoint schema change.
+- Run `node scripts/benchmark-sync-phase2.cjs BASELINE_DIR CANDIDATE_DIR`. Below are medians of five samples after two warmups, with Node 24.22.3 on macOS arm64. The fixture runs the production engine, codec and store against in-memory Firebase and journal adapters. It times archive parsing, canonical hashing, graph validation/reconstruction, and engine work. Timings exclude production network latency, IndexedDB, native bridge and PencilKit rasterization.
+
+| Synthetic fixture | Unchanged cycle | Task completion | Habit edit | Project rename |
+| --- | ---: | ---: | ---: | ---: |
+| 40 tasks, 12 pages, 32 KiB binary media | 1.84 → 0.66 ms | 3.24 → 2.17 ms | 3.22 → 2.28 ms | 3.14 → 2.27 ms |
+| 350 tasks, 144 pages, 1.5 MiB media | 22.92 → 8.44 ms | 33.90 → 26.51 ms | 31.50 → 24.70 ms | 31.90 → 25.47 ms |
+| 1,500 tasks, 600 pages, 8 MiB media | 137.64 → 39.32 ms | 180.83 → 112.34 ms | 217.31 → 111.79 ms | 228.99 → 114.22 ms |
+
+- For the large task checkoff, source Storage object downloads fell from 1,675 to zero and receiving-peer downloads from 1,674 to one. Aggregate downloaded object bytes fell from 733,583 to 195,630; upload bytes were 195,630 on each build. The retained upload is mostly the manifest. Large unchanged cycles moved from 1,673 downloaded objects and two journal writes to zero for both. Large unchanged snapshot parse/packing still took about 25 ms; local native export and attachment reading still need profiling.
+- All 82 standalone Node tests passed on the cumulative candidate, including recovery after interrupted publication, conflict reviews, account changes, and the >1,000-record read regression. Chromium and WebKit launch/loopback were denied in this session. The local macOS Java runtime is unavailable. Candidate GitHub Actions runs were not visible at documentation time. Real Firebase timing, iOS suspension/relaunch, memory profiling, and physical-device PencilKit QA are pending. No merge or deployment.
+
 ## 2026-12-02 — Blueprint Fluid Phase II drawing integrity (review branch)
 
 - Baseline: GitHub main `5b2efc978807dad632d943cb938dfcf6051fe1b3`. Main smoke run [46363008400](https://github.com/jgoldslice/dc_64_33/actions/runs/46363008400) and Pages run [46363008474](https://github.com/jgoldslice/dc_64_33/actions/runs/46363008474) succeeded. Full sync and manual recovery are already on main. Glass [#112](https://github.com/jgoldslice/dc_64_33/pull/112) and stacked Customize [#113](https://github.com/jgoldslice/dc_64_33/pull/113) are open and mergeable. The older automatic-backup draft [#104](https://github.com/jgoldslice/dc_64_33/pull/104) conflicts with main and needs separate review against the shipping full-sync design.
