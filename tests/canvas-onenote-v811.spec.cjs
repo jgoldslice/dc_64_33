@@ -64,9 +64,14 @@ test('page list can create, rename, switch and restore notes across reload',asyn
   await rich.click({position:{x:34,y:13}});await rich.click({position:{x:34,y:13}});
   await expect(rich).toHaveAttribute('contenteditable','true');
   await rich.fill('Diagram goes on this page');
+  const originalLink=list.locator('[data-v811-page-id="'+original+'"]');
+  await originalLink.evaluate(el=>el.dataset.fixtureRetained='yes');
   await list.locator('[data-v811-page-id="'+original+'"]').click();
   await expect(page.locator('#v76PageSelect')).toHaveValue(original);
   await expect(list.locator('.v811-current')).toContainText('Page 1');
+  await expect(originalLink).toHaveAttribute('data-fixture-retained','yes');
+  await expect(originalLink).toHaveAttribute('aria-current','page');
+  await expect(list.locator('[data-v811-page-id="'+active+'"] small')).toHaveText('Diagram goes on this page');
   await list.locator('[data-v811-page-id="'+active+'"]').click();
   await expect(page.locator('#v76Surface .v76-rich').first()).toHaveText('Diagram goes on this page');
   await page.reload();

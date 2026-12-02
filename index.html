@@ -1023,6 +1023,16 @@ function isTaskArchived(task,weekStart){
   return !!completed&&completed<weekStart;
 }
 let taskArchiveWeek;
+function renderArchivedTasks(archived,rankMap){
+  archived.sort((a,b)=>taskCompletionDay(b).localeCompare(taskCompletionDay(a)));
+  $('archivedTasks').innerHTML=archived.map(t=>taskRow(t,rankMap)).join('');
+}
+$('taskArchive').addEventListener('toggle',()=>{
+  if(!$('taskArchive').open){$('archivedTasks').replaceChildren();return;}
+  if(!$('archivedTasks').firstElementChild)
+    renderArchivedTasks(state.tasks.filter(t=>isTaskArchived(t,taskArchiveWeek)),
+      new Map(ranked().map((t,i)=>[String(t.id),i+1])));
+});
 function renderTaskSections(today=localToday()){
   const orderedPriorities=ranked();
   const rankMap=new Map(orderedPriorities.map((t,i)=>[String(t.id),i+1]));
@@ -1033,11 +1043,10 @@ function renderTaskSections(today=localToday()){
   const active=[],archived=[];
   for(const task of state.tasks)(isTaskArchived(task,monday)?archived:active).push(task);
   active.sort((a,b)=>Number(a.done)-Number(b.done)||String(a.dueDate||'9999').localeCompare(String(b.dueDate||'9999')));
-  archived.sort((a,b)=>taskCompletionDay(b).localeCompare(taskCompletionDay(a)));
   $('allTasks').innerHTML=active.map(t=>taskRow(t,rankMap)).join('')||'<p class="empty">'+(archived.length?'No current tasks.':'Add your first task.')+'</p>';
   $('taskArchive').hidden=!archived.length;
   $('taskArchiveCount').textContent='('+archived.length+')';
-  $('archivedTasks').innerHTML=archived.map(t=>taskRow(t,rankMap)).join('');
+  if($('taskArchive').open)renderArchivedTasks(archived,rankMap);
 }
 function renderHabitSections(today=localToday(),start=selectedWeek){
   const scheduled=state.habits.filter(h=>isScheduled(h,localToday()));
@@ -1429,12 +1438,14 @@ function planTab(name){
 function jumpToPlan(section,id='',kind=''){
   planTab(section);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(kind==='task'&&!$('taskArchive').open&&state.tasks.some(t=>String(t.id)===String(id)&&isTaskArchived(t,taskArchiveWeek))){
+      $('taskArchive').open=true;
+      renderTaskSections();
+    }
     const collection=kind==='task'?document.querySelectorAll('#tasks [data-bp-task-row]'):
       kind==='habit'?document.querySelectorAll('#habitManager [data-bp-habit-row]'):[];
     const target=[...collection].find(node=>String(kind==='task'?node.dataset.bpTaskRow:node.dataset.bpHabitRow)===String(id));
     if(!target){window.scrollTo({top:0,behavior:'instant'});return;}
-    const archive=target.closest('#taskArchive');
-    if(archive)archive.open=true;
     target.scrollIntoView({block:'center',behavior:'instant'});
     target.classList.add('bp-plan-jump-highlight');
     target.focus({preventScroll:true});
