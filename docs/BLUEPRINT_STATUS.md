@@ -15,6 +15,16 @@
 - Reproduce browser comparisons by serving separate baseline and candidate checkouts on loopback, installing the repository's Playwright version and Chromium, and running `node scripts/benchmark-interface-phase2.cjs BASELINE_URL CANDIDATE_URL`. The script collects cold/warm readiness, tab and project navigation, notebook and page-switch timing, headless frame intervals, a heap delta estimate, and initial archive rows for three planner sizes at phone and tablet widths.
 - Candidate verification: 82/82 standalone Node tests, JavaScript and inline-script syntax, and Swift syntax parsing passed. Playwright discovered 441 tests in 81 files. Execution stopped before a test ran because the sandbox denied server binding; direct Chromium and WebKit launches also failed. Java and full Xcode/iOS SDK are unavailable here. Browser frame intervals, startup and click latency, Firebase emulator, native runtime and actual process-termination testing are pending. No revision was merged, deployed or installed.
 
+### Phase II review record
+
+| Change | Review | Runtime commit |
+| --- | --- | --- |
+| Drawing integrity | [#114](https://github.com/jgoldslice/dc_64_33/pull/114) | `fb75708cf1dafb91e9d8f042d7b871f43092bcb1` |
+| Sync processing | [#115](https://github.com/jgoldslice/dc_64_33/pull/115) | `36939fab26beabf9659895dd8b44bb0930c901dc` |
+| Startup and notebook rendering | [#116](https://github.com/jgoldslice/dc_64_33/pull/116) | `008eb509fd524fce11021027cf6d57990eb690a9` |
+
+The Capacitor staging script succeeded on a disposable wrapper and preserved the synthetic native share hook. The saved web bundle matched the reviewed sync source. The installed wrapper and its planner were untouched. Phase II touches the service-worker version and development status, which also change in Glass and Customize; reconcile those files when integrating the separately reviewed work.
+
 ### Next development priorities
 
 1. Execute the Chromium, WebKit and Firebase workflows on the reviewed commits. Exercise corrupt and incomplete backups, rollback after failure, and large-file round trips with disposable planners.
