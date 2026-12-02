@@ -1,0 +1,46 @@
+name: Blueprint Fluid browser benchmark
+
+on:
+  pull_request:
+    paths:
+      - .github/workflows/fluid-browser-benchmark.yml
+      - scripts/benchmark-interface-phase2.cjs
+
+permissions:
+  contents: read
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Chromium
+        run: |
+          npm install --no-save --no-audit --no-fund @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Compare the pull request with its base
+        shell: bash
+        env:
+          BASELINE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/blueprint-base" "$BASELINE_SHA"
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory "$RUNNER_TEMP/blueprint-base" > "$RUNNER_TEMP/blueprint-base.log" 2>&1 &
+          baseline_server=$!
+          python3 -m http.server 8766 --bind 127.0.0.1 --directory "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/blueprint-candidate.log" 2>&1 &
+          candidate_server=$!
+          trap 'kill "$baseline_server" "$candidate_server"' EXIT
+          for port in 8765 8766; do
+            curl --retry 5 --retry-connrefused --silent --show-error --fail "http://127.0.0.1:$port/" --output /dev/null
+          done
+          node scripts/benchmark-interface-phase2.cjs http://127.0.0.1:8765/ http://127.0.0.1:8766/ | tee fluid-browser-benchmark.json
+      - name: Retain browser benchmark results
+        uses: actions/upload-artifact@v4
+        with:
+          name: fluid-browser-benchmark
+          path: fluid-browser-benchmark.json
