@@ -65,9 +65,10 @@ window.BlueprintDrawingArchive = (() => {
     let previewBytes=0;
     for (const {projectId, pageId} of rows) {
       const result = await invoke('exportDrawing', {projectId, pageId, includePreview:previewBytes<12000000});
-      if (result.missing !== true && typeof result.base64 !== 'string')
+      const missing = result?.missing === true;
+      if (missing ? result.base64 != null || result.preview != null : !validBase64(result?.base64))
         throw Error('Could not read drawing on page ' + pageId);
-      const entry={projectId,pageId,base64:result.missing ? null : result.base64};
+      const entry={projectId,pageId,base64:missing ? null : result.base64};
       if (entry.base64 && validPreview(result.preview) && previewBytes+result.preview.base64.length<=12000000) {
         entry.preview=result.preview;
         previewBytes+=result.preview.base64.length;
@@ -89,17 +90,16 @@ window.BlueprintDrawingArchive = (() => {
       throw Error('Incomplete native drawing manifest');
     entries.forEach((entry, i) => {
       const row = rows[i];
-      if (entry?.projectId !== row.projectId || entry.pageId !== row.pageId ||
-          !(entry.base64 === null || typeof entry.base64 === 'string' && entry.base64.length > 0))
+      if (entry?.projectId !== row.projectId || entry.pageId !== row.pageId)
         throw Error('Invalid drawing or notebook page relationship');
+      if (entry.base64 !== null && !validBase64(entry.base64))
+        throw Error('Invalid preserved iPad handwriting encoding');
       if (entry.preview !== undefined && (entry.base64 === null || !validPreview(entry.preview)))
         throw Error('Invalid handwriting preview');
     });
     if (entries.some(entry => entry.base64 !== null) && !await available()) {
       if (native?.isNativePlatform?.() || !allowBrowserInk)
         throw Error('Restore this drawing archive in the updated Blueprint iOS app.');
-      if (entries.some(entry => entry.base64 !== null && !validBase64(entry.base64)))
-        throw Error('Invalid preserved iPad handwriting encoding');
     }
   }
   async function stage(state, entries, {storeBrowserInk, reusePage} = {}) {

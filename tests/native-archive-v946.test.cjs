@@ -4,11 +4,11 @@ const assert=require('node:assert/strict');
 const {readFileSync}=require('node:fs');
 const {runInNewContext}=require('node:vm');
 const src=readFileSync(require.resolve('../drawing-archive.js'),'utf8');
-function fixture(stageFailure=false){
+function fixture(stageFailure=false, exportResult={base64:'YWJj'}){
   const state={projects:[{id:'project',activeNotePageId:'one',notePages:[{id:'one',strokes:[1]},{id:'two'}]}]};
   const window={Capacitor:{isNativePlatform:()=>true,nativePromise:async(methodSpace,method,args)=>{
     if(method==='capabilities')return {drawingArchiveVersion:1};
-    if(method==='exportDrawing')return args.pageId==='one'?{base64:'YWJj'}:{missing:true};
+    if(method==='exportDrawing')return args.pageId==='one'?exportResult:{missing:true};
     if(stageFailure)throw Error('Disk full');
     return {pageId:'staged'};
   }}};
@@ -76,4 +76,17 @@ test('a bounded preview is optional, validated, and travels with the original na
   const next=await archive.collect(state,{readBrowserInk:async()=> 'YWJj',readBrowserPreview:async()=>preview});
   assert.equal(next[0].base64,'YWJj');assert.equal(next[0].preview,preview);
   assert.equal(next[0].pageId,state.projects[0].notePages[0].id);
+});
+
+test('native export rejects empty, malformed, or contradictory drawing responses',async()=>{
+  for(const response of [{base64:''},{base64:'!!!!'},{base64:'Y=Jj'},{missing:true,base64:'YWJj'},{missing:true,preview:{}},null]){
+    const {archive,state}=fixture(false,response);
+    await assert.rejects(archive.collect(state),/Could not read drawing on page one/);
+  }
+});
+
+test('native restore rejects malformed drawing encoding before staging any files',async()=>{
+  const {archive,state}=fixture(),entries=await archive.collect(state);
+  entries[0].base64='!!!!';
+  await assert.rejects(archive.validate(state,entries),/encoding/);
 });

@@ -96,6 +96,8 @@ export async function graphToArchive(graph, readObject) {
         const record=graph[key('pages',id,ref.id)];if(!record)throw Error('A shared notebook page is missing.');
         const page=structuredClone(record.page);page.id=ref.id;page.blueprintSyncPageId=ref.id;project.notePages.push(page);
         const ink=record.ink?objects.get(record.ink):null;
+        if(record.ink&&(ink?.kind!=='ink'||typeof ink.base64!=='string'||!ink.base64))
+          throw Error('Invalid shared notebook drawing.');
         drawings.push({projectId:String(project.id),pageId:String(page.id),base64:ink?.base64??null,...(ink?.preview?{preview:ink.preview}:{})});
       }
       if(value.draft){const asset=objects.get(value.draft);if(asset?.kind!=='asset')throw Error('A shared sketch draft is missing.');attachments.set('v6-draft-'+id,{key:'v6-draft-'+id,...asset});}

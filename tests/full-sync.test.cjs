@@ -197,3 +197,15 @@ test('native incoming apply suspends the overlay and resumes it even when a guar
     for(const name of names){if(previous[name])Object.defineProperty(globalThis,name,previous[name]);else delete globalThis[name];}
   }
 });
+
+test('sync recovery rejects wrong-kind and empty editable handwriting objects',async()=>{
+  const {archiveToGraph,graphToArchive,hashJSON}=await codecModule;
+  const {graph,objects}=await archiveToGraph(await fixture());
+  const asset=[...objects].find(([,object])=>object.kind==='asset')[0];
+  graph[key('pages','p','page')].ink=asset;
+  await assert.rejects(graphToArchive(graph,hash=>objects.get(hash)),/shared notebook drawing/);
+  const empty={kind:'ink',base64:null},hash=await hashJSON(empty);
+  objects.set(hash,empty);
+  graph[key('pages','p','page')].ink=hash;
+  await assert.rejects(graphToArchive(graph,id=>objects.get(id)),/shared notebook drawing/);
+});

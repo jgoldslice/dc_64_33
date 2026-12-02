@@ -1,11 +1,17 @@
 # Blueprint — Development Status
 
-**Last documentation update:** 2026-11-29
+**Last documentation update:** 2026-12-02
 **Repository:** https://github.com/jgoldslice/dc_64_33  
 **Baseline commit inspected before adding these documentation files:** `05c6e74dbf4a1df2719a4aeba28076a8a113fe88`  
 **Verification scope:** Fetched root README and index.html; checked that AGENTS.md and this status file were absent; inspected recent commit identifiers. This is **not** a full source-code audit, automated test run, or iOS device test.
 
 > **Operating rule:** Update this file after substantive development. Separate verified current state from the owner's design requests and past reports. The default branch's live commit and test status can change between chats; fetch them again.
+
+## 2026-12-02 — Blueprint Fluid Phase II drawing integrity (review branch)
+
+- Baseline: GitHub main `5b2efc978807dad632d943cb938dfcf6051fe1b3`. Main smoke run [46363008400](https://github.com/jgoldslice/dc_64_33/actions/runs/46363008400) and Pages run [46363008474](https://github.com/jgoldslice/dc_64_33/actions/runs/46363008474) succeeded. Full sync and manual recovery are already on main. Glass [#112](https://github.com/jgoldslice/dc_64_33/pull/112) and stacked Customize [#113](https://github.com/jgoldslice/dc_64_33/pull/113) are open and mergeable. The older automatic-backup draft [#104](https://github.com/jgoldslice/dc_64_33/pull/104) conflicts with main and needs separate review against the shipping full-sync design.
+- Synthetic bridge tests reproduced acceptance of empty or malformed native exports and acceptance of malformed drawing encodings when inspecting a native restore. A synthetic sync graph also accepted an attachment as a PencilKit drawing. The web archive boundary now checks base64 on both export and restore, rejects contradictory missing responses, and requires a nonempty ink object for an ink reference. Intentional blank pages still export as null. Original bytes, optional previews, formats v1–v3, storage keys and the native file layout are unchanged. Native staging still uses PencilKit to decode and read back the original bytes before the local planner can be replaced.
+- Each new regression failed against the relevant baseline and passes with the fix. Tests use disposable data and simulated bridges. Candidate CI and physical iPhone/iPad verification are tracked on the review branch. No merge, deployment or installed-app change is part of this branch.
 
 ## 2026-11-29 — Design Next Week deadline sheets and habit adjustments (PR #111, merged)
     
