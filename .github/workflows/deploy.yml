@@ -46,3 +46,45 @@ jobs:
         uses: actions/deploy-pages@v4
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Verify published release and offline assets
+        env:
+          PAGES_URL: ${{ steps.deployment.outputs.page_url }}
+        run: |
+          python3 - <<'PY'
+          from concurrent.futures import ThreadPoolExecutor
+          from pathlib import Path
+          from urllib.parse import urlencode, urljoin
+          from urllib.request import urlopen
+          import os
+          import re
+          import time
+
+          base = os.environ["PAGES_URL"].rstrip("/") + "/"
+          worker = Path("sw.js").read_text()
+          manifest = re.search(r"const ASSETS\s*=\s*\[([^\]]+)\]", worker).group(1)
+          paths = re.findall(r"'\./([^']*)'", manifest)
+          paths += ["sw.js", "firebase-client.json"]
+
+          def check(path):
+              url = urljoin(base, path)
+              expected = Path(path or "index.html").read_bytes()
+              problem = "content differs"
+              for attempt in range(10):
+                  query = urlencode({"release": os.environ["GITHUB_SHA"], "attempt": attempt})
+                  try:
+                      with urlopen(f"{url}?{query}", timeout=15) as response:
+                          if response.read() == expected:
+                              return
+                  except OSError as error:
+                      problem = str(error)
+                  time.sleep(5)
+              return f"{path or '/'}: {problem}"
+
+          with ThreadPoolExecutor(max_workers=12) as pool:
+              failures = [failure for failure in pool.map(check, paths) if failure]
+          if failures:
+              raise SystemExit("Published assets differ:\n" + "\n".join(failures))
+          cache = re.search(r"const CACHE\s*=\s*'([^']+)'", worker).group(1)
+          print(f"Verified {len(paths)} public URLs for {os.environ['GITHUB_SHA']} ({cache})")
+          PY

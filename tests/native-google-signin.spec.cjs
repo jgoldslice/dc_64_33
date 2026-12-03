@@ -55,7 +55,7 @@ async function openNativeCloud(page, mode = '') {
   });
   await page.goto('/');
   await page.locator('#paletteLauncher').click();
-  const cloud = page.locator('#blueprint-cloud-backup');
+  const cloud = page.locator('#blueprint-full-sync');
   await expect(cloud.getByRole('button',{name:'Continue with Google'})).toBeEnabled();
   return cloud;
 }
@@ -63,7 +63,7 @@ async function openNativeCloud(page, mode = '') {
 test('native sign-in omits browser redirects and completes credential exchange', async ({page}) => {
   const cloud=await openNativeCloud(page);
   await cloud.getByRole('button',{name:'Continue with Google'}).click();
-  await expect(cloud.getByRole('status')).toHaveText('Signed in as native@example.test');
+  await expect(cloud.locator('[data-cloud-account-status]')).toHaveText('Signed in as native@example.test');
   expect(await page.evaluate(()=>window.__nativeAuthOptions)).toEqual({persistence:['indexedDB','localStorage']});
   expect(await page.evaluate(()=>window.__nativeFirestoreOptions)).toEqual({experimentalForceLongPolling:true});
 });
@@ -73,13 +73,13 @@ test('stalled saved sign-in releases the button and can be retried', async ({pag
   await page.clock.install();
   const signIn=cloud.getByRole('button',{name:'Continue with Google'});
   await signIn.click();
-  await expect(cloud.getByRole('status')).toHaveText('Checking saved sign-in…');
+  await expect(cloud.locator('[data-cloud-account-status]')).toHaveText('Checking saved sign-in…');
   await page.clock.fastForward(20001);
-  await expect(cloud.getByRole('status')).toContainText('Saved sign-in did not respond');
+  await expect(cloud.locator('[data-cloud-account-status]')).toContainText('Saved sign-in did not respond');
   await expect(signIn).toBeEnabled();
   await page.evaluate(()=>{window.__authTestMode='';});
   await signIn.click();
-  await expect(cloud.getByRole('status')).toHaveText('Signed in as native@example.test');
+  await expect(cloud.locator('[data-cloud-account-status]')).toHaveText('Signed in as native@example.test');
 });
 
 test('stalled native bridge reports its stage and eventually releases the button', async ({page}) => {
@@ -87,9 +87,9 @@ test('stalled native bridge reports its stage and eventually releases the button
   await page.clock.install();
   const signIn=cloud.getByRole('button',{name:'Continue with Google'});
   await signIn.click();
-  await expect(cloud.getByRole('status')).toHaveText('Opening Google sign-in…');
+  await expect(cloud.locator('[data-cloud-account-status]')).toHaveText('Opening Google sign-in…');
   await page.clock.fastForward(120001);
-  await expect(cloud.getByRole('status')).toContainText('Google sign-in did not respond');
+  await expect(cloud.locator('[data-cloud-account-status]')).toContainText('Google sign-in did not respond');
   await expect(signIn).toBeEnabled();
 });
 
@@ -98,9 +98,9 @@ test('a stalled SDK download gives a connection error rather than endless Workin
   await page.clock.install();
   const signIn=cloud.getByRole('button',{name:'Continue with Google'});
   await signIn.click();
-  await expect(cloud.getByRole('status')).toHaveText('Connecting to Google services…');
+  await expect(cloud.locator('[data-cloud-account-status]')).toHaveText('Connecting to Google services…');
   await page.clock.fastForward(30001);
-  await expect(cloud.getByRole('status')).toContainText('Google services did not load');
+  await expect(cloud.locator('[data-cloud-account-status]')).toContainText('Google services did not load');
   await expect(signIn).toBeEnabled();
 });
 
@@ -108,7 +108,7 @@ test('native cancellation leaves sign-in available', async ({page}) => {
   const cloud=await openNativeCloud(page,'cancel');
   const signIn=cloud.getByRole('button',{name:'Continue with Google'});
   await signIn.click();
-  await expect(cloud.getByRole('status')).toHaveText('Google sign-in canceled.');
+  await expect(cloud.locator('[data-cloud-account-status]')).toHaveText('Google sign-in canceled.');
   await expect(signIn).toBeEnabled();
 });
 

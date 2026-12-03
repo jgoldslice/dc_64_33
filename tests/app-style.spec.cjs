@@ -126,7 +126,11 @@ test('style controls and populated screens fit small phones and iPad widths',asy
   test.setTimeout(120000);await seed(page);await project(page);
   for(const preset of ['studio-pop','paper-cut','playroom']){
     for(const width of [320,390,834,1194]){
-      await page.setViewportSize({width,height:950});await select(page,preset);
+      await page.setViewportSize({width,height:950});
+      await expect.poll(() => page.locator('html').evaluate(root =>
+        root.classList.contains('bp-glass-tabs')
+      )).toBe(width < 740);
+      await select(page,preset);
       for(const view of ['week','myplan','brainstorm']){
         await page.locator('.bottom-nav [data-tab="'+view+'"]').click();
         if(view==='myplan')await page.locator('[data-plan-tab="tasks"]').click();

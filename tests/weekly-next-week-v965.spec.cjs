@@ -195,8 +195,14 @@ test('weekly task cards adapt to the screen and completed work rolls into a reco
   await page.locator('[data-tab="myplan"]').click();
   await page.locator('[data-plan-tab="tasks"]').click();
   await expect(page.locator('#allTasks')).not.toContainText('Finish catalyst memo');
-  await page.locator('#taskArchive summary').click();
+  await expect(page.locator('#taskArchiveCount')).toHaveText('(2)');
+  await expect(page.locator('#archivedTasks [data-bp-task-row]')).toHaveCount(0);
+  await page.evaluate(()=>jumpToPlan('tasks','legacy','task'));
   await expect(page.locator('#archivedTasks')).toContainText('Legacy checkoff');
+  await expect(page.locator('#archivedTasks [data-bp-task-row="legacy"]')).toBeFocused();
+  await page.locator('#taskArchive summary').click();
+  await expect(page.locator('#archivedTasks [data-bp-task-row]')).toHaveCount(0);
+  await page.locator('#taskArchive summary').click();
   await page.locator('#archivedTasks [data-task-check="finished"]').click();
   await expect(page.locator('#allTasks [data-task-check="finished"]')).not.toBeChecked();
   expect(await page.evaluate(()=>state.tasks.find(t=>t.id==='finished').completedOn)).toBeUndefined();

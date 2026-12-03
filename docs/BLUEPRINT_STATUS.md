@@ -1,11 +1,108 @@
 # Blueprint — Development Status
 
-**Last documentation update:** 2026-11-29
+**Last documentation update:** 2026-12-03
 **Repository:** https://github.com/jgoldslice/dc_64_33  
 **Baseline commit inspected before adding these documentation files:** `05c6e74dbf4a1df2719a4aeba28076a8a113fe88`  
 **Verification scope:** Fetched root README and index.html; checked that AGENTS.md and this status file were absent; inspected recent commit identifiers. This is **not** a full source-code audit, automated test run, or iOS device test.
 
 > **Operating rule:** Update this file after substantive development. Separate verified current state from the owner's design requests and past reports. The default branch's live commit and test status can change between chats; fetch them again.
+
+## 2026-12-03 — Blueprint Fluid Phase III
+
+**Candidate cache version:** `canvas-v983-fluid-release`
+
+**Previous production:** [`5b2efc978807`](https://github.com/jgoldslice/dc_64_33/commit/5b2efc978807dad632d943cb938dfcf6051fe1b3), [successful main smoke CI](https://github.com/jgoldslice/dc_64_33/actions/runs/46363008400) and [Pages deployment](https://github.com/jgoldslice/dc_64_33/actions/runs/46363008474).
+
+- The release integrates Glass and Customize [#112](https://github.com/jgoldslice/dc_64_33/pull/112) and [#113](https://github.com/jgoldslice/dc_64_33/pull/113), and drawing validation, sync and rendering [#114](https://github.com/jgoldslice/dc_64_33/pull/114), [#115](https://github.com/jgoldslice/dc_64_33/pull/115) and [#116](https://github.com/jgoldslice/dc_64_33/pull/116). Conflicts were limited to this history and the service-worker cache ID. The combined HTML keeps the existing Design Next Week changes from merged [#110](https://github.com/jgoldslice/dc_64_33/pull/110) and [#111](https://github.com/jgoldslice/dc_64_33/pull/111).
+- Automatic backup draft [#104](https://github.com/jgoldslice/dc_64_33/pull/104) stays open for selective follow-up. Versioned manual cloud snapshots and guarded local restore already ship. The draft's background opt-in scheduler, separate pending journal, reservation protocol and rule changes need to be reviewed against current full sync before adoption. This release retains the production rules and storage formats.
+- Recovery order is to preserve the existing local planner and use an exported backup of current data if available. For the web, revert the release's runtime change in a follow-up commit, use a fresh service-worker cache ID, and verify Pages against the known-good runtime above. For iOS, stage and build the known-good revision using the same wrapper, signing team and bundle ID, then install in place. Preserve the existing data container in both directions.
+- Native rollout uses `python3 scripts/stage-ios-web.py /Users/jgold/Documents/ChatGPT/dc6433/canvas-ios/www --ref <reviewed-release-commit>` from the web checkout, followed by `npx cap copy ios` from `canvas-ios`. Build the **App** scheme in `ios/App/App.xcodeproj` for the connected device using the existing signing team and `com.jgoldslice.canvas`. Back up wrapper sources and generated assets before staging. Verify provisioning, install in place and launch each device. The local environment lists only the Mac and exposes no valid signing identities.
+- Physical follow-up in order: verify real iPhone/iPad startup and PencilKit save/reopen with disposable strokes, test offline sync and manual recovery with a disposable account, then profile frame timing and native export and memory use. Reassess automatic snapshot scheduling after these checks.
+
+## 2026-12-02 — Blueprint Fluid Phase II startup and notebook rendering (review branch)
+
+- Stacked on sync processing [#115](https://github.com/jgoldslice/dc_64_33/pull/115), runtime `36939fab26beabf9659895dd8b44bb0930c901dc`. The closed Task Archive counts completed tasks without sorting or creating hidden rows during startup. Opening it materializes the sorted entries, and deep links open the disclosure and focus the requested task. The archive remains a view of existing planner records.
+- A normal notebook page switch retains the existing page rail and page-selector options, updates both selection states and the outgoing text preview, and renders the existing active-page canvas. Adding, renaming, deleting, or restoring pages still rebuilds the rail. Closing a page menu updates its own trigger. PencilKit, image rendering, zoom, panning, undo and the existing glass/animation and accessibility styling are outside this patch.
+- A Node fixture using the production renderer functions and mock elements counted 40 → 8, 350 → 70, and 1,500 → 300 generated task rows while the archive was closed. Switching pages in 12-, 144-, and 600-page notebooks allocated 96 → 0, 1,152 → 0, and 4,800 → 0 rail and selector elements, excluding the active canvas. The fixture verified the current page, the refreshed prior preview, and the archive's open/close behavior. These are work counts and do not measure browser or iOS latency.
+- Reproduce browser comparisons by serving separate baseline and candidate checkouts on loopback, installing the repository's Playwright version and Chromium, and running `node scripts/benchmark-interface-phase2.cjs BASELINE_URL CANDIDATE_URL`. The script collects cold/warm readiness, tab and project navigation, notebook and page-switch timing, headless frame intervals, a heap delta estimate, and initial archive rows for three planner sizes at phone and tablet widths.
+- At tested head `fcb4432c54b32b5fbe3b6967d49505295508371b`, [smoke CI](https://github.com/jgoldslice/dc_64_33/actions/runs/46952027914) passed 82 Node tests, 441 browser smoke tests, and 23 targeted WebKit regressions. The suite exercises the new archive deep link and retained notebook controls, incomplete and malformed backups, large-file round trips, failed writes, simulated interrupted restore/relaunch, offline reconciliation, and native Notes adapters. The local Node suite, JavaScript and inline-script syntax, and Swift syntax parsing also passed. This session's local browser execution was blocked by its permissions. Physical-device verification and iOS XCTest are pending. No revision was merged, deployed or installed.
+
+### Headless Chromium benchmark
+
+The [benchmark workflow and downloadable report](https://github.com/jgoldslice/dc_64_33/actions/runs/46952028066) compared baseline `36939fab26beabf9659895dd8b44bb0930c901dc` against `fcb4432c54b32b5fbe3b6967d49505295508371b` on GitHub Actions using Chromium 141.0.7390.37. The table shows medians of five samples per viewport after one warm-up, with service workers bypassed. The small, medium and large fixtures contain 40/350/1,500 tasks and 12/144/600 pages, respectively.
+
+| Fixture and viewport | Cold readiness | Warm reload | Page-switch handler | Closed archive DOM rows |
+| --- | ---: | ---: | ---: | ---: |
+| small · 390 × 844 | 135.5 → 137.1 ms | 82 → 65.3 ms | 2.3 → 1.9 ms | 32 → 0 |
+| small · 834 × 1194 | 138.7 → 137.8 ms | 65.1 → 65.1 ms | 2.6 → 2.1 ms | 32 → 0 |
+| medium · 390 × 844 | 137.1 → 139.2 ms | 65.3 → 65.5 ms | 8.1 → 4.2 ms | 280 → 0 |
+| medium · 834 × 1194 | 154.8 → 136.6 ms | 81.8 → 65.4 ms | 8.4 → 4.6 ms | 280 → 0 |
+| large · 390 × 844 | 186.2 → 153.3 ms | 98.6 → 65.4 ms | 27.9 → 12.6 ms | 1200 → 0 |
+| large · 834 × 1194 | 201.8 → 154.2 ms | 115 → 81.8 ms | 31.5 → 15 ms | 1200 → 0 |
+
+Week, Plan, Project and Library navigation remained within approximately 32–34 ms in this two-frame measurement. Opening the large tablet notebook took 34.8 → 29.8 ms. The p95 frame interval during repeated page switches, summarized at the median sample, fell from 33.4 to 16.7 ms for both large viewports. The Chromium heap estimate returned zero delta for all measured samples and was inconclusive. These measurements use synthetic browser content, including PNGs. Physical iOS and PencilKit frame timing and memory remain pending.
+
+### Phase II review record
+
+| Change | Review | Runtime commit |
+| --- | --- | --- |
+| Drawing integrity | [#114](https://github.com/jgoldslice/dc_64_33/pull/114) | `fb75708cf1dafb91e9d8f042d7b871f43092bcb1` |
+| Sync processing | [#115](https://github.com/jgoldslice/dc_64_33/pull/115) | `36939fab26beabf9659895dd8b44bb0930c901dc` |
+| Startup and notebook rendering | [#116](https://github.com/jgoldslice/dc_64_33/pull/116) | `008eb509fd524fce11021027cf6d57990eb690a9` |
+
+The Capacitor staging script succeeded on a disposable wrapper and preserved the synthetic native share hook. The saved web bundle matched the reviewed sync source. The installed wrapper and its planner were untouched. A scratch integration check against stacked Customize and Glass found that the HTML combines cleanly and its inline scripts parse. The service-worker version and development status need conflict resolution when integrating the separately reviewed work.
+
+### Next development priorities
+
+1. Verify editable PencilKit strokes after export, restore, force-quit and relaunch on iPad. Check a task-only incoming edit while writing, offline/reconnect, overlapping changes, and interruption while staging, on a disposable sync account.
+2. Profile native per-page export, repeated local media reads and snapshot hashing on small, medium and large planners. Evaluate versioned per-page/attachment caching only with reliable dirty events and missing-file detection. Check memory after repeated notebooks and cold/warm startup.
+3. Repeat the browser benchmark and the checks for gestures, reordering, checkoff, calendar, menus, keyboard, safe areas, accessibility sizes, Reduce Motion and contrast at 0/48/100% Glass opacity on the integrated Glass/Customize build. Cover iPhone, iPad portrait/landscape and Split View, and desktop. Capture physical frame intervals before making a 60/120 Hz claim.
+4. Profile contention during active Notes and scheduler wakeups before extending motion or changing background work. Separately reassess the older automatic-backup draft against current full sync and immutable history.
+
+### Capacitor and Xcode update after approval
+
+- The existing local wrapper path is `/Users/jgold/Documents/ChatGPT/dc6433/canvas-ios`. Its configuration uses `webDir: www`, its Xcode project is `ios/App/App.xcodeproj`, and its main target compiles the local PencilKit plugin and store under bundle ID `com.jgoldslice.canvas`.
+- Fetch the approved integrated release, including the Glass and Customize work if the wrapper already has it. From its web repository run `python3 scripts/stage-ios-web.py /Users/jgold/Documents/ChatGPT/dc6433/canvas-ios/www --ref <reviewed-release-ref>`. The stager refuses unknown wrapper edits. Reconcile those edits and preserve the native share hooks and local Swift if needed. Run `npx cap copy ios` in the wrapper, then open `ios/App/App.xcodeproj` and build/run the App scheme with the original signing team and bundle identifier. Use an in-place install after approval.
+
+## 2026-12-02 — Blueprint Fluid Phase II sync processing (review branch)
+
+- Stacked on drawing integrity [#114](https://github.com/jgoldslice/dc_64_33/pull/114), runtime `fb75708cf1dafb91e9d8f042d7b871f43092bcb1`. A settled cycle with a verified local snapshot and the exact acknowledged cloud head skips reassembling an archive and rewriting the journal. Actual changes and pending recovery still use the guarded three-way merge, related-record checks, and durable checkpoints. The conflict fingerprint is computed only when needed. An incoming merge reuses its validated archive for staging; the importer still performs its own validation and token checks.
+- The Firebase store checks the current head with Firestore and keeps the latest verified graph for that account-scoped session. Matching immutable record hashes reuse the previous records, so a planner above the 1,000-entry object cache limit does not repeatedly download them. Publishing hashes and stages changed records, plus the new manifest. Initial hydration still verifies every downloaded object. Canonical conversion uses indexed ID lookups instead of scanning collections and pages for each reference. No wire format, rule, or recovery checkpoint schema change.
+- Run `node scripts/benchmark-sync-phase2.cjs BASELINE_DIR CANDIDATE_DIR`. Below are medians of five samples after two warmups, with Node 24.22.3 on macOS arm64. The fixture runs the production engine, codec and store against in-memory Firebase and journal adapters. It times archive parsing, canonical hashing, graph validation/reconstruction, and engine work. Timings exclude production network latency, IndexedDB, native bridge and PencilKit rasterization.
+
+| Synthetic fixture | Unchanged cycle | Task completion | Habit edit | Project rename |
+| --- | ---: | ---: | ---: | ---: |
+| 40 tasks, 12 pages, 32 KiB binary media | 1.84 → 0.66 ms | 3.24 → 2.17 ms | 3.22 → 2.28 ms | 3.14 → 2.27 ms |
+| 350 tasks, 144 pages, 1.5 MiB media | 22.92 → 8.44 ms | 33.90 → 26.51 ms | 31.50 → 24.70 ms | 31.90 → 25.47 ms |
+| 1,500 tasks, 600 pages, 8 MiB media | 137.64 → 39.32 ms | 180.83 → 112.34 ms | 217.31 → 111.79 ms | 228.99 → 114.22 ms |
+
+- For the large task checkoff, source Storage object downloads fell from 1,675 to zero and receiving-peer downloads from 1,674 to one. Aggregate downloaded object bytes fell from 733,583 to 195,630; upload bytes were 195,630 on each build. The retained upload is mostly the manifest. Large unchanged cycles moved from 1,673 downloaded objects and two journal writes to zero for both. Large unchanged snapshot parse/packing still took about 25 ms; local native export and attachment reading still need profiling.
+- At runtime commit `36939fab26beabf9659895dd8b44bb0930c901dc`, all 82 standalone Node tests, 441 browser smoke tests, and 23 WebKit regressions passed in [smoke CI](https://github.com/jgoldslice/dc_64_33/actions/runs/46950869801). [Firebase emulator CI](https://github.com/jgoldslice/dc_64_33/actions/runs/46950869936) passed. The fixtures cover interrupted publication, offline reconnection, conflict reviews, account changes, and >1,000-record reuse. Real Firebase timing, iOS suspension/relaunch, memory profiling, and physical PencilKit QA are pending. No merge or deployment.
+
+## 2026-12-02 — Blueprint Fluid Phase II drawing integrity (review branch)
+
+- Baseline: GitHub main `5b2efc978807dad632d943cb938dfcf6051fe1b3`. Main smoke run [46363008400](https://github.com/jgoldslice/dc_64_33/actions/runs/46363008400) and Pages run [46363008474](https://github.com/jgoldslice/dc_64_33/actions/runs/46363008474) succeeded. Full sync and manual recovery are already on main. Glass [#112](https://github.com/jgoldslice/dc_64_33/pull/112) and stacked Customize [#113](https://github.com/jgoldslice/dc_64_33/pull/113) are open and mergeable. The older automatic-backup draft [#104](https://github.com/jgoldslice/dc_64_33/pull/104) conflicts with main and needs separate review against the shipping full-sync design.
+- Synthetic bridge tests reproduced acceptance of empty or malformed native exports and acceptance of malformed drawing encodings when inspecting a native restore. A synthetic sync graph also accepted an attachment as a PencilKit drawing. The web archive boundary now checks base64 on both export and restore, rejects contradictory missing responses, and requires a nonempty ink object for an ink reference. Intentional blank pages still export as null. Original bytes, optional previews, formats v1–v3, storage keys and the native file layout are unchanged. Native staging still uses PencilKit to decode and read back the original bytes before the local planner can be replaced.
+- Each new regression failed against the relevant baseline and passed with the fix. The [standalone smoke run](https://github.com/jgoldslice/dc_64_33/actions/runs/46950295508) passed 80 Node and 441 browser smoke tests before the targeted WebKit stage reached the job timeout. The [stacked sync smoke run](https://github.com/jgoldslice/dc_64_33/actions/runs/46950869801) passed all 23 targeted WebKit tests with these drawing changes included. [Firebase emulator CI](https://github.com/jgoldslice/dc_64_33/actions/runs/46950295513) passed all six checks. The existing native storage regression ran against macOS PencilKit using `xcrun swiftc native-pencilkit/current/BlueprintPencilStore.swift tests/native/main.swift -o /tmp/blueprint-phase2-native-store-test` and the produced executable. It verified an editable stroke's original bytes, stroke count and coordinates, overwrite refusal, malformed input and missing-file detection. The iOS SDK, iOS XCTest and physical device verification are separate and pending.
+
+## 2026-11-30 — Customize backup and recovery
+
+- Automatic Sync now contains the Google account controls and sync status. The collapsed Backups & Recovery disclosure contains manual cloud snapshots, local file import/export, storage checks, and the pre-sync recovery download. Existing backup and sync formats and confirmation flows are retained. The offline cache advances to `canvas-v982-backup-recovery`.
+- All 77 standalone Node tests pass. Browser fixtures cover the closed disclosure, sign-in, cloud restore confirmation, local export, and the pre-sync recovery download. Physical device verification is pending.
+
+## 2026-11-30 — Blueprint Fluid Glass (PR #112, open)
+
+- Customize → App style includes a 0–100% Tab Bar Opacity slider on floating layouts. It defaults to 48%, previews changes live, and remembers the choice locally on each device. System opaque display modes disable the control while retaining its value. Cache revision is `canvas-v982-glass-opacity`.
+
+- Material follow-up after iPad feedback reduces the floating bar surface to 48% opacity with 8 px of blur and a more visible edge. The selected tab also lets the backdrop show through. Reduce Transparency, forced colors, and browsers without backdrop filtering retain solid surfaces. The asset cache revision is `canvas-v982-glass-clear`.
+
+- iPad follow-up: full-width portrait and landscape use the floating tabs alongside Split View. Mac keeps the desktop rail. Quick Add and Customize stay in the app header on iPad, and the web Notes canvas is fitted above the floating bar. Cache revision `canvas-v982-glass-ipad` includes the layout script and stylesheet. The existing Xcode project copy was staged for an in-place update. Physical installation and verification of this revision are pending.
+
+- [PR #112](https://github.com/jgoldslice/dc_64_33/pull/112) starts from `5b2efc978807dad632d943cb938dfcf6051fe1b3`. Runtime commit `fad25f77afd77bf068338a382f8da0f6054edb0c` adds a fixed, floating bottom tab bar for compact windows. It uses the existing tab state, icons, custom colors and motion timings. The existing sidebar breakpoint remains 740 × 600 CSS px. The bar remains above live swipe panes, preserves sheet priority, and reserves safe-area-aware clearance at the end of the page.
+- The glass uses one backdrop filter and falls back to an opaque theme surface for reduced transparency, forced colors, and browsers without backdrop filtering. Reduce Motion uses the existing app behavior. The service worker now precaches the stylesheet under `canvas-v982-glass`. No planner schema, Firebase configuration, backup format, or native source changes.
+- Local verification passed 77 standalone Node cases and all 451 browser smoke cases across the full run and a serial retry of the WebKit attachment case after installing host dependencies. The final Glass spec passed 10 Chromium cases and 9 WebKit cases. Across the targeted WebKit run and corrected cache-test rerun, 32 cases passed, with one Chromium-only Reduce Transparency emulation case skipped in WebKit. Both engines verify stylesheet precaching. Chromium additionally reloads offline because Playwright's WebKit offline emulation blocks reload before the worker can respond. Syntax and diff checks passed.
+- Reviewed [light](reviews/blueprint-glass-light.webp) and [dark](reviews/blueprint-glass-dark.webp) captures at iPhone, iPad Split View, and full-width iPad sizes. A disposable Capacitor staging directory received all 81 managed files, including the new stylesheet, and retained a synthetic native share hook.
+- Physical iPhone and iPad verification is pending for home-indicator insets, actual Split View resizing, system Reduce Transparency, touch/swipe feel, and the native Notes/PencilKit transition. The PR remains open. After release approval, stage the reviewed revision into the verified existing Mac Capacitor wrapper with `scripts/stage-ios-web.py`, run `npx cap copy ios` from that wrapper, and build/run the existing App scheme in Xcode using the same signing and bundle ID. No deployment or native installation was performed.
 
 ## 2026-11-29 — Design Next Week deadline sheets and habit adjustments (PR #111, merged)
     

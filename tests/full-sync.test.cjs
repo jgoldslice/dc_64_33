@@ -76,7 +76,7 @@ test('missing or corrupted content and orphan page manifests fail instead of dro
 });
 async function harness(){
   let device=graph(),token=1,checkpoint=null,head=null,cloud=null,number=0,afterPublish=null,active=true;
-  let recoveries=0,applies=0,writes=0;
+  let recoveries=0,applies=0,writes=0,validations=0,checkpointWrites=0;
   const history=new Map();
   function guard(){if(!active)throw Error('account changed');}
   const store={guard,read:async()=>{guard();return clone({head,graph:cloud});},readObject:async()=>{throw Error('unexpected blob');},
@@ -84,12 +84,12 @@ async function harness(){
     publish:async(candidate,assertLocal)=>{guard();assertLocal();if(head?.hash!==candidate.parent?.hash)throw Error('revision changed');cloud=clone(candidate.graph);head={hash:candidate.hash,revision:(head?.revision||0)+1};history.set(candidate.hash,candidate.parent?.hash);writes++;afterPublish?.();return clone(head);},
     contains:async(h,hash)=>{let cursor=h?.hash;while(cursor){if(cursor===hash)return true;cursor=history.get(cursor);}return false;}};
   const local={snapshot:async()=>({graph:clone(device),token,objects:new Map()}),assertSnapshot:async s=>local.assertSnapshotSync(s),
-    assertSnapshotSync:s=>{guard();if(s.token!==token)throw Error('local changed');},validate:async()=>{},
+    assertSnapshotSync:s=>{guard();if(s.token!==token)throw Error('local changed');},validate:async()=>{validations++;},
     apply:async(s,target,read,assertActive)=>{assertActive();local.assertSnapshotSync(s);device=clone(target);token++;applies++;},keepRecovery:async()=>{recoveries++;}};
-  const disk={read:async()=>clone(checkpoint),write:async value=>{checkpoint=clone(value);}};
+  const disk={read:async()=>clone(checkpoint),write:async value=>{checkpoint=clone(value);checkpointWrites++;}};
   const {createFullSyncEngine}=await engineModule;
   const engine=createFullSyncEngine({store,local,checkpoint:disk,assertActive:guard});
-  return {engine,store,local,disk,device:()=>clone(device),cloud:()=>clone(cloud),checkpoint:()=>clone(checkpoint),stats:()=>({recoveries,applies,writes}),
+  return {engine,store,local,disk,device:()=>clone(device),cloud:()=>clone(cloud),checkpoint:()=>clone(checkpoint),stats:()=>({recoveries,applies,writes,validations,checkpointWrites}),
     edit:fn=>{fn(device);token++;},remote:fn=>{fn(cloud);const old=head.hash;head={hash:String(++number).padStart(64,'0'),revision:head.revision+1};history.set(head.hash,old);},after:fn=>{afterPublish=fn;},signOut:()=>{active=false;}};
 }
 test('source setup requires empty cloud and keeps a recovery copy before publishing',async()=>{
@@ -196,4 +196,66 @@ test('native incoming apply suspends the overlay and resumes it even when a guar
   }finally{
     for(const name of names){if(previous[name])Object.defineProperty(globalThis,name,previous[name]);else delete globalThis[name];}
   }
+});
+
+test('sync recovery rejects wrong-kind and empty editable handwriting objects',async()=>{
+  const {archiveToGraph,graphToArchive,hashJSON}=await codecModule;
+  const {graph,objects}=await archiveToGraph(await fixture());
+  const asset=[...objects].find(([,object])=>object.kind==='asset')[0];
+  graph[key('pages','p','page')].ink=asset;
+  await assert.rejects(graphToArchive(graph,hash=>objects.get(hash)),/shared notebook drawing/);
+  const empty={kind:'ink',base64:null},hash=await hashJSON(empty);
+  objects.set(hash,empty);
+  graph[key('pages','p','page')].ink=hash;
+  await assert.rejects(graphToArchive(graph,id=>objects.get(id)),/shared notebook drawing/);
+});
+
+
+test('unchanged verified head skips archive reconstruction and checkpoint rewrites',async()=>{
+  const h=await harness();
+  await h.engine.start('source');
+  const counts=h.stats();
+  await h.engine.cycle();
+  assert.deepEqual(h.stats(),counts);
+  h.edit(g=>{g[key('tasks','t')].done=true;});
+  await h.engine.cycle();
+  assert.equal(h.stats().validations,counts.validations+1);
+  assert.equal(h.cloud()[key('tasks','t')].done,true);
+});
+
+test('content-addressed sync reuses verified unchanged records beyond the download cache limit',async()=>{
+  const {createFullSyncStore}=await import('../sync/full-sync-store.mjs');
+  const {hashJSON,jsonBytes}=await codecModule;
+  const files=new Map(),records={};
+  const first=Object.fromEntries(Array.from({length:1005},(_,index)=>[key('tasks',index),{id:String(index),title:'Task '+index}]));
+  async function save(value){
+    const hash=await hashJSON(value);
+    files.set(hash,jsonBytes(value));
+    return hash;
+  }
+  for(const [id,row] of Object.entries(first))records[id]=await save(row);
+  const firstHash=await save({schema:1,parent:null,records});
+  let head={schema:1,revision:1,hash:firstHash}, downloads=0;
+  const auth={currentUser:{uid:'synthetic'}};
+  const store=createFullSyncStore({auth,
+    firestore:{doc:()=>{},getDocFromServer:async()=>({exists:()=>true,data:()=>head})},
+    storageApi:{
+      ref:(_,path)=>path.split('/').at(-1).slice(0,-5),
+      getMetadata:async hash=>({size:files.get(hash).length,contentType:'application/json'}),
+      getBytes:async hash=>{downloads++;return files.get(hash);},
+    },
+  });
+  const initial=await store.read(),firstDownloadCount=downloads;
+  assert.equal(firstDownloadCount,1006);
+  await store.read();
+  assert.equal(downloads,firstDownloadCount);
+  const id=key('tasks',4), changed={...first,[id]:{id:'4',title:'Changed task'}};
+  const candidate=await store.prepare(changed,new Map(),initial.head);
+  assert.equal(candidate.nodes.size,2);
+  for(const [hash,value] of candidate.nodes)files.set(hash,jsonBytes(value));
+  head={...head,revision:2,hash:candidate.hash};
+  assert.equal((await store.read()).graph[id].title,'Changed task');
+  assert.equal(downloads,firstDownloadCount+2);
+  auth.currentUser={uid:'other'};
+  await assert.rejects(store.read(),/account changed/);
 });

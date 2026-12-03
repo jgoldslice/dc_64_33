@@ -324,6 +324,9 @@
   .entry .task-row-actions .delete-completed-task:focus-visible{color:#dc7771;text-decoration:underline}
   .entry .task-row-actions button:focus-visible{outline:2px solid var(--secondary-ui);outline-offset:2px;border-radius:5px}
 
+#bpBackupRecovery > summary { cursor: pointer; font-size: 1.125rem; font-weight: 700; line-height: 1.5; min-height: 44px; padding-block: 9px; }
+#bpBackupRecovery[open] > summary { margin-bottom: 12px; }
+#blueprint-data-settings p[role="status"]:empty { margin: 0; }
   </style>
 
   <link rel="stylesheet" href="v74.css">
@@ -356,6 +359,8 @@
 <link rel="stylesheet" href="notes-workspace-v928.css">
 <link rel="stylesheet" href="project-appearance-v964.css">
 <link rel="stylesheet" href="app-style.css">
+<script src="blueprint-glass.js"></script>
+<link rel="stylesheet" href="blueprint-glass.css">
 <style>
 /* iOS Safari zooms focused inputs below 16px. Preserve pinch zoom and
    existing label typography while keeping editable controls readable. */
@@ -544,6 +549,11 @@
           <label>Heading font<select id="bpAppStyleFont" aria-label="Heading font"></select></label>
           <label>Card colors<select id="bpAppStyleCards" aria-label="Card colors"><option value="style">Use style setting</option><option value="soft">Soft color</option><option value="vivid">Full color</option></select></label>
           <label class="bp-style-radius"><span>Card corners <output id="bpAppStyleRadiusValue" for="bpAppStyleRadius">19 px</output></span><input id="bpAppStyleRadius" type="range" min="0" max="30" step="1" aria-label="Card corners"></label>
+          <label class="bp-style-radius" id="bpGlassOpacityControl">
+            <span>Tab Bar Opacity <output id="bpGlassOpacityValue" for="bpGlassOpacity" aria-hidden="true">48%</output></span>
+            <input id="bpGlassOpacity" type="range" min="0" max="100" step="1" value="48" aria-label="Tab Bar Opacity">
+            <small id="bpGlassOpacityNotice" hidden>Your display settings use an opaque tab bar.</small>
+          </label>
         </div>
         <div class="bp-style-preview" aria-label="Style preview"><div><strong>Weekly Focus</strong><small>Primary color</small></div><div><strong>Top Priorities</strong><small>Secondary color</small></div></div>
         <div class="bp-style-footer"><p data-bp-style-preview-name>Original</p><button type="button" class="text-button" id="bpAppStyleDefaults">Use style defaults</button></div>
@@ -556,36 +566,61 @@
         <label class="setting-label">Opening Message<textarea id="openingMessageInput" rows="3" maxlength="280" placeholder="Write your message..."></textarea></label>
         <button type="button" class="secondary-button" id="previewOpening">Preview Opening</button>
       </section>
-      <section class="card"><h2>Your Data</h2><p class="muted small">Saved on this device. Export a backup before clearing Safari data or switching phones.</p><div class="row-buttons"><button class="secondary-button" id="exportData">Export backup</button><button class="secondary-button" id="importData">Import backup</button><button class="secondary-button" id="v926CheckLocal">Check local storage</button></div><div id="v926StorageReport" class="muted small" role="status" aria-live="polite" hidden></div><input hidden type="file" id="importFile" accept=".json,application/json"></section>
-      <section class="card" id="blueprint-cloud-backup">
-        <h2>Cloud Backup</h2>
-        <p class="muted small">Save or restore a complete Blueprint backup, including notes, images and handwriting. Backups are manual, private to your signed-in account, and support up to 100 MiB each. On the web, iPad handwriting is shown as a read-only preview when included by an updated iOS backup.</p>
-        <div class="row-buttons">
-          <button type="button" class="secondary-button" data-cloud-sign-in disabled>Continue with Google</button>
-          <button type="button" class="secondary-button" data-cloud-save hidden>Back up now</button>
-          <button type="button" class="secondary-button" data-cloud-restore hidden>Restore latest</button>
-          <button type="button" class="secondary-button" data-cloud-preview hidden>Preview planner sync</button>
-          <button type="button" class="secondary-button" data-cloud-sign-out hidden>Sign out</button>
-        </div>
-        <p class="muted small" role="status" aria-live="polite"></p>
-        <div data-cloud-review hidden><p class="muted small" data-cloud-summary></p><details><summary>Review record changes</summary><pre data-cloud-changes style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto"></pre></details><button type="button" class="secondary-button" data-cloud-apply>Apply reviewed sync</button></div>
-      </section>
-      <section class="card" id="blueprint-full-sync" data-full-sync aria-labelledby="fullSyncTitle" style="margin-bottom:calc(120px + env(safe-area-inset-bottom))">
-        <h3 id="fullSyncTitle">Automatic Sync</h3>
-        <p class="muted small">Keep tasks, goals, habits, projects, notes, images and handwriting together across your devices. Sync runs while Blueprint is open and reconnects after offline edits. Backups remain available separately.</p>
-        <div class="row-buttons">
-          <button type="button" class="secondary-button" data-full-sync-start disabled>Start from this device</button>
-          <button type="button" class="secondary-button" data-full-sync-join disabled>Join shared planner</button>
-          <button type="button" class="secondary-button" data-full-sync-pause hidden>Pause sync</button>
-          <button type="button" class="secondary-button" data-full-sync-resume hidden>Resume sync</button>
-          <button type="button" class="secondary-button" data-full-sync-recovery hidden>Export pre-sync recovery copy</button>
-        </div>
-        <p class="muted small" role="status" aria-live="polite" data-full-sync-status>Sign in above to set up automatic sync.</p>
-        <div data-full-sync-conflicts hidden><p>These changes overlap. Choose which version to use for the conflicting edits. Other changes will merge.</p><div class="row-buttons">
-          <button type="button" class="secondary-button" data-full-sync-choice="device">Keep this device’s conflicting edits</button>
-          <button type="button" class="secondary-button" data-full-sync-choice="cloud">Keep shared conflicting edits</button>
-        </div></div>
-      </section>
+      <div id="blueprint-data-settings" class="stack" style="margin-bottom:calc(120px + env(safe-area-inset-bottom))">
+        <section class="card" id="blueprint-full-sync" data-full-sync aria-labelledby="fullSyncTitle">
+          <h2 id="fullSyncTitle">Automatic Sync</h2>
+          <p class="muted small">Keep your planner, notes, images and handwriting up to date across your devices. Offline edits sync when you reconnect with Blueprint open.</p>
+          <div class="row-buttons">
+            <button type="button" class="secondary-button" data-cloud-sign-in disabled>Continue with Google</button>
+            <button type="button" class="secondary-button" data-cloud-sign-out hidden>Sign out</button>
+            <button type="button" class="secondary-button" data-full-sync-start disabled>Start from this device</button>
+            <button type="button" class="secondary-button" data-full-sync-join disabled>Join shared planner</button>
+            <button type="button" class="secondary-button" data-full-sync-pause hidden>Pause sync</button>
+            <button type="button" class="secondary-button" data-full-sync-resume hidden>Resume sync</button>
+          </div>
+          <p class="muted small" role="status" data-cloud-account-status></p>
+          <p class="muted small" role="status" data-full-sync-status>Sign in to set up automatic sync.</p>
+          <div data-full-sync-conflicts hidden>
+            <p>These changes overlap. Choose which version to use for the conflicting edits. Other changes will merge.</p>
+            <div class="row-buttons">
+              <button type="button" class="secondary-button" data-full-sync-choice="device">Keep this device’s conflicting edits</button>
+              <button type="button" class="secondary-button" data-full-sync-choice="cloud">Keep shared conflicting edits</button>
+            </div>
+          </div>
+        </section>
+        <details class="card" id="bpBackupRecovery">
+          <summary>Backups &amp; Recovery</summary>
+          <div class="stack">
+            <section aria-labelledby="bpCloudBackupHeading" id="blueprint-cloud-backup">
+              <h3 id="bpCloudBackupHeading">Cloud backups</h3>
+              <p class="muted small">Save or restore a manual snapshot of your planner, notes, images and handwriting. Sign in under Automatic Sync to use cloud backups.</p>
+              <div class="row-buttons">
+                <button type="button" class="secondary-button" data-cloud-save hidden>Back up now</button>
+                <button type="button" class="secondary-button" data-cloud-restore hidden>Restore latest</button>
+                <button type="button" class="secondary-button" data-cloud-preview hidden>Preview planner sync</button>
+              </div>
+              <p class="muted small" role="status" data-cloud-backup-status></p>
+              <div data-cloud-review hidden>
+                <p class="muted small" data-cloud-summary></p>
+                <details><summary>Review record changes</summary><pre data-cloud-changes style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:18rem;overflow:auto"></pre></details>
+                <button type="button" class="secondary-button" data-cloud-apply>Apply reviewed sync</button>
+              </div>
+            </section>
+            <section aria-labelledby="bpLocalBackupHeading">
+              <h3 id="bpLocalBackupHeading">Files on this device</h3>
+              <div class="row-buttons">
+                <button type="button" class="secondary-button" id="exportData">Export backup</button>
+                <button type="button" class="secondary-button" id="importData">Import backup</button>
+                <button type="button" class="secondary-button" id="v926CheckLocal">Check local storage</button>
+                <button type="button" class="secondary-button" data-full-sync-recovery hidden>Export pre-sync recovery copy</button>
+              </div>
+              <p class="muted small" role="status" data-local-recovery-status></p>
+              <div id="v926StorageReport" class="muted small" role="status" aria-live="polite" hidden></div>
+              <input hidden type="file" id="importFile" accept=".json,application/json">
+            </section>
+          </div>
+        </details>
+      </div>
     </div></section>
   </main>
 </div>
@@ -1023,6 +1058,16 @@ function isTaskArchived(task,weekStart){
   return !!completed&&completed<weekStart;
 }
 let taskArchiveWeek;
+function renderArchivedTasks(archived,rankMap){
+  archived.sort((a,b)=>taskCompletionDay(b).localeCompare(taskCompletionDay(a)));
+  $('archivedTasks').innerHTML=archived.map(t=>taskRow(t,rankMap)).join('');
+}
+$('taskArchive').addEventListener('toggle',()=>{
+  if(!$('taskArchive').open){$('archivedTasks').replaceChildren();return;}
+  if(!$('archivedTasks').firstElementChild)
+    renderArchivedTasks(state.tasks.filter(t=>isTaskArchived(t,taskArchiveWeek)),
+      new Map(ranked().map((t,i)=>[String(t.id),i+1])));
+});
 function renderTaskSections(today=localToday()){
   const orderedPriorities=ranked();
   const rankMap=new Map(orderedPriorities.map((t,i)=>[String(t.id),i+1]));
@@ -1033,11 +1078,10 @@ function renderTaskSections(today=localToday()){
   const active=[],archived=[];
   for(const task of state.tasks)(isTaskArchived(task,monday)?archived:active).push(task);
   active.sort((a,b)=>Number(a.done)-Number(b.done)||String(a.dueDate||'9999').localeCompare(String(b.dueDate||'9999')));
-  archived.sort((a,b)=>taskCompletionDay(b).localeCompare(taskCompletionDay(a)));
   $('allTasks').innerHTML=active.map(t=>taskRow(t,rankMap)).join('')||'<p class="empty">'+(archived.length?'No current tasks.':'Add your first task.')+'</p>';
   $('taskArchive').hidden=!archived.length;
   $('taskArchiveCount').textContent='('+archived.length+')';
-  $('archivedTasks').innerHTML=archived.map(t=>taskRow(t,rankMap)).join('');
+  if($('taskArchive').open)renderArchivedTasks(archived,rankMap);
 }
 function renderHabitSections(today=localToday(),start=selectedWeek){
   const scheduled=state.habits.filter(h=>isScheduled(h,localToday()));
@@ -1429,12 +1473,14 @@ function planTab(name){
 function jumpToPlan(section,id='',kind=''){
   planTab(section);
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(kind==='task'&&!$('taskArchive').open&&state.tasks.some(t=>String(t.id)===String(id)&&isTaskArchived(t,taskArchiveWeek))){
+      $('taskArchive').open=true;
+      renderTaskSections();
+    }
     const collection=kind==='task'?document.querySelectorAll('#tasks [data-bp-task-row]'):
       kind==='habit'?document.querySelectorAll('#habitManager [data-bp-habit-row]'):[];
     const target=[...collection].find(node=>String(kind==='task'?node.dataset.bpTaskRow:node.dataset.bpHabitRow)===String(id));
     if(!target){window.scrollTo({top:0,behavior:'instant'});return;}
-    const archive=target.closest('#taskArchive');
-    if(archive)archive.open=true;
     target.scrollIntoView({block:'center',behavior:'instant'});
     target.classList.add('bp-plan-jump-highlight');
     target.focus({preventScroll:true});
