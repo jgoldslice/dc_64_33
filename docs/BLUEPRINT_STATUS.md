@@ -1,5 +1,9 @@
 # Blueprint — Development Status
 
+## iPad Today width correction
+
+The owner confirmed the iPhone layout on device and reported a blank iPad Today view on `5494562`. The iPad workspace now explicitly fills the available width, clears inherited centering margins, and uses 8px side gutters or the device safe area. The bottom dock retains its reserved space. Physical iPad verification is pending.
+
 ## Fixed tab workspaces — December 3, 2026
 
 The iPad-only follow-up to published commit `7d75494` restores the original iPhone page scrolling and header palette in both orientations. On iPad the layout moves Customize to the floating dock and sizes the app shell to the dynamic viewport. Today cards and Week panels use the available height. Long lists retain local scrolling. Narrow Week layouts page horizontally. Plan, project, and Customize content have inner scroll regions.

@@ -160,12 +160,24 @@
 html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; overscroll-behavior:none }
 .bp-ipad-workspace body .shell {
   box-sizing:border-box;
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding-top:max(4px, env(safe-area-inset-top));
+  padding-left:max(8px, env(safe-area-inset-left));
+  padding-right:max(8px, env(safe-area-inset-right));
+  padding-bottom:var(--bp-glass-clearance);
   height:100dvh;
   min-height:0;
   display:flex;
   flex-direction:column;
 }
-.bp-ipad-workspace .shell > main { flex:1; min-height:0; overflow:hidden }
+/* Today uses inline-size containment. Give its flex ancestor a definite
+   width even when the active tab has no intrinsic width to contribute. */
+.bp-ipad-workspace .shell > main {
+  width:100%; max-width:none; min-width:0; margin:0;
+  flex:1; min-height:0; overflow:hidden;
+}
 .bp-ipad-workspace .shell > main > .view.active {
   box-sizing:border-box;
   height:100%;
