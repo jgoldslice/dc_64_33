@@ -2,7 +2,7 @@
 
 ## Fixed tab workspaces — December 3, 2026
 
-Commit `62b0a8c` moves Customize to the floating dock and sizes the app shell to the dynamic viewport. Today cards and Week panels use the available height. Long lists retain local scrolling. Narrow Week layouts page horizontally. Plan, project, and Customize content have inner scroll regions.
+The iPad-only follow-up to published commit `7d75494` restores the original iPhone page scrolling and header palette in both orientations. On iPad the layout moves Customize to the floating dock and sizes the app shell to the dynamic viewport. Today cards and Week panels use the available height. Long lists retain local scrolling. Narrow Week layouts page horizontally. Plan, project, and Customize content have inner scroll regions.
 
 The planner pilot and sync Node suites passed 18 tests. Layout and physical-device verification are pending. The local Chromium launcher lacked its browser executable. Native rollout requires staging the reviewed web release, copying it into the Capacitor iOS project and installing the signed build through Xcode.
 

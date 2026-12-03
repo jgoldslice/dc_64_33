@@ -5,6 +5,7 @@
   const { platform, maxTouchPoints, userAgent } = navigator;
   // iPadOS can send a desktop Mac user agent, including in its native web view.
   const isIPad = /iPad/.test(userAgent) || (platform === 'MacIntel' && maxTouchPoints > 1);
+  root.classList.toggle('bp-ipad-workspace', isIPad);
   const wide = window.matchMedia('(min-width: 740px) and (min-height: 600px)');
   const solid = window.matchMedia('(prefers-reduced-transparency: reduce), (forced-colors: active)');
   const storageKey = 'blueprint-tab-bar-opacity';
@@ -28,6 +29,12 @@
   wide.addEventListener('change', updateNavigationLayout);
 
   document.addEventListener('DOMContentLoaded', () => {
+    if (!isIPad) {
+      const palette = document.getElementById('paletteLauncher');
+      palette.querySelector('span')?.remove();
+      document.querySelector('.app-header').prepend(palette);
+    }
+
     const slider = document.getElementById('bpGlassOpacity');
     const valueLabel = document.getElementById('bpGlassOpacityValue');
     const notice = document.getElementById('bpGlassOpacityNotice');
