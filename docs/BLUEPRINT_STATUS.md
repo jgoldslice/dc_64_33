@@ -1,5 +1,22 @@
 # Blueprint — Development Status
 
+## 2026-12-03 — Compact iPad card layout continuation (review branch)
+
+Resumed from saved iPad width-correction commit `4f6973b1fb38`. The later Work session's unpushed implementation was not available in the GitHub checkout; this change reconstructs the approved content-sized dashboard from the saved code. Runtime CSS `660e8f0ec496`: Today uses priorities on the left, Schedule and Habits on the right, and compact project shortcuts below on sufficiently wide iPad workspaces. Priority cards grow with content rather than being forced to equal height; long lists remain scrollable. Existing custom card orders are respected. Week side cards use natural content heights; Plan Tasks and Habits pair their cards, Goals uses a two-column grid, and Projects and Customize use more compact grids. Notes editors, storage, sync formats, card-order preferences and iPhone layout behavior are unchanged by this continuation. The exact non-Today card arrangements are conservative design choices pending visual review.
+
+New Playwright checks in `fac392b12f21` cover tablet card geometry, growing priorities, Plan/Customize layouts and phone portrait/landscape scroll behavior. Cache identifier `canvas-v984-ipad-compact-cards` updated in `9334562e0750`. These new tests have not yet been executed in this session; GitHub smoke CI and physical-device QA are pending. Do not release or stage native assets until the reviewed branch passes appropriate checks. The Mac wrapper remains a separate build and install step; no iOS installation or production deployment is claimed.
+
+## iPad Today width correction
+
+The owner confirmed the iPhone layout on device and reported a blank iPad Today view on `5494562`. The iPad workspace now explicitly fills the available width, clears inherited centering margins, and uses 8px side gutters or the device safe area. The bottom dock retains its reserved space. Physical iPad verification is pending.
+
+## Fixed tab workspaces — December 3, 2026
+
+The iPad-only follow-up to published commit `7d75494` restores the original iPhone page scrolling and header palette in both orientations. On iPad the layout moves Customize to the floating dock and sizes the app shell to the dynamic viewport. Today cards and Week panels use the available height. Long lists retain local scrolling. Narrow Week layouts page horizontally. Plan, project, and Customize content have inner scroll regions.
+
+The planner pilot and sync Node suites passed 18 tests. Layout and physical-device verification are pending. The local Chromium launcher lacked its browser executable. Native rollout requires staging the reviewed web release, copying it into the Capacitor iOS project and installing the signed build through Xcode.
+
+
 **Last documentation update:** 2026-12-03
 **Repository:** https://github.com/jgoldslice/dc_64_33  
 **Baseline commit inspected before adding these documentation files:** `05c6e74dbf4a1df2719a4aeba28076a8a113fe88`  

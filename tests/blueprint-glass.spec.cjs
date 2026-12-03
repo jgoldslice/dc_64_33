@@ -277,3 +277,74 @@ test('iPad keeps floating tabs in portrait, landscape and Split View', async ({ 
     paper.getBoundingClientRect().bottom < document.querySelector('.bottom-nav').getBoundingClientRect().top
   )).toBe(true);
 });
+
+
+test('iPad dashboard uses content-height priorities, compact paired cards and a reachable dock', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', { value: 'MacIntel' });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5 });
+  });
+  for (const viewport of [{width:1194,height:834}, {width:834,height:1194}]) {
+    await page.setViewportSize(viewport);
+    await openBlueprint(page);
+    await expect(page.locator('html')).toHaveClass(/bp-ipad-workspace/);
+    const priorities = page.locator('#today .v917-priorities');
+    const schedule = page.locator('#today .v917-schedule');
+    const habits = page.locator('#today .v917-habits');
+    const projects = page.locator('#today .v917-projects');
+    const p = await priorities.boundingBox();
+    const s = await schedule.boundingBox();
+    const h = await habits.boundingBox();
+    const pr = await projects.boundingBox();
+    expect(p.x + p.width).toBeLessThanOrEqual(s.x + 1);
+    expect(Math.abs(s.y - p.y)).toBeLessThanOrEqual(2);
+    expect(h.y).toBeGreaterThanOrEqual(s.y + s.height - 1);
+    expect(pr.y).toBeGreaterThanOrEqual(Math.max(p.y + p.height,h.y + h.height) - 1);
+    expect(p.height).toBeLessThan(viewport.height * .6);
+
+    // Exercise growing content without editing persisted planner records.
+    const body = priorities.locator('.v917-card-body');
+    const initial = p.height;
+    await body.evaluate(el => {
+      for (let i=0;i<4;i++) {
+        const row=document.createElement('div');
+        row.style.minHeight='44px';
+        row.textContent='Layout test priority '+i;
+        el.append(row);
+      }
+    });
+    await expect.poll(async () => (await priorities.boundingBox()).height).toBeGreaterThan(initial);
+    await expect(nav(page)).toBeVisible();
+
+    await nav(page).getByRole('button', {name:'Plan'}).tap();
+    await page.getByRole('tab',{name:'Tasks',exact:true}).tap();
+    const taskCards = page.locator('#tasks > .stack > .card');
+    const first = await taskCards.nth(0).boundingBox();
+    const second = await taskCards.nth(1).boundingBox();
+    expect(second.x).toBeGreaterThan(first.x);
+    await page.locator('#paletteLauncher').click();
+    await expect(page.getByRole('slider',{name:'Tab Bar Opacity'})).toBeVisible();
+    await expect(page.locator('#customize > .stack')).toHaveCSS('display','grid');
+    await nav(page).getByRole('button',{name:'Today'}).tap();
+  }
+});
+
+test('phone keeps the original scrollable single-column dashboard and header palette', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'platform', {value:'iPhone'});
+    Object.defineProperty(navigator, 'maxTouchPoints', {value:5});
+  });
+  for (const viewport of [{width:390,height:844},{width:844,height:390}]) {
+    await page.setViewportSize(viewport);
+    await openBlueprint(page);
+    await expect(page.locator('html')).not.toHaveClass(/bp-ipad-workspace/);
+    await expect(page.locator('.app-header #paletteLauncher')).toBeVisible();
+    const cards = page.locator('#today .v917-today-grid > .card:not([hidden])');
+    for(let i=1;i<await cards.count();i++) {
+      const previous=await cards.nth(i-1).boundingBox();
+      const current=await cards.nth(i).boundingBox();
+      expect(current.y).toBeGreaterThanOrEqual(previous.y+previous.height-1);
+    }
+    expect(await page.evaluate(() => getComputedStyle(document.body).overflowY)).not.toBe('hidden');
+  }
+});
