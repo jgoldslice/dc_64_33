@@ -1,5 +1,12 @@
 # Blueprint — Development Status
 
+## Fixed tab workspaces — December 3, 2026
+
+Commit `62b0a8c` moves Customize to the floating dock and sizes the app shell to the dynamic viewport. Today cards and Week panels use the available height. Long lists retain local scrolling. Narrow Week layouts page horizontally. Plan, project, and Customize content have inner scroll regions.
+
+The planner pilot and sync Node suites passed 18 tests. Layout and physical-device verification are pending. The local Chromium launcher lacked its browser executable. Native rollout requires staging the reviewed web release, copying it into the Capacitor iOS project and installing the signed build through Xcode.
+
+
 **Last documentation update:** 2026-12-03
 **Repository:** https://github.com/jgoldslice/dc_64_33  
 **Baseline commit inspected before adding these documentation files:** `05c6e74dbf4a1df2719a4aeba28076a8a113fe88`  

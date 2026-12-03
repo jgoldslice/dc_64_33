@@ -155,3 +155,70 @@
     display: none;
   }
 }
+
+/* The shell owns the viewport. Long collections scroll inside their workspace. */
+html, body { height:100%; overflow:hidden; overscroll-behavior:none }
+body .shell {
+  box-sizing:border-box;
+  height:100dvh;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+.shell > main { flex:1; min-height:0; overflow:hidden }
+.shell > main > .view.active {
+  box-sizing:border-box;
+  height:100%;
+  min-height:0!important;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.bp-glass-tabs .shell .app-header .brand-home { display:none }
+.bp-glass-tabs .shell > .app-header { justify-content:flex-end; margin:0 }
+.bottom-nav > #paletteLauncher { display:none }
+.bp-glass-tabs .bottom-nav > #paletteLauncher {
+  display:flex; flex:1 1 0; flex-direction:column; align-items:center;
+  justify-content:center; gap:3px; width:auto; height:auto; min-width:0;
+  min-height:54px; padding:5px 2px; border:0; border-radius:20px;
+  background:transparent; font:inherit; font-size:.6875rem; color:var(--ink);
+}
+.bp-glass-tabs #paletteLauncher .palette-logo { width:22px; height:22px }
+.bp-glass-tabs .bottom-nav > #paletteLauncher.active { background:var(--surface) }
+#today.view.active, #week.view.active { display:flex; flex-direction:column; justify-content:flex-start }
+#today .view-header, #week .week-top { flex:none; margin-block:0 6px }
+#week .week-top h1 { font-size:clamp(18px,2vw,28px); margin:0 }
+#weekLabel { display:none }
+#today > .stack.v917-today-grid, #week > .week-layout {
+  flex:1; min-height:0; align-content:stretch;
+}
+#today > .stack.v917-today-grid { grid-auto-rows:minmax(0,1fr); gap:8px }
+#today > .stack.v917-today-grid > .card {
+  min-height:0; max-height:none; padding:8px 12px;
+}
+#today .v917-card-body, #today .v917-projects .v917-card-body {
+  flex:1 1 auto; min-height:0; overflow:auto;
+}
+#today .card-heading, #week .card-heading { margin-block:0 4px }
+#week .week-v4 > .card { min-height:0; overflow:auto; align-self:stretch; padding:10px }
+@media (min-width:980px) and (min-height:600px) {
+  #week .week-v4 { grid-template-rows:minmax(0,.65fr) minmax(0,1.25fr) minmax(0,1fr); gap:8px }
+  #week .v817-week-panel { grid-template-rows:repeat(2,minmax(0,1fr)) }
+}
+@media (max-width:979px), (max-height:599px) {
+  #week .week-v4 { display:flex; overflow-x:auto; scroll-snap-type:x proximity; gap:12px }
+  #week .week-v4 > .card { flex:0 0 92%; scroll-snap-align:start }
+  #week .v4-week-calendar { order:-1 }
+}
+#myplan.view.active, #brainstorm.view.active, #customize.view.active {
+  display:flex; flex-direction:column; overflow:hidden;
+}
+#myplan .plan-panel.active, #projectHome, #projectWorkspace, #customize > .stack {
+  min-height:0; overflow:auto; overscroll-behavior:contain;
+}
+#week .week-top, #today .view-header, #myplan .plan-tabs, #customize .view-header { flex-shrink:0 }
+@media (max-height:499px) {
+  #today > .stack.v917-today-grid {
+    display:flex!important; overflow-x:auto; scroll-snap-type:x proximity;
+  }
+  #today > .stack.v917-today-grid > .card { flex:0 0 90%; scroll-snap-align:start }
+}
