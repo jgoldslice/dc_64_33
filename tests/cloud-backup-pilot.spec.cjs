@@ -4,17 +4,30 @@ async function openCloud(page) {
   await page.setViewportSize({width: 390, height: 844});
   await page.goto('/');
   await page.locator('#paletteLauncher').click();
-  const cloud = page.locator('#blueprint-cloud-backup');
-  await expect(cloud).toBeVisible();
-  return cloud;
+  return page.locator('#blueprint-full-sync');
 }
 
-test('an unconfigured build keeps local backups available', async ({page}) => {
-  const cloud = await openCloud(page);
-  await cloud.getByRole('button', {name: 'Continue with Google'}).click();
-  await expect(cloud.getByRole('status')).toHaveText('Connect a Firebase project to enable Google sign-in.');
-  await expect(cloud.getByRole('button', {name: 'Back up now'})).toBeHidden();
-  await expect(page.getByRole('button', {name: 'Export backup'})).toBeVisible();
+test('Automatic Sync is visible and recovery tools are collapsed until requested', async ({page}) => {
+  const sync = await openCloud(page);
+  const recovery = page.locator('#bpBackupRecovery');
+  const disclosure = recovery.locator(':scope > summary');
+  const exportButton = recovery.getByRole('button', {name: 'Export backup'});
+  await expect(sync.getByRole('heading', {name: 'Automatic Sync'})).toBeVisible();
+  await expect(disclosure).toHaveText('Backups & Recovery');
+  await expect(exportButton).toBeHidden();
+
+  await sync.getByRole('button', {name: 'Continue with Google'}).click();
+  await expect(sync.locator('[data-cloud-account-status]')).toHaveText('Connect a Firebase project to enable Google sign-in.');
+  await expect(exportButton).toBeHidden();
+
+  await disclosure.click();
+  await expect(recovery.getByRole('button', {name: 'Back up now'})).toBeHidden();
+  await expect(exportButton).toBeVisible();
+  await expect(recovery.getByRole('button', {name: 'Import backup'})).toBeVisible();
+  await expect(recovery.getByRole('button', {name: 'Check local storage'})).toBeVisible();
+  await disclosure.click();
+  await expect(exportButton).toBeHidden();
+  await expect(sync.getByRole('button', {name: 'Continue with Google'})).toBeVisible();
 });
 
 test('cloud backup reuses the complete archive and guided restore entry point', async ({page}) => {
@@ -93,9 +106,12 @@ test('cloud backup reuses the complete archive and guided restore entry point', 
     headers: {'access-control-allow-origin': '*'},
     body: modules[route.request().url().split('/').at(-1)],
   }));
-  const cloud = await openCloud(page);
-  await cloud.getByRole('button', {name: 'Continue with Google'}).click();
-  await expect(cloud.getByRole('status')).toHaveText('Signed in as pilot@example.test');
+  const sync = await openCloud(page);
+  await sync.getByRole('button', {name: 'Continue with Google'}).click();
+  const accountStatus = sync.locator('[data-cloud-account-status]');
+  await expect(accountStatus).toHaveText('Signed in as pilot@example.test');
+  await page.locator('#bpBackupRecovery > summary').click();
+  const cloud = page.locator('#blueprint-cloud-backup');
 
   await cloud.getByRole('button', {name: 'Back up now'}).click();
   const sheet = page.locator('#bpSheet');
@@ -104,6 +120,7 @@ test('cloud backup reuses the complete archive and guided restore entry point', 
   await expect(sheet.locator('.bp-danger')).toHaveCount(0);
   await sheet.getByRole('button', {name:'Cancel', exact:true}).click();
   await expect(cloud.getByRole('status')).toHaveText('Cloud backup canceled.');
+  await expect(accountStatus).toHaveText('Signed in as pilot@example.test');
 
   await page.evaluate(() => {
     state.tasks=[{id:800,title:'Standalone task',done:false,date:'',dueDate:'',scheduledDate:'',scheduledTime:'',priority:false,priorityRank:0}];
@@ -179,6 +196,6 @@ test('cloud backup reuses the complete archive and guided restore entry point', 
   await expect(cloud.getByRole('status')).toHaveText('Sign in again to use cloud backups.');
   expect(await page.evaluate(() => window.__cloudRestoreAlerts)).toEqual([]);
 
-  await cloud.getByRole('button', {name: 'Sign out'}).click();
-  await expect(cloud.getByRole('status')).toHaveText('Signed out.');
+  await sync.getByRole('button', {name: 'Sign out'}).click();
+  await expect(accountStatus).toHaveText('Signed out.');
 });

@@ -9,9 +9,9 @@ export function createFullSyncEngine({store,local,checkpoint,assertActive}){
   const guard=()=>{assertActive();store.guard();};
   async function save(value){guard();await checkpoint.write(value);guard();}
   async function verifySnapshot(snapshot){guard();await local.assertSnapshot(snapshot);guard();}
-  async function apply(snapshot,target,readObject){
+  async function apply(snapshot,target,readObject,validatedBackup){
     guard();await verifySnapshot(snapshot);
-    if(!equal(snapshot.graph,target))await local.apply(snapshot,target,readObject,guard);
+    if(!equal(snapshot.graph,target))await local.apply(snapshot,target,readObject,guard,validatedBackup);
     guard();
   }
   async function start(mode){
@@ -40,30 +40,38 @@ export function createFullSyncEngine({store,local,checkpoint,assertActive}){
     const snapshot=await local.snapshot();guard();
     const remote=await store.read();guard();
     if(!remote.head)throw Error('The shared planner is missing. Local data is unchanged.');
-    const context=await hashJSON({prior,device:snapshot.graph,remote});
-    if(choice&&(!['device','cloud'].includes(choice)||context!==reviewContext))
+    // A settled checkpoint and freshly verified snapshot already describe
+    // this exact cloud revision. There is nothing to validate or journal again.
+    if(!choice&&!prior.pending&&prior.head?.hash===remote.head.hash&&
+       prior.head.revision===remote.head.revision&&equal(prior.baseline,snapshot.graph)&&
+       equal(prior.baseline,remote.graph)){
+      await verifySnapshot(snapshot);
+      return {head:remote.head,changed:false};
+    }
+    const context=()=>hashJSON({prior,device:snapshot.graph,remote});
+    if(choice&&(!['device','cloud'].includes(choice)||await context()!==reviewContext))
       throw Error('Changes arrived while you reviewed the conflict. Review again.');
     if(choice){await local.keepRecovery(snapshot);guard();}
-    function mergeChecked(base,device,cloud){
+    async function mergeChecked(base,device,cloud){
       let result=mergeJSON(base,device,cloud);
       if(result.conflicts.length&&choice){
         const choices=Object.fromEntries(result.conflicts.map(c=>[JSON.stringify(c.path),choice]));
         result=mergeJSON(base,device,cloud,{choices});
       }
-      if(result.conflicts.length)throw new SyncConflict(result.conflicts,context);
+      if(result.conflicts.length)throw new SyncConflict(result.conflicts,await context());
       return result.value;
     }
     let base=prior.baseline,device=snapshot.graph;
     if(prior.pending){
       const p=prior.pending;
       if(await store.contains(remote.head,p.hash)){
-        device=mergeChecked(p.before,device,p.target);base=p.target;
+        device=await mergeChecked(p.before,device,p.target);base=p.target;
       }
-      // If publication never completed, use the original baseline and read the
-      // actual cloud again. A queued obsolete intent is never blindly replayed.
+      // If publication never completed, merge against the real cloud head.
     }
-    const target=reconcileGraphOrders(mergeChecked(base,device,remote.graph));
-    await local.validate(target,hash=>snapshot.objects.has(hash)?snapshot.objects.get(hash):store.readObject(hash));guard();
+    const target=reconcileGraphOrders(await mergeChecked(base,device,remote.graph));
+    const readObject=hash=>snapshot.objects.has(hash)?snapshot.objects.get(hash):store.readObject(hash);
+    const validatedBackup=await local.validate(target,readObject);guard();
     await verifySnapshot(snapshot);
     let head=remote.head;
     if(!equal(target,remote.graph)){
@@ -75,7 +83,7 @@ export function createFullSyncEngine({store,local,checkpoint,assertActive}){
     }else{
       await save({schema:1,baseline:prior.baseline,pending:{before:snapshot.graph,target,hash:head.hash}});
     }
-    await apply(snapshot,target,hash=>snapshot.objects.has(hash)?snapshot.objects.get(hash):store.readObject(hash));
+    await apply(snapshot,target,readObject,validatedBackup);
     await save({schema:1,baseline:target,head,pending:null});
     return {head,changed:!equal(target,snapshot.graph)};
   }

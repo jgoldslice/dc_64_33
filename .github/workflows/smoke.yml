@@ -11,7 +11,7 @@ concurrency:
 jobs:
   smoke:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,4 +31,4 @@ jobs:
       - name: Run Canvas smoke tests
         run: npx playwright test --reporter=line
       - name: Verify sync, styles, native Notes fixtures and Fluid in the Safari browser engine
-        run: BLUEPRINT_SYNC_BROWSER=webkit BLUEPRINT_STYLE_BROWSER=webkit npx playwright test tests/full-sync-browser.spec.cjs tests/app-style.spec.cjs tests/pencilkit-navigation-v941.spec.cjs tests/native-sync-view.spec.cjs tests/blueprint-fluid.spec.cjs --browser=webkit --workers=1 --reporter=line
+        run: BLUEPRINT_SYNC_BROWSER=webkit BLUEPRINT_STYLE_BROWSER=webkit npx playwright test tests/full-sync-browser.spec.cjs tests/app-style.spec.cjs tests/pencilkit-navigation-v941.spec.cjs tests/native-sync-view.spec.cjs tests/blueprint-fluid.spec.cjs tests/blueprint-glass.spec.cjs --browser=webkit --workers=1 --reporter=line

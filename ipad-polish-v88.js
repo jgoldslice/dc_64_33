@@ -9,6 +9,7 @@
   const root=document.getElementById('v76Editor');
   if(!brainstorm||!workspace||!notes||!pad||!page||!root)return;
 
+  const nav=document.querySelector('.bottom-nav');
   const tablet=window.matchMedia('(min-width:740px) and (min-height:600px)');
   let scheduled=false;
   function noteVisible(){
@@ -26,7 +27,9 @@
       :window.innerHeight;
     const top=pad.getBoundingClientRect().top;
     // Leave a little room for the safe area and the rounded notebook border.
-    const height=Math.max(240,Math.floor(bottom-top-14));
+    const navTop=nav && document.documentElement.classList.contains('bp-glass-tabs')
+      ?nav.getBoundingClientRect().top:bottom;
+    const height=Math.max(240,Math.floor(Math.min(bottom,navTop)-top-14));
     const next=height+'px';
     if(pad.style.getPropertyValue('--v88-pad-height')!==next){
       pad.style.setProperty('--v88-pad-height',next);

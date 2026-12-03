@@ -1,4 +1,5 @@
 import {hashJSON,hashBytes,jsonBytes,isHash} from './full-sync-codec.mjs';
+import {equal} from './full-sync-merge.mjs';
 export class SyncMoved extends Error {constructor(){super('The shared planner changed. Sync will retry.');this.name='SyncMoved';}}
 const limit=100*1024*1024;
 async function bounded(operation,ms,message){let timer;try{return await Promise.race([operation,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error(message)),ms);})]);}finally{clearTimeout(timer);}}
@@ -6,6 +7,7 @@ async function bounded(operation,ms,message){let timer;try{return await Promise.
 export function createFullSyncStore({auth,db,firestore,storage,storageApi,native,downloadChunks,assertActive=()=>{}}){
   const account=auth.currentUser,uid=account?.uid;
   const cache=new Map();let cachedBytes=0;
+  let lastRead=null;
   function remember(hash,value,size){
     if(size>32*1024*1024)return;
     while(cachedBytes+size>32*1024*1024||cache.size>=1000){const [id,entry]=cache.entries().next().value;cachedBytes-=entry.size;cache.delete(id);}
@@ -39,20 +41,28 @@ export function createFullSyncStore({auth,db,firestore,storage,storageApi,native
   }
   async function read(){
     const head=await readHead();
-    if(!head)return {head:null,graph:null};
+    if(!head){lastRead=null;return {head:null,graph:null};}
+    const previous=lastRead;
+    if(previous?.head.hash===head.hash)return {head,graph:previous.graph};
     const manifest=await readObject(head.hash);
     if(manifest.schema!==1||!manifest.records||Array.isArray(manifest.records)||
       Object.keys(manifest.records).length>10000||!(manifest.parent===null||isHash(manifest.parent)))throw Error('Invalid shared planner manifest.');
     const graph=Object.create(null);
     for(const [key,hash] of Object.entries(manifest.records)){
       if(key.length>1024||!Array.isArray(JSON.parse(key)))throw Error('Invalid shared record identity.');
-      graph[key]=await readObject(hash);
+      graph[key]=previous?.records[key]===hash?previous.graph[key]:await readObject(hash);
     }
-    guard();return {head,graph};
+    guard();lastRead={head,graph,records:manifest.records};return {head,graph};
   }
   async function prepare(graph,objects,parent){
     const nodes=new Map(objects),records=Object.create(null);
-    for(const [key,value] of Object.entries(graph)){const hash=await hashJSON(value);nodes.set(hash,value);records[key]=hash;}
+    const parentRead=parent?.hash===lastRead?.head.hash?lastRead:null;
+    for(const [key,value] of Object.entries(graph)){
+      const priorHash=parentRead?.records[key];
+      const hash=priorHash&&equal(parentRead.graph[key],value)?priorHash:await hashJSON(value);
+      if(priorHash!==hash)nodes.set(hash,value);
+      records[key]=hash;
+    }
     if(Object.keys(records).length>10000)throw Error('This planner exceeds the sync record limit. Manual backups remain available.');
     const manifest={schema:1,parent:parent?.hash??null,records};
     const hash=await hashJSON(manifest);nodes.set(hash,manifest);

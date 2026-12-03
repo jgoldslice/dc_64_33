@@ -47,6 +47,7 @@
   pane.insertAdjacentHTML('beforeend',editorHtml);
   const root=document.getElementById('v76Editor'),surface=document.getElementById('v76Surface'),ink=document.getElementById('v76Ink');
   const pageList=document.getElementById('v811PageList');
+  const pageRows=new Map();
   const zoomViewport=document.getElementById('v815ZoomViewport');
   const zoomStage=document.getElementById('v815ZoomStage');
   const zoomOutButton=document.getElementById('v815ZoomOut');
@@ -224,7 +225,7 @@
   const todoTab=document.querySelector('[data-project-tab="actions"]');if(todoTab)todoTab.textContent='To-Do';
   const todoHeading=document.querySelector('#projectActions h2');if(todoHeading)todoHeading.textContent='To-Do';
   const todoInput=document.getElementById('projectActionInput');if(todoInput){todoInput.placeholder='Add a to-do...';todoInput.setAttribute('aria-label','New project to-do');}
-  let mode='select',lastKey='',lastPageRef=null,selectedText=null,selectedItemId=null;
+  let mode='select',lastKey='',lastProjectRef=null,lastPageRef=null,selectedText=null,selectedItemId=null;
   // Notebook zoom is a viewing preference, NOT a data transformation.
   let noteZoom=1,activePinch=null,suppressPageClickUntil=0;
   const ZOOM_MIN=.5,ZOOM_MAX=5;
@@ -828,20 +829,35 @@
     renderBrowserInk(page);
     syncZoomLayout();
   }
+  function pagePreview(page){
+    let words='';
+    for(const item of page.objects||[]){
+      if(item.type!=='text')continue;
+      const text=String(item.html||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();
+      if(text)words+=(words?' ':'')+text;
+      if(words.length>=62)break;
+    }
+    return words.slice(0,62)||'No additional text';
+  }
+  function updatePageRow(page,active){
+    const entry=pageRows.get(String(page.id));
+    if(!entry)return;
+    entry.row.classList.toggle('v811-current',active);
+    entry.open.setAttribute('aria-current',active?'page':'false');
+    entry.preview.textContent=pagePreview(page);
+  }
   function renderPageList(p){
     if(!pageList)return;
     closePageMenu();
     pageList.replaceChildren();
+    pageRows.clear();
     for(const page of p.notePages||[]){
-      const active=String(page.id)===String(p.activeNotePageId);
       const row=document.createElement('div');
       row.className='v811-page-row';
-      row.classList.toggle('v811-current',active);
       const open=document.createElement('button');
       open.type='button';
       open.className='v811-page-link';
       open.dataset.v811PageId=String(page.id);
-      open.setAttribute('aria-current',active?'page':'false');
       const icon=document.createElement('span');
       icon.className='v811-page-icon';icon.setAttribute('aria-hidden','true');
       icon.textContent='▤';
@@ -849,10 +865,8 @@
       const title=document.createElement('strong');
       title.textContent=page.title||'Untitled page';
       const preview=document.createElement('small');
-      const words=(page.objects||[]).filter(o=>o.type==='text')
-        .map(o=>String(o.html||'').replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim())
-        .filter(Boolean).join(' ');
-      preview.textContent=words?words.slice(0,62):'No additional text';
+      pageRows.set(String(page.id),{row,open,preview});
+      updatePageRow(page,String(page.id)===String(p.activeNotePageId));
       copy.append(title,preview);open.append(icon,copy);
       const rename=document.createElement('button');
       rename.type='button';rename.className='v811-page-rename';
@@ -866,7 +880,7 @@
       pageList.append(row);
     }
   }
-  function renderPage(p,force=false){
+  function renderPage(p,force=false,{selectionOnly=false}={}){
     initializePages(p);
     const page=p.notePages.find(pg=>String(pg.id)===String(p.activeNotePageId))||p.notePages[0];
     const key=String(p.id)+':'+String(page.id);
@@ -874,13 +888,19 @@
     // underlying page objects (including attachment keys) have changed.
     if(!force&&key===lastKey&&page===lastPageRef)return;
     if(key!==lastKey){noteZoom=1;zoomViewport.scrollLeft=0;zoomViewport.scrollTop=0;pencilViewportGesture=null;updateZoomControls();}
-    lastKey=key;lastPageRef=page;selectedText=null;selectedItemId=null;
-    pageSelect.replaceChildren();
-    p.notePages.forEach(pg=>{
-      const opt=document.createElement('option');opt.value=pg.id;opt.textContent=pg.title;pageSelect.append(opt);
-    });
+    if(selectionOnly&&p===lastProjectRef&&pageRows.has(String(page.id))){
+      closePageMenu();
+      updatePageRow(lastPageRef,false);
+      updatePageRow(page,true);
+    }else{
+      pageSelect.replaceChildren();
+      p.notePages.forEach(pg=>{
+        const opt=document.createElement('option');opt.value=pg.id;opt.textContent=pg.title;pageSelect.append(opt);
+      });
+      renderPageList(p);
+    }
+    lastKey=key;lastProjectRef=p;lastPageRef=page;selectedText=null;selectedItemId=null;
     pageSelect.value=String(page.id);
-    renderPageList(p);
     textSizeSelect.value=sizeName(page.defaultTextSize);
     drawPage(p,page);applyMode('select');
     window.BlueprintNotesWorkspace?.onPageChange?.(p,page);
@@ -930,7 +950,7 @@
     }
   });
   pageSelect.addEventListener('change',()=>{
-    const ctx=current();if(!ctx)return;ctx.p.activeNotePageId=pageSelect.value;persist();renderPage(ctx.p,true);
+    const ctx=current();if(!ctx)return;ctx.p.activeNotePageId=pageSelect.value;persist();renderPage(ctx.p,true,{selectionOnly:true});
   });
   // The iPad page rail and compact top selector use the same page data and
   // the existing New/Rename actions, so backups and notes remain unchanged.
@@ -971,7 +991,7 @@
   });
   function closePageMenu(){
     pageMenu.hidden=true;pageMore.setAttribute('aria-expanded','false');
-    pageList.querySelectorAll('.v811-page-rename').forEach(button=>button.setAttribute('aria-expanded','false'));
+    pageMenuTrigger?.setAttribute('aria-expanded','false');
     pageMenuTarget=null;pageMenuTrigger=null;
   }
   function positionPageMenu(button){

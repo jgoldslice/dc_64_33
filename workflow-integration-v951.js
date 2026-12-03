@@ -51,16 +51,14 @@
   // creating competing task/goal/habit/event entry paths or storage models.
   const quickTrigger=document.getElementById('bpQuickAdd');
   if(quickTrigger){
-    // The iPad uses a sidebar and deliberately hides .app-header; iPhones
-    // retain the header. Reparent one actual button rather than floating
-    // another control over existing Add Task/Habit actions.
-    const phoneHeader=document.querySelector('.app-header');
+    // Keep a single Quick Add in the visible navigation layout.
+    const appHeader=document.querySelector('.app-header');
     const rail=document.querySelector('.bottom-nav');
     const railMode=matchMedia('(min-width:740px) and (min-height:600px)');
     quickTrigger.innerHTML='<svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span class="bp-quick-label">New</span>';
     function mountQuick(){
-      const inRail=railMode.matches;
-      const destination=inRail?rail:phoneHeader;
+      const inRail=railMode.matches && !document.documentElement.classList.contains('bp-glass-tabs');
+      const destination=inRail?rail:appHeader;
       if(!destination)return;
       if(inRail){
         const footer=rail.querySelector('.canvas-ipad-nav-footer');

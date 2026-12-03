@@ -23,9 +23,8 @@ export function createFullSyncLocal(){
     const archive=await graphToArchive(graph,readObject);
     const blob=new Blob([JSON.stringify(archive)],{type:'application/json'});
     if(blob.size>maxBytes)throw Error('This shared planner exceeds the 100 MiB sync limit.');
-    await api.inspect(archive);return {archive,blob};
+    await api.inspect(archive);return blob;
   }
-  async function validate(graph,readObject){await makeArchive(graph,readObject);}
   async function keepRecovery(snapshot){
     const key='blueprint-sync-recovery-'+crypto.randomUUID();
     const blob=new Blob([JSON.stringify(snapshot.archive)],{type:'application/json'});
@@ -36,8 +35,8 @@ export function createFullSyncLocal(){
     if(localStorage.getItem('blueprint-sync-last-recovery')!==key)throw Error('The recovery-copy reference could not be saved.');
     return key;
   }
-  async function apply(snapshot,graph,readObject,assertActive){
-    const {blob}=await makeArchive(graph,readObject);await nativeIdle();assertActive();api.assert(snapshot.token);
+  async function apply(snapshot,graph,readObject,assertActive,validatedBackup){
+    const blob=validatedBackup??await makeArchive(graph,readObject);await nativeIdle();assertActive();api.assert(snapshot.token);
     const native=!!globalThis.Capacitor?.isNativePlatform?.();
     const inline=native?globalThis.BlueprintPencilInline:null;
     try{
@@ -60,7 +59,7 @@ export function createFullSyncLocal(){
       window.dispatchEvent(new Event('resize'));
     }finally{inline?.resumeAfterSync?.();}
   }
-  return {snapshot,validate,apply,keepRecovery,
+  return {snapshot,validate:makeArchive,apply,keepRecovery,
     assertSnapshot:async snapshot=>{await nativeIdle();api.assert(snapshot.token);},
     assertSnapshotSync:snapshot=>api.assert(snapshot.token)};
 }
