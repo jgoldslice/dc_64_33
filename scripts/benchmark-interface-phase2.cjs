@@ -2,9 +2,9 @@
 const {chromium}=require('@playwright/test');
 
 const sizes=[
-  {name:'small',tasks:40,pages:12},
-  {name:'medium',tasks:350,pages:144},
-  {name:'large',tasks:1500,pages:600},
+  {name:'small',tasks:40,pages:12,backupBytes:32*1024},
+  {name:'medium',tasks:350,pages:144,backupBytes:1536*1024},
+  {name:'large',tasks:1500,pages:600,backupBytes:8*1024*1024},
 ];
 const viewports=[{width:390,height:844},{width:834,height:1194}];
 const percentile=(values,p)=>Number(values.sort((a,b)=>a-b)[Math.ceil(values.length*p)-1].toFixed(2));
@@ -42,7 +42,7 @@ async function measure(browser,url,size,viewport){
       const cold=await ready();
       await page.reload({waitUntil:'domcontentloaded'});
       const warm=await ready();
-      const data=await page.evaluate(async({pages})=>{
+      const data=await page.evaluate(async({pages,backupBytes})=>{
         const frame=()=>new Promise(requestAnimationFrame);
         const activate=selector=>{
           const element=document.querySelector(selector);
@@ -88,7 +88,17 @@ async function measure(browser,url,size,viewport){
           previous=stamp;
         }
         const finalHeap=performance.memory?.usedJSHeapSize;
+        const backupKey='synthetic-backup-file';
+        await v6Blob('put',backupKey,new Blob([new Uint8Array(backupBytes)],{type:'application/octet-stream'}));
+        state.projects[0].library.push({id:backupKey,key:backupKey});
+        const exportStart=performance.now();
+        const archive=await window.v74BuildCompleteBackup();
+        const validationStart=performance.now();
+        const inspected=await window.v74InspectBackup(JSON.parse(await archive.text()));
+        const backupValidationMs=performance.now()-validationStart;
+        if(inspected.media.get(backupKey)?.size!==backupBytes)throw Error('Backup attachment did not round-trip');
         return {weekMs,planMs,projectMs,libraryMs,notebookMs,pageSwitchHandlerMs,
+          backupExportMs:validationStart-exportStart,backupValidationMs,backupFileBytes:archive.size,
           retainedRail:Number(retainedRail),frameIntervalP95:percentileInPage(intervals),
           heapDeltaBytes:initialHeap===undefined?null:finalHeap-initialHeap};
         function percentileInPage(values){
