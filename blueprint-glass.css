@@ -155,3 +155,159 @@
     display: none;
   }
 }
+
+/* The shell owns the viewport. Long collections scroll inside their workspace. */
+html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; overscroll-behavior:none }
+.bp-ipad-workspace body .shell {
+  box-sizing:border-box;
+  width:100%;
+  max-width:none;
+  margin:0;
+  padding-top:max(4px, env(safe-area-inset-top));
+  padding-left:max(8px, env(safe-area-inset-left));
+  padding-right:max(8px, env(safe-area-inset-right));
+  padding-bottom:var(--bp-glass-clearance);
+  height:100dvh;
+  min-height:0;
+  display:flex;
+  flex-direction:column;
+}
+/* Today uses inline-size containment. Give its flex ancestor a definite
+   width even when the active tab has no intrinsic width to contribute. */
+.bp-ipad-workspace .shell > main {
+  width:100%; max-width:none; min-width:0; margin:0;
+  flex:1; min-height:0; overflow:hidden;
+}
+.bp-ipad-workspace .shell > main > .view.active {
+  box-sizing:border-box;
+  height:100%;
+  min-height:0!important;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.bp-ipad-workspace.bp-glass-tabs .shell .app-header .brand-home { display:none }
+.bp-ipad-workspace.bp-glass-tabs .shell > .app-header { justify-content:flex-end; margin:0 }
+.bp-ipad-workspace .bottom-nav > #paletteLauncher { display:none }
+.bp-ipad-workspace.bp-glass-tabs .bottom-nav > #paletteLauncher {
+  display:flex; flex:1 1 0; flex-direction:column; align-items:center;
+  justify-content:center; gap:3px; width:auto; height:auto; min-width:0;
+  min-height:54px; padding:5px 2px; border:0; border-radius:20px;
+  background:transparent; font:inherit; font-size:.6875rem; color:var(--ink);
+}
+.bp-ipad-workspace.bp-glass-tabs #paletteLauncher .palette-logo { width:22px; height:22px }
+.bp-ipad-workspace.bp-glass-tabs .bottom-nav > #paletteLauncher.active { background:var(--surface) }
+.bp-ipad-workspace #today.view.active, .bp-ipad-workspace #week.view.active { display:flex; flex-direction:column; justify-content:flex-start }
+.bp-ipad-workspace #today .view-header, .bp-ipad-workspace #week .week-top { flex:none; margin-block:0 6px }
+.bp-ipad-workspace #week .week-top h1 { font-size:clamp(18px,2vw,28px); margin:0 }
+.bp-ipad-workspace #weekLabel { display:none }
+.bp-ipad-workspace #today > .stack.v917-today-grid, .bp-ipad-workspace #week > .week-layout {
+  flex:1; min-height:0; align-content:start;
+}
+.bp-ipad-workspace #today > .stack.v917-today-grid { flex:0 0 auto; grid-auto-rows:auto; align-content:start; align-items:start!important; gap:10px }
+.bp-ipad-workspace #today > .stack.v917-today-grid > .card {
+  min-height:0; max-height:none; align-self:start; padding:10px 14px;
+}
+.bp-ipad-workspace #today .v917-card-body, .bp-ipad-workspace #today .v917-projects .v917-card-body {
+  flex:0 1 auto; min-height:0; overflow:auto;
+}
+.bp-ipad-workspace #today .card-heading, .bp-ipad-workspace #week .card-heading { margin-block:0 4px }
+.bp-ipad-workspace #week .week-v4 > .card { min-height:0; overflow:auto; align-self:stretch; padding:10px }
+@media (min-width:740px) and (min-height:600px) {
+  .bp-ipad-workspace #week .week-v4 {
+    display:grid;
+    grid-template-columns:minmax(220px, 1fr) minmax(0, 2.6fr);
+    grid-template-areas:"focus calendar" "habits calendar" "priorities calendar";
+    grid-template-rows:auto auto minmax(0,1fr); gap:10px }
+  .bp-ipad-workspace #week .v817-week-panel { grid-template-rows:repeat(2,minmax(0,1fr)) }
+  .bp-ipad-workspace #week .week-v4 > .card:not(.v4-week-calendar) { align-self:start; max-height:100% }
+  .bp-ipad-workspace #week .v4-week-focus .focus-answer { min-height:0; }
+}
+@media (max-width:739px), (max-height:599px) {
+  .bp-ipad-workspace #week .week-v4 { display:flex; overflow-x:auto; scroll-snap-type:x proximity; gap:12px }
+  .bp-ipad-workspace #week .week-v4 > .card { flex:0 0 92%; scroll-snap-align:start }
+  .bp-ipad-workspace #week .v4-week-calendar { order:-1 }
+}
+.bp-ipad-workspace #myplan.view.active, .bp-ipad-workspace #brainstorm.view.active, .bp-ipad-workspace #customize.view.active {
+  display:flex; flex-direction:column; overflow:hidden;
+}
+.bp-ipad-workspace #myplan .plan-panel.active, .bp-ipad-workspace #projectHome, .bp-ipad-workspace #projectWorkspace, .bp-ipad-workspace #customize > .stack {
+  min-height:0; overflow:auto; overscroll-behavior:contain;
+}
+.bp-ipad-workspace #week .week-top, .bp-ipad-workspace #today .view-header, .bp-ipad-workspace #myplan .plan-tabs, .bp-ipad-workspace #customize .view-header { flex-shrink:0 }
+@media (max-height:499px) {
+  .bp-ipad-workspace #today > .stack.v917-today-grid {
+    display:flex!important; overflow-x:auto; scroll-snap-type:x proximity;
+  }
+  .bp-ipad-workspace #today > .stack.v917-today-grid > .card { flex:0 0 90%; scroll-snap-align:start }
+}
+
+
+/* Content-sized iPad dashboard. The shell remains fixed, but unusually long
+   content can scroll within the active view; no fixed row count or clipped
+   controls. Named areas are only used until the owner reorders the cards. */
+@media (min-height:500px) {
+  @container blueprint-today (min-width:620px) {
+    .bp-ipad-workspace #today > .stack.v917-today-grid:not(.bp-today-custom-order) {
+      grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)!important;
+      grid-template-areas:"priorities schedule" "priorities habits" "projects projects"!important;
+      grid-template-rows:auto auto auto;
+    }
+    .bp-ipad-workspace #today > .stack.v917-today-grid > .v917-projects {
+      min-height:0; max-height:none;
+    }
+    .bp-ipad-workspace #today .v917-card-body {
+      max-height:clamp(180px,42dvh,420px);
+    }
+    .bp-ipad-workspace #today .v917-projects .v917-card-body {
+      grid-template-columns:repeat(auto-fill,minmax(min(100%,10rem),1fr));
+      max-height:clamp(110px,22dvh,240px);
+      align-content:start;
+    }
+    .bp-ipad-workspace #today .v917-card-body .v77-project-folder { min-height:72px; }
+  }
+}
+
+/* Use actual viewport breakpoints to keep the phone and narrow Split View
+   layouts readable. No changes to the stored card order or app settings. */
+@media (min-width:740px) and (min-height:600px) {
+  .bp-ipad-workspace #myplan :is(#tasks,#habits) > .stack,
+  .bp-ipad-workspace #myplan #goalsList,
+  .bp-ipad-workspace #customize > .stack {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start;
+    gap:12px;
+  }
+  .bp-ipad-workspace #myplan :is(#tasks,#habits) > .stack > .card,
+  .bp-ipad-workspace #myplan #goalsList > *,
+  .bp-ipad-workspace #customize > .stack > .card {
+    min-width:0; margin:0;
+  }
+  .bp-ipad-workspace #myplan #goals .category-card { max-width:36rem; }
+  /* Habit day columns need room; leave the tracker more width than management. */
+  .bp-ipad-workspace #myplan #habits > .stack {
+    grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);
+  }
+  .bp-ipad-workspace #week #weekHabits { overflow-x:auto; max-width:100%; }
+  .bp-ipad-workspace #projectHome > .card { max-width:72rem; margin-inline:auto; }
+  .bp-ipad-workspace #projectGrid {
+    grid-template-columns:repeat(auto-fill,minmax(min(100%,11rem),1fr));
+    align-items:start;
+  }
+  /* Keep notebook/editor screens and user-customized project order untouched. */
+  .bp-ipad-workspace #projectOverview .v919-project-grid:not(.bp-project-custom-order) {
+    grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start;
+  }
+  .bp-ipad-workspace #projectOverview .v919-project-grid:not(.bp-project-custom-order) > :is(.v951-project-pulse,.v951-project-connections) {
+    grid-column:auto!important;
+  }
+  .bp-ipad-workspace #projectOverview .v919-project-grid:not(.bp-project-custom-order) .v951-pulse {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+  }
+  .bp-ipad-workspace #customize #bpAppStylePanel { grid-column:2; grid-row:1 / span 3; }
+  .bp-ipad-workspace #customize #blueprint-data-settings {
+    grid-column:1/-1; display:grid; grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:start; gap:12px; margin-bottom:0!important;
+  }
+  .bp-ipad-workspace #customize #blueprint-data-settings > * { min-width:0; margin:0; }
+}
