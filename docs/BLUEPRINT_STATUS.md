@@ -1,5 +1,11 @@
 # Blueprint — Development Status
 
+## 2026-12-07 — Compact iPad layouts merged
+
+- [PR #118](https://github.com/jgoldslice/dc_64_33/pull/118) merged into main as `5075df7c504ee92c70aa2393bc2a8c13a3621ae9` from reviewed head `7526e2729d0079b0bf2620a9fc7afc6e78eeadb8` and base `d86050a076eb8f26c51c41f466f7ee1876af859d`. The exact PR head passed [browser smoke CI](https://github.com/jgoldslice/dc_64_33/actions/runs/47212595604); six changed files reviewed. The previous review-branch pending-CI note below is historical. Cache version: `canvas-v984-ipad-compact-cards`.
+- [Pages workflow](https://github.com/jgoldslice/dc_64_33/actions/runs/47896419243) was waiting when inspected immediately after merge. Published assets, post-merge CI, native installation and physical iPad QA are not yet verified. No independent local tests or native build were run in this session. Check current main and publication before staging; use the existing verified Capacitor/Xcode update procedure and install in place, preserving planner stores. Verify portrait/landscape, Split View, long lists, keyboard, Notes and PencilKit, and iPhone scrolling.
+- [Automatic backup draft #104](https://github.com/jgoldslice/dc_64_33/pull/104) remains unmerged: GitHub reports merge conflicts, and its older Storage rules omit production sync-object paths. Reimplement compatible automatic snapshots on current main with tests rather than merging the stale branch. No Firebase rules or device data were changed.
+
 ## 2026-12-03 — Compact iPad card layout continuation (review branch)
 
 Resumed from saved iPad width-correction commit `4f6973b1fb38`. The later Work session's unpushed implementation was not available in the GitHub checkout; this change reconstructs the approved content-sized dashboard from the saved code. Runtime CSS `660e8f0ec496`: Today uses priorities on the left, Schedule and Habits on the right, and compact project shortcuts below on sufficiently wide iPad workspaces. Priority cards grow with content rather than being forced to equal height; long lists remain scrollable. Existing custom card orders are respected. Week side cards use natural content heights; Plan Tasks and Habits pair their cards, Goals uses a two-column grid, and Projects and Customize use more compact grids. Notes editors, storage, sync formats, card-order preferences and iPhone layout behavior are unchanged by this continuation. The exact non-Today card arrangements are conservative design choices pending visual review.
@@ -17,7 +23,7 @@ The iPad-only follow-up to published commit `7d75494` restores the original iPho
 The planner pilot and sync Node suites passed 18 tests. Layout and physical-device verification are pending. The local Chromium launcher lacked its browser executable. Native rollout requires staging the reviewed web release, copying it into the Capacitor iOS project and installing the signed build through Xcode.
 
 
-**Last documentation update:** 2026-12-03
+**Last documentation update:** 2026-12-07
 **Repository:** https://github.com/jgoldslice/dc_64_33  
 **Baseline commit inspected before adding these documentation files:** `05c6e74dbf4a1df2719a4aeba28076a8a113fe88`  
 **Verification scope:** Fetched root README and index.html; checked that AGENTS.md and this status file were absent; inspected recent commit identifiers. This is **not** a full source-code audit, automated test run, or iOS device test.
