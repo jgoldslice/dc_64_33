@@ -141,7 +141,7 @@
 .wb-task-card-actions button{min-height:44px;padding-inline:5px}
 .wb-task-card-actions .wb-chip{align-self:flex-end;margin:8px 0}
 .wb-schedule-task{display:grid;gap:3px;min-width:0}
-#bpSheet .wb-draft-fields{display:grid;gap:11px;min-width:0}
+#bpSheet .wb-draft-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:11px;min-width:0}
 #bpSheet .wb-draft-fields label{min-width:0;font-size:13px;font-weight:650}
 #bpSheet .wb-draft-fields :is(input,textarea,select){box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font-size:16px}
 #taskArchive{margin-bottom:8px;border-bottom:1px solid var(--line)}

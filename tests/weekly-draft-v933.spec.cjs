@@ -154,6 +154,7 @@ test('applying a Weekly Blueprint Step deletion preserves the parent Goal link o
 });
 
 test('weekly priority task keeps its selected Area through draft resume and Apply',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
   await page.setViewportSize({width:320,height:740});
   await page.goto(base);
   await page.evaluate(()=>{
@@ -174,13 +175,21 @@ test('weekly priority task keeps its selected Area through draft resume and Appl
   await expect(area).toHaveValue('');
   await form.getByLabel('Task name').fill('Order catalyst supplies');
   await area.selectOption('Research & Lab');
-  expect(await form.evaluate(el=>{
+  const reminder=form.getByLabel('Reminder date and time (optional)');
+  await reminder.fill('2032-06-10T19:20');
+  await expect(reminder).toHaveValue('2032-06-10T19:20');
+  await expect(form.getByRole('button',{name:'Clear reminder'})).toBeVisible();
+  await expect.poll(()=>form.evaluate(el=>{
     const bounds=el.getBoundingClientRect();
-    return [...el.querySelectorAll('input, select, button')].every(control=>{
-      const rect=control.getBoundingClientRect();
-      return rect.left>=bounds.left-1&&rect.right<=bounds.right+1&&rect.height>=44;
-    });
-  })).toBe(true);
+    return [...el.querySelectorAll('input, select, button')]
+      .filter(control=>control.getClientRects().length)
+      .flatMap(control=>{
+        const rect=control.getBoundingClientRect();
+        if(rect.left>=bounds.left-1&&rect.right<=bounds.right+1&&control.offsetHeight>=44)return [];
+        return [{name:control.name||control.textContent,height:control.offsetHeight,
+          left:rect.left-bounds.left,right:rect.right-bounds.right}];
+      });
+  })).toEqual([]);
   await page.keyboard.press('Escape');
   await expect(form).toBeHidden();
   await page.locator('[data-wb-close]').click();
@@ -189,6 +198,7 @@ test('weekly priority task keeps its selected Area through draft resume and Appl
   await launch();
   await expect(form.getByLabel('Task name')).toHaveValue('Order catalyst supplies');
   await expect(area).toHaveValue('Research & Lab');
+  await expect(form.getByLabel('Reminder date and time (optional)')).toHaveValue('2032-06-10T19:20');
   await form.getByRole('button',{name:'+ Add task'}).click();
   expect(await page.evaluate(()=>state.tasks)).toEqual([]);
   await page.locator('[data-wb-step="4"]').click();
@@ -199,6 +209,7 @@ test('weekly priority task keeps its selected Area through draft resume and Appl
   await plan();
   await page.locator('[data-bpa-open="Research & Lab"]').click();
   await expect(page.locator('#bpAreasRoot [data-edit-task]')).toHaveText('Order catalyst supplies');
+  expect(await page.evaluate(()=>state.tasks[0].reminderAt)).toBe('2032-06-10T19:20');
 });
 
 test('weekly tasks inherit the goal Area and legacy drafts still apply as unassigned',async({page})=>{

@@ -1,4 +1,8 @@
 const {test, expect} = require('@playwright/test');
+const {readFileSync} = require('node:fs');
+const {join} = require('node:path');
+
+const pencilStroke = readFileSync(join(__dirname, 'fixtures/blueprint-pencilkit-stroke.base64'), 'utf8').trim();
 
 async function openCloud(page) {
   await page.setViewportSize({width: 390, height: 844});
@@ -139,20 +143,55 @@ test('cloud backup reuses the complete archive and guided restore entry point', 
   expect(await page.evaluate(()=>state.events.map(e=>e.title))).toEqual(['Cloud appointment']);
   await cloud.getByRole('button', {name:'Preview planner sync'}).click();
   await expect(cloud.locator('[data-cloud-summary]')).toContainText('0 upload(s), 0 download(s), 0 conflict(s)');
+  const expected = await page.evaluate(async base64 => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 10;
+    canvas.getContext('2d').fillRect(1, 1, 3, 4);
+    const image = canvas.toDataURL('image/png').split(',')[1];
+    const photo = new Blob([Uint8Array.from(atob(image), c => c.charCodeAt(0))], {type: 'image/png'});
+    await v6Blob('put', 'cloud-backup-fixture-photo', photo);
+    state.projects = [{
+      id: 'cloud-backup-project', title: 'Disposable handwriting backup', notes: [], actions: [],
+      notePages: [{id: 'page', title: 'Editable stroke', height: 900, strokes: [], objects: []}],
+      library: [{id: 'photo', key: 'cloud-backup-fixture-photo', title: 'Photo', type: 'file', mime: 'image/png'}]
+    }];
+    state.tasks[0].reminderAt = '2032-06-10T19:20';
+    state.habits[0].reminderTime = '07:00';
+    state.designWeekReminder = {weekday: 0, time: '18:00'};
+    if (!save(true)) throw Error('Fixture save failed');
+    const archive = JSON.parse(await (await v74BuildCompleteBackup()).text());
+    archive.version = 3;
+    archive.drawings = [{projectId: 'cloud-backup-project', pageId: 'page', base64}];
+    const checksum = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(archive.drawings)));
+    archive.drawingsSha256 = Array.from(new Uint8Array(checksum), b => b.toString(16).padStart(2, '0')).join('');
+    const originalConfirm = window.confirm, originalAlert = window.alert;
+    try {
+      window.confirm = () => true;
+      window.alert = () => {};
+      if (!await v74ImportBackup(new Blob([JSON.stringify(archive)]))) throw Error('Fixture import failed');
+    } finally {
+      window.confirm = originalConfirm;
+      window.alert = originalAlert;
+    }
+    return {image, base64, task: '2032-06-10T19:20', habit: '07:00', week: {weekday: 0, time: '18:00'}};
+  }, pencilStroke);
   await cloud.getByRole('button', {name: 'Back up now'}).click();
   await sheet.getByRole('button', {name:'Back up now', exact:true}).click();
   await expect(cloud.getByRole('status')).toHaveText('Cloud backup saved.');
   const beforeRestore = await page.evaluate(()=>JSON.stringify(state));
-  await page.clock.install();
+  const clockStart = new Date();
+  await page.clock.install({time: clockStart});
+  await page.clock.pauseAt(new Date(+clockStart + 60000));
   for (const [stage, progress, elapsed, error] of [
     ['list','Looking for your latest cloud backup…',20001,'cloud backup list did not respond'],
     ['metadata','Checking the backup file…',20001,'backup file did not respond'],
     ['download','Downloading complete backup…',180001,'backup download timed out'],
   ]) {
     await page.evaluate(stage=>{window.__cloudTestStage=stage;},stage);
-    await cloud.getByRole('button',{name:'Restore latest'}).click();
+    // Invoke the click without waiting for animation frames on a stopped clock.
+    await cloud.getByRole('button',{name:'Restore latest'}).evaluate(button => button.click());
     await expect(cloud.getByRole('status')).toContainText(progress);
-    await page.clock.fastForward(elapsed);
+    await page.clock.runFor(elapsed);
     await expect(cloud.getByRole('status')).toContainText(error);
     await expect(cloud.getByRole('button',{name:'Restore latest'})).toBeEnabled();
     expect(await page.evaluate(()=>JSON.stringify(state))).toBe(beforeRestore);
@@ -161,6 +200,7 @@ test('cloud backup reuses the complete archive and guided restore entry point', 
       await expect(cloud.getByRole('status')).toContainText(error);
     }
   }
+  await page.clock.resume();
   await page.evaluate(()=>{window.__cloudTestStage='';});
   const restorePrompt = page.waitForEvent('dialog');
   const restoreClick = cloud.getByRole('button', {name: 'Restore latest'}).click();
@@ -169,6 +209,26 @@ test('cloud backup reuses the complete archive and guided restore entry point', 
   await dialog.dismiss();
   await restoreClick;
   await expect(cloud.getByRole('status')).toHaveText('Restore canceled. Your local data has not changed.');
+
+  await page.evaluate(() => {
+    state.projects = [];
+    state.tasks = [];
+    delete state.habits[0].reminderTime;
+    delete state.designWeekReminder;
+    if (!save(true)) throw Error('Disposable replacement could not be saved');
+    window.confirm = () => true;
+    window.alert = () => {};
+  });
+  await cloud.getByRole('button', {name: 'Restore latest'}).click();
+  await expect(cloud.getByRole('status')).toHaveText('Cloud backup restored.');
+  const restored = await page.evaluate(async () => {
+    const archive = JSON.parse(await (await v74BuildCompleteBackup()).text());
+    return {
+      image: archive.attachments[0].base64, base64: archive.drawings[0].base64,
+      task: state.tasks[0].reminderAt, habit: state.habits[0].reminderTime, week: state.designWeekReminder
+    };
+  });
+  expect(restored).toEqual(expected);
 
   // A different account must never receive a backup authorized for the
   // original account, even if the change occurs during confirmation.
