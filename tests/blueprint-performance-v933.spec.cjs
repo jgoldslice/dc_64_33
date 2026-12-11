@@ -187,6 +187,10 @@ test('task rank indexing has identical output with large datasets; record a repe
   expect(result.allRows).toBe(active.length);
   expect(result.archiveRows).toBe(0);
   await page.locator('[data-tab="myplan"]').click();
+  const tasksTab=page.getByRole('tab',{name:'Tasks',exact:true});
+  await tasksTab.click();
+  await expect(tasksTab).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#taskArchive summary')).toBeVisible();
   await page.locator('#taskArchive summary').click();
   await expect(page.locator('#archivedTasks [data-bp-task-row]')).toHaveCount(archived.length);
   const rowIds=selector=>page.locator(selector).evaluateAll(rows=>rows.map(row=>row.dataset.bpTaskRow).sort());
