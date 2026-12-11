@@ -1,12 +1,12 @@
 /* Canvas 8.2 — cache only our own app's assets, never another site's caches. */
-const CACHE='canvas-v984-ipad-compact-cards';
+const CACHE='canvas-v985-local-reminders';
 const PREFIX='canvas-';
 const ASSETS=[
   './','./index.html','./manifest.webmanifest','./icon.svg',
   './app-style.js','./app-style.css','./blueprint-glass.css','./blueprint-glass.js',
   './fonts/manrope-latin.woff2','./fonts/fraunces-latin.woff2','./fonts/space-grotesk-latin.woff2','./fonts/outfit-latin.woff2',
   './fonts/manrope-OFL.txt','./fonts/fraunces-OFL.txt','./fonts/space-grotesk-OFL.txt','./fonts/outfit-OFL.txt',
-  './blueprint-cloud-backup.mjs','./sync/planner-sync.mjs','./sync/firebase-planner-store.mjs','./sync/planner-pilot.mjs',
+  './blueprint-reminders.mjs','./blueprint-cloud-backup.mjs','./sync/planner-sync.mjs','./sync/firebase-planner-store.mjs','./sync/planner-pilot.mjs',
   './sync/full-sync-merge.mjs','./sync/full-sync-codec.mjs','./sync/full-sync-store.mjs','./sync/full-sync-engine.mjs','./sync/full-sync-local.mjs','./sync/full-sync-ui.mjs',
   './drawing-archive.js','./blueprint-sheet.js','./blueprint-sheet.css','./v74.js','./v74.css','./polish.css','./v76.js','./v76.css',
   './v77.js','./v77.css','./polish-v81.css','./polish-v81.js',

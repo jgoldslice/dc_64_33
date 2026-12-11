@@ -291,7 +291,7 @@
       next.eventForm={title:old.editingEvent?'':old.eventForm?.title||'',
         date:next.selectedDay,time:old.eventForm?.time||'09:00'};
       next.taskForm={title:old.taskForm?.title||'',dueDate:old.taskForm?.dueDate?next.weekStart:'',
-        goalId:old.taskForm?.goalId||'',area:old.taskForm?.area||''};
+        goalId:old.taskForm?.goalId||'',area:old.taskForm?.area||'',reminderAt:old.taskForm?.reminderAt||''};
     }
     draft=next;
     goalOpen.clear();storeDraft();renderSheet(true);
@@ -538,13 +538,15 @@
       '<label>Deadline (optional)<input name="dueDate" type="date" value="'+attr(entry.dueDate||'')+'"></label>'+
       '<label>Connected goal<select name="goalId"><option value="">None</option>'+
       [...state.goals,...(draft.newGoals||[])].map(g=>'<option value="'+attr(g.id)+'" '+(idString(entry.goalId)===idString(g.id)?'selected':'')+'>'+attr(g.title||'New goal')+'</option>').join('')+
-      '</select></label><label>Area<select name="area" '+(goal?'disabled':'')+'>'+categoryOptions(area,true)+'</select></label>');
+      '</select></label><label>Area<select name="area" '+(goal?'disabled':'')+'>'+categoryOptions(area,true)+'</select></label>'+
+      (window.BlueprintReminders?.fields('task',entry)||''));
+    window.BlueprintReminders?.mount(content);
     const openedDraft=draft;
     content.addEventListener('input',e=>{
       const fields=content.closest('form').elements;
       const selectedArea=fields.area;
       draft.taskForm={title:fields.title.value,dueDate:fields.dueDate.value,goalId:fields.goalId.value,
-        area:selectedArea.disabled?draft.taskForm.area||'':selectedArea.value};
+        area:selectedArea.disabled?draft.taskForm.area||'':selectedArea.value,reminderAt:fields.reminderAt?.value||''};
       if(e.target===fields.goalId){
         const linkedGoal=goalFor(fields.goalId.value);
         selectedArea.disabled=!!linkedGoal;
@@ -560,7 +562,7 @@
     const title=clean(fields.get('title'));
     if(!title)return;
     const task={id:'wbt-'+uid(),title,dueDate:String(fields.get('dueDate')||''),
-      goalId:String(fields.get('goalId')||''),area:priorityTaskArea(fields.get('area'))};
+      goalId:String(fields.get('goalId')||''),area:priorityTaskArea(fields.get('area')),reminderAt:String(fields.get('reminderAt')||'')};
     draft.newTasks.push(task);
     draft.priority=priorityIds().concat(idString(task.id));
     draft.priorityTouched=true;
@@ -814,6 +816,7 @@
         if(!duplicate)next.events.push({id:uid(),title:e.title.slice(0,160),date:e.date,time:e.time});
       }
       const newTaskIds={};
+      let enabledReminder=false;
       for(const t of draft.newTasks){
         const newId=uid();newTaskIds[idString(t.id)]=idString(newId);
         const goal=find('goals',t.goalId);
@@ -822,7 +825,9 @@
         if(step&&next.tasks.some(task=>idString(task.goalId)===idString(goal.id)&&idString(task.actionId)===idString(step.id)))
           throw Error('A task is already linked to '+step.title+'. Review your goal tasks first.');
         const deadline=taskDeadline(t);
-        next.tasks.push({id:newId,title:t.title,dueDate:deadline.date,date:deadline.date,...(deadline.time?{dueTime:deadline.time}:{}),scheduledDate:taskSchedule(t),
+        const reminder=t.reminderAt?{reminderAt:t.reminderAt}:{};
+        if(t.reminderAt&&!step?.done)enabledReminder=true;
+        next.tasks.push({id:newId,title:t.title,dueDate:deadline.date,date:deadline.date,...(deadline.time?{dueTime:deadline.time}:{}),...reminder,scheduledDate:taskSchedule(t),
           scheduledTime:'',done:!!step?.done,priority:false,priorityRank:0,goalId:goal?idString(goal.id):'',
           area:priorityTaskArea(t.area,goal),actionId:step?.id||'',actionIndex:step?index:''});
       }
@@ -873,6 +878,7 @@
       draft=null;
       close();
       render();
+      if(enabledReminder)window.BlueprintReminders?.enabledReminder();
       renderOverview();
       return true;
     }catch(error){

@@ -566,6 +566,21 @@
         <label class="setting-label">Opening Message<textarea id="openingMessageInput" rows="3" maxlength="280" placeholder="Write your message..."></textarea></label>
         <button type="button" class="secondary-button" id="previewOpening">Preview Opening</button>
       </section>
+      <section class="card" id="blueprint-reminder-settings" aria-labelledby="blueprint-reminder-heading">
+        <h2 id="blueprint-reminder-heading">Reminders</h2>
+        <div data-bp-reminder-device-row hidden class="stack">
+          <label class="inline-check"><input type="checkbox" id="blueprint-reminder-device"> Alerts on this device</label>
+          <button type="button" class="secondary-button" id="blueprint-reminder-system" hidden>Open iOS notification settings</button>
+        </div>
+        <p class="muted small" id="blueprint-reminder-status" role="status"></p>
+        <form id="blueprint-reminder-week" class="form-fields">
+          <label class="inline-check"><input type="checkbox" name="weekReminderEnabled"> Remind me to design next week</label>
+          <label>Weekday<select name="weekday" disabled></select></label>
+          <label>Time<input name="time" type="time" required disabled></label>
+          <small class="muted" role="status"></small>
+          <button type="submit" class="secondary-button">Save weekly reminder</button>
+        </form>
+      </section>
       <div id="blueprint-data-settings" class="stack" style="margin-bottom:calc(120px + env(safe-area-inset-bottom))">
         <section class="card" id="blueprint-full-sync" data-full-sync aria-labelledby="fullSyncTitle">
           <h2 id="fullSyncTitle">Automatic Sync</h2>
@@ -1357,7 +1372,9 @@ function openModal(type,id=null,parent=null,{scheduledDate=''}={}){
     +`<div class="goal-step-header"><svg class="icon"><use href="#i-stairs"/></svg><span>Steps</span></div><div id="goalStepsEditor"></div><button type="button" class="goal-step-add" data-step-add>+ Add Step</button>`;
   else if(type==='todayFocus'||type==='weeklyFocus')fields=formLine('Your focus',`<textarea name="title" maxlength="180" placeholder="Write your focus here…">${esc(state[type])}</textarea>`);
   else fields=name(item?.title);
-  $('modalFields').innerHTML=fields;
+  const reminders=window.BlueprintReminders;
+  $('modalFields').innerHTML=fields+(reminders?.fields(type,item)||'');
+  reminders?.mount($('modalFields'));
   const goalPicker=$('modalFields').querySelector('select[name="goalId"]');
   const areaPicker=$('modalFields').querySelector('select[name="area"]');
   const projectPicker=$('modalFields').querySelector('select[name="projectId"]');
@@ -1492,6 +1509,7 @@ function handleSave(event){
   event.preventDefault();const fd=new FormData($('modalForm'));const title=String(fd.get('title')||'').trim();if(!title&&!['todayFocus','weeklyFocus'].includes(modalMode))return;
   const existing=(arr)=>modalId===null?null:state[arr].find(x=>String(x.id)===String(modalId));
   const date=String(fd.get('date')||localToday());
+  let enabledReminder=false;
   if(modalMode==='task'){
     const t=existing('tasks'),priority=fd.has('priority'),dueDate=String(fd.get('dueDate')||''),goalId=String(fd.get('goalId')||'');
     const wasRanked=!!(t?.priority&&t.priorityRank);
@@ -1510,6 +1528,12 @@ function handleSave(event){
       scheduledTime:String(fd.get('scheduledDate')||'')?String(fd.get('scheduledTime')||''):'',
       priority,priorityRank,goalId,actionIndex,area,projectId};
     const record=t||{id:uid(),done:false};
+    if(fd.has('reminderAt')){
+      const reminderAt=String(fd.get('reminderAt'));
+      enabledReminder=!!reminderAt&&!record.done&&reminderAt!==record.reminderAt;
+      if(reminderAt)record.reminderAt=reminderAt;
+      else delete record.reminderAt;
+    }
     const previousProjectId=String(record.projectId||'');
     if(t&&previousProjectId!==String(projectId)){
       for(const other of state.projects||[])
@@ -1549,10 +1573,17 @@ function handleSave(event){
     }
     const fields={title,schedule,goalId,projectId,area:target?.category||project?.area||
       state.categories.find(a=>a===String(fd.get('area')||''))||'',weeklyTarget};
-    if(h){
-      const previousGoalId=String(h.goalId||'');
-      Object.assign(h,{...fields,actionId:previousGoalId===goalId?(h.actionId||''):''});
-    }else state.habits.push({id:uid(),...fields,days:{},createdOn:localToday(),actionId:''});
+    const record=h||{id:uid(),days:{},createdOn:localToday(),actionId:''};
+    if(fd.has('reminderTime')){
+      const reminderTime=String(fd.get('reminderTime'));
+      enabledReminder=!!reminderTime&&schedule.length>0&&
+        (reminderTime!==record.reminderTime||!record.schedule?.length);
+      if(reminderTime)record.reminderTime=reminderTime;
+      else delete record.reminderTime;
+    }
+    const previousGoalId=String(record.goalId||'');
+    Object.assign(record,{...fields,actionId:previousGoalId===goalId?(record.actionId||''):''});
+    if(!h)state.habits.push(record);
   }
   else if(modalMode==='goal'){
     const g=existing('goals'),projectChoice=String(fd.get('projectId')||''),
@@ -1570,7 +1601,9 @@ function handleSave(event){
   else if(modalMode==='weeklyGoal')state.weeklyGoals.push({id:uid(),title,done:false});
   else if(modalMode==='action'){const g=state.goals.find(x=>String(x.id)===String(modalParent));if(g){g.actions.push({id:'a-'+uid(),title,done:false});expandedGoals.add(String(g.id));}}
   else if(modalMode==='todayFocus'||modalMode==='weeklyFocus')state[modalMode]=title;
-  save();closeModal();render();
+  const saved=save(modalMode==='task'||modalMode==='habit');
+  closeModal();render();
+  if(saved&&enabledReminder)window.BlueprintReminders?.enabledReminder();
 }
 document.addEventListener('click',(e)=>{
   if(e.target.closest('#openingOverlay')){closeOpening();return;}
@@ -2605,5 +2638,6 @@ window.BlueprintSyncLocal = (() => {
   return {prepare,snapshot,apply};
 })();
 </script>
+<script type="module" src="blueprint-reminders.mjs"></script>
 <script type="module" src="blueprint-cloud-backup.mjs"></script>
 </body></html>
