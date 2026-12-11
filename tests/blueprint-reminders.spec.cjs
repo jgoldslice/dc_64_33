@@ -145,22 +145,27 @@ test('habit and weekly settings reconcile, and cold and delayed taps open the ex
   await page.getByLabel('Alerts on this device').check();
   await expect.poll(weekdays).toEqual([4, 6]);
 
-  await page.evaluate(() => {
-    state.tasks.push({id: 'tap-target', title: 'Exact task', done: false, reminderAt: '2032-06-10T19:20'});
-    if (!save(true)) throw Error('Cold launch fixture save failed');
-    sessionStorage.setItem('fixtureNextTap', JSON.stringify({token: 'cold', kind: 'task', itemId: 'tap-target'}));
-  });
-  await page.reload();
-  await expect(modal.getByLabel('Title', {exact: true})).toHaveValue('Exact task');
   await page.evaluate(id => {
     const date = new Date();
     date.setDate(date.getDate() - ((date.getDay() - 3 + 7) % 7 || 7));
-    sessionStorage.setItem('fixtureTap', JSON.stringify({token: 'habit', kind: 'habit', itemId: id, date: iso(date)}));
+    // A delayed checkoff must be for a date on which the habit already existed.
+    state.habits.find(habit => String(habit.id) === id).createdOn = iso(date);
+    state.tasks.push({id: 'tap-target', title: 'Exact task', done: false, reminderAt: '2032-06-10T19:20'});
+    if (!save(true)) throw Error('Cold launch fixture save failed');
+    sessionStorage.setItem('fixtureNextTap', JSON.stringify({token: 'cold', kind: 'task', itemId: 'tap-target'}));
+  }, id);
+  await page.reload();
+  await expect(modal.getByLabel('Title', {exact: true})).toHaveValue('Exact task');
+  const habitDay = await page.evaluate(id => {
+    const date = state.habits.find(habit => String(habit.id) === id).createdOn;
+    sessionStorage.setItem('fixtureTap', JSON.stringify({token: 'habit', kind: 'habit', itemId: id, date}));
     window.dispatchEvent(new Event('blueprintReminderTap'));
+    return date;
   }, id);
   await expect(modal.getByLabel('Title', {exact: true})).toHaveValue('Exact task');
   await modal.getByRole('button', {name: 'Cancel'}).click();
-  await expect(page.locator('#habitsTracker [data-habit-check="' + id + '"]:focus')).toBeVisible();
+  const checkoff = page.locator('#habitsTracker [data-habit-check="' + id + '"][data-date="' + habitDay + '"]');
+  await expect(checkoff).toBeFocused();
   await page.evaluate(() => {
     tab('week');
     BlueprintWeekly.open();
