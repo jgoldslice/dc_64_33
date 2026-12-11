@@ -4,6 +4,11 @@ const future = '2032-06-10T19:20';
 
 async function mockReminders(page) {
   await page.addInitScript(() => {
+    const nextTap = sessionStorage.getItem('fixtureNextTap');
+    if (nextTap) {
+      sessionStorage.removeItem('fixtureNextTap');
+      sessionStorage.setItem('fixtureTap', nextTap);
+    }
     const pending = new Map();
     const ios = window.reminderFixture = {
       permission: sessionStorage.getItem('fixturePermission') || 'notDetermined',
@@ -140,11 +145,11 @@ test('habit and weekly settings reconcile, and cold and delayed taps open the ex
   await page.getByLabel('Alerts on this device').check();
   await expect.poll(weekdays).toEqual([4, 6]);
 
-  await page.evaluate(id => {
+  await page.evaluate(() => {
     state.tasks.push({id: 'tap-target', title: 'Exact task', done: false, reminderAt: '2032-06-10T19:20'});
-    save(true);
-    sessionStorage.setItem('fixtureTap', JSON.stringify({token: 'cold', kind: 'task', itemId: 'tap-target'}));
-  }, id);
+    if (!save(true)) throw Error('Cold launch fixture save failed');
+    sessionStorage.setItem('fixtureNextTap', JSON.stringify({token: 'cold', kind: 'task', itemId: 'tap-target'}));
+  });
   await page.reload();
   await expect(modal.getByLabel('Title', {exact: true})).toHaveValue('Exact task');
   await page.evaluate(id => {
@@ -161,7 +166,7 @@ test('habit and weekly settings reconcile, and cold and delayed taps open the ex
     BlueprintWeekly.open();
     document.querySelector('[data-wb-next]').click();
     BlueprintWeekly.close();
-    sessionStorage.setItem('fixtureTap', JSON.stringify({token: 'week', kind: 'week'}));
+    sessionStorage.setItem('fixtureNextTap', JSON.stringify({token: 'week', kind: 'week'}));
   });
   const draft = await page.evaluate(() => BlueprintWeekly.getDraft());
   await page.reload();

@@ -33,6 +33,11 @@ test('task editor keeps its actions visible and all fields reachable across phon
     });
     expect(reachable,`${width}x${height}: Project selector is reachable`).toBe(true);
     await assertFooterVisible(form,'.modal-actions');
+    const reminder=form.getByLabel('Reminder date and time (optional)');
+    await reminder.scrollIntoViewIfNeeded();
+    await reminder.focus();
+    await expect(reminder).toBeInViewport();
+    await assertFooterVisible(form,'.modal-actions');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(2);
   }
 });

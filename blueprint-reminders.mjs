@@ -162,9 +162,10 @@ function install() {
       check.focus({preventScroll: true});
     }));
   }
+  const editing = '#modalBack.open,#wbOverlay:not([hidden]),#bpSheet[open],#v928FocusBar:not([hidden])';
   const navigate = tap => {
     // Let someone finish an open edit before routing. The native tap stays queued.
-    if (document.hidden || document.querySelector('#modalBack.open,#wbOverlay:not([hidden]),#bpSheet[open]')) return false;
+    if (document.hidden || document.querySelector(editing)) return false;
     if (!routeReminderTap(tap, state, {
       task(id) { planTab('tasks'); openModal('task', id); },
       habit: openHabit,
@@ -213,7 +214,7 @@ function install() {
     const output = field.querySelector('small');
     const clear = field.querySelector('button');
     const kind = field.dataset.bpReminderField;
-    clear.hidden = !input.value;
+    clear.hidden = output.hidden = !input.value;
     input.setCustomValidity(kind === 'task' && input.value && !localTaskDate(input.value)
       ? 'Choose a date and time that exists in your local time zone.' : '');
     if (!input.value) { output.textContent = ''; return; }
@@ -250,7 +251,7 @@ function install() {
         '<label>' + (task ? 'Reminder date and time (optional)' : 'Remind me at (optional)') +
         '<input aria-describedby="bpReminderPreview-' + kind + '" name="' + (task ? 'reminderAt' : 'reminderTime') +
         '" type="' + (task ? 'datetime-local' : 'time') + '" value="' + value + '"></label>' +
-        '<small class="muted" role="status" id="bpReminderPreview-' + kind + '"></small>' +
+        '<small class="muted" role="status" hidden id="bpReminderPreview-' + kind + '"></small>' +
         '<button type="button" class="text-button" data-bp-reminder-clear hidden>Clear reminder</button></div>';
     },
     mount(container) {
@@ -330,10 +331,13 @@ function install() {
   if (native) {
     // Retry a deferred tap when the edit or planner sheet closes.
     const observer = new MutationObserver(() => {
-      if (!document.querySelector('#modalBack.open,#wbOverlay:not([hidden])')) refresh();
+      if (!document.querySelector(editing)) refresh();
     });
     observer.observe(document.getElementById('modalBack'), {attributes: true, attributeFilter: ['class']});
-    observer.observe(document.getElementById('wbOverlay'), {attributes: true, attributeFilter: ['hidden']});
+    for (const id of ['wbOverlay', 'v928FocusBar']) {
+      const element = document.getElementById(id);
+      if (element) observer.observe(element, {attributes: true, attributeFilter: ['hidden']});
+    }
   }
   refresh();
 }
