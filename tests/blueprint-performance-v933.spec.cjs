@@ -151,11 +151,12 @@ test('task rank indexing has identical output with large datasets; record a repe
   await page.goto(base);
   const result=await page.evaluate(()=>{
     state.tasks=Array.from({length:600},(_,i)=>({
-      id:'t'+i,title:'Task '+i,dueDate:'2026-12-01',done:i%9===0,
+      id:'t'+i,title:'Task '+i,dueDate:'2000-01-01',done:i%9===0,
       priority:i%3===0,priorityRank:600-i
     }));
     state.habits=[];state.events=[];state.goals=[];state.ideas=[];
-    save(true);
+    if(!save(true))throw Error('Unable to persist benchmark fixture');
+    document.getElementById('taskArchive').open=false;
     const t0=performance.now();
     render();
     const t1=performance.now();
@@ -175,9 +176,28 @@ test('task rank indexing has identical output with large datasets; record a repe
     const optimizedMs=performance.now()-fastStart;
     const allRows=document.querySelectorAll('#allTasks .entry').length;
     return {renderMs:t1-t0,naiveMs,optimizedMs,identical:JSON.stringify(oldRanks)===JSON.stringify(newRanks),
-      allRows};
+      allRows,archiveRows:document.querySelectorAll('#archivedTasks .entry').length,
+      storedIds:JSON.parse(localStorage.getItem(STORAGE_KEY)).tasks.map(t=>t.id)};
   });
   expect(result.identical).toBe(true);
-  expect(result.allRows).toBe(600);
+  const ids=Array.from({length:600},(_,i)=>'t'+i);
+  const archived=ids.filter((_,i)=>i%9===0);
+  const active=ids.filter((_,i)=>i%9!==0);
+  expect(result.storedIds).toEqual(ids);
+  expect(result.allRows).toBe(active.length);
+  expect(result.archiveRows).toBe(0);
+  await page.locator('[data-tab="myplan"]').click();
+  const tasksTab=page.getByRole('tab',{name:'Tasks',exact:true});
+  await tasksTab.click();
+  await expect(tasksTab).toHaveAttribute('aria-selected','true');
+  await expect(page.locator('#taskArchive summary')).toBeVisible();
+  await page.locator('#taskArchive summary').click();
+  await expect(page.locator('#archivedTasks [data-bp-task-row]')).toHaveCount(archived.length);
+  const rowIds=selector=>page.locator(selector).evaluateAll(rows=>rows.map(row=>row.dataset.bpTaskRow).sort());
+  expect(await rowIds('#archivedTasks [data-bp-task-row]')).toEqual(archived.sort());
+  expect(await rowIds('#allTasks [data-bp-task-row]')).toEqual(active.sort());
+  await page.locator('#taskArchive summary').click();
+  await expect(page.locator('#archivedTasks [data-bp-task-row]')).toHaveCount(0);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem(STORAGE_KEY)).tasks.map(t=>t.id))).toEqual(ids);
   console.log('[Blueprint v9.33 browser benchmark; 600 tasks]',JSON.stringify(result));
 });

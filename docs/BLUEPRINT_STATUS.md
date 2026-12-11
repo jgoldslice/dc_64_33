@@ -1,5 +1,17 @@
 # Blueprint — Development Status
 
+## 2026-12-11 — Archive regression follow-up (PR #119)
+
+- [CI run 48341229671](https://github.com/jgoldslice/dc_64_33/actions/runs/48341229671) failed waiting for `#taskArchive summary`. Source inspection confirms `activePlanTab` defaults to `overview` and the archive is inside the Tasks panel, which is activated by `planTab('tasks')`. The test entered Plan but never selected Tasks.
+- Commit `8bbeaf0344115f761c17a2c101aff0d5d680a70f` explicitly clicks the Tasks tab, asserts its selected state and archive visibility, and preserves all existing 600-record persistence and 67-archive ID assertions. Test-only change; no runtime or storage changes. No independent browser execution or device verification performed. Await fresh PR CI; do not merge on the basis of source inspection alone.
+- Main remains `f5b18934b5944fd361c5650ec84c7b9765edac89`; Pages publication succeeded, main smoke failed. PR #104 remains draft; #75/#43/#40 remain closed unmerged. Existing device recovery and layout verification backlog remains outstanding.
+
+## 2026-12-09 — Task archive regression coverage (review branch)
+
+- P1 confirmed CI failure: [main smoke](https://github.com/jgoldslice/dc_64_33/actions/runs/47896499163) expected 600 rows in `#allTasks` but observed 533. `index.html` intentionally partitions older completed tasks into a lazy archive; this is not evidence of task loss. The old fixture also used a fixed recent due date, making the assertion calendar-dependent.
+- Test-only commit `8395127885a06f4e5b1d2acf8121e0b29137a2fe` uses a historical due date, checks all 600 persisted IDs, verifies active and archived IDs separately, opens and closes the actual archive disclosure, and retains the rank-equivalence benchmark. No runtime or storage format changes. Browser execution pending CI; no local or device tests run. No merge or deployment authorized for this audit.
+- Remaining backlog: P0 physical drawing/recovery verification; P1 compact iPad keyboard/gesture QA and compatible automatic backup integration (#104); P2 native performance profiling. Proposed Time Machine, search, time blocking and insights remain unapproved features. Historical #75/#43/#40 verified closed and unmerged. Main Pages publication [47896499192](https://github.com/jgoldslice/dc_64_33/actions/runs/47896499192) succeeded; native installation remains unverified.
+
 ## 2026-12-07 — Compact iPad layouts merged
 
 - [PR #118](https://github.com/jgoldslice/dc_64_33/pull/118) merged into main as `5075df7c504ee92c70aa2393bc2a8c13a3621ae9` from reviewed head `7526e2729d0079b0bf2620a9fc7afc6e78eeadb8` and base `d86050a076eb8f26c51c41f466f7ee1876af859d`. The exact PR head passed [browser smoke CI](https://github.com/jgoldslice/dc_64_33/actions/runs/47212595604); six changed files reviewed. The previous review-branch pending-CI note below is historical. Cache version: `canvas-v984-ipad-compact-cards`.
@@ -23,7 +35,7 @@ The iPad-only follow-up to published commit `7d75494` restores the original iPho
 The planner pilot and sync Node suites passed 18 tests. Layout and physical-device verification are pending. The local Chromium launcher lacked its browser executable. Native rollout requires staging the reviewed web release, copying it into the Capacitor iOS project and installing the signed build through Xcode.
 
 
-**Last documentation update:** 2026-12-07
+**Last documentation update:** 2026-12-09
 **Repository:** https://github.com/jgoldslice/dc_64_33  
 **Baseline commit inspected before adding these documentation files:** `05c6e74dbf4a1df2719a4aeba28076a8a113fe88`  
 **Verification scope:** Fetched root README and index.html; checked that AGENTS.md and this status file were absent; inspected recent commit identifiers. This is **not** a full source-code audit, automated test run, or iOS device test.
