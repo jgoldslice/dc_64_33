@@ -1,5 +1,11 @@
 # Blueprint — Development Status
 
+## 2026-12-11 — Archive regression follow-up (PR #119)
+
+- [CI run 48341229671](https://github.com/jgoldslice/dc_64_33/actions/runs/48341229671) failed waiting for `#taskArchive summary`. Source inspection confirms `activePlanTab` defaults to `overview` and the archive is inside the Tasks panel, which is activated by `planTab('tasks')`. The test entered Plan but never selected Tasks.
+- Commit `8bbeaf0344115f761c17a2c101aff0d5d680a70f` explicitly clicks the Tasks tab, asserts its selected state and archive visibility, and preserves all existing 600-record persistence and 67-archive ID assertions. Test-only change; no runtime or storage changes. No independent browser execution or device verification performed. Await fresh PR CI; do not merge on the basis of source inspection alone.
+- Main remains `f5b18934b5944fd361c5650ec84c7b9765edac89`; Pages publication succeeded, main smoke failed. PR #104 remains draft; #75/#43/#40 remain closed unmerged. Existing device recovery and layout verification backlog remains outstanding.
+
 ## 2026-12-09 — Task archive regression coverage (review branch)
 
 - P1 confirmed CI failure: [main smoke](https://github.com/jgoldslice/dc_64_33/actions/runs/47896499163) expected 600 rows in `#allTasks` but observed 533. `index.html` intentionally partitions older completed tasks into a lazy archive; this is not evidence of task loss. The old fixture also used a fixed recent due date, making the assertion calendar-dependent.
