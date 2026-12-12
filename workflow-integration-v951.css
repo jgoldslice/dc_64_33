@@ -158,6 +158,11 @@ body.v928-notes-focus #bpQuickAdd{display:none!important}
 #bpTodayProgress path{visibility:hidden;stroke-width:2.5}
 #bpTodayProgress.is-complete svg{stroke:var(--secondary-ui)}
 #bpTodayProgress.is-complete path{visibility:visible}
+@media(prefers-reduced-motion:reduce){
+  /* The global 0.01ms duration still creates WebKit transitions on the
+     arc and check. Commit the updated count and artwork immediately. */
+  #bpTodayProgress,#bpTodayProgress *{transition:none!important}
+}
 
 /* The burst follows the tap, independent of card clipping and task sorting.
    Only one can exist, and it never receives touches, focus, or announcements. */
