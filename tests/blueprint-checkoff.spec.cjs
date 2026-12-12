@@ -93,7 +93,13 @@ test('Week and Plan checkoffs stay local, and Reduce Motion cancels current and 
   await expect(counter).toHaveText('2 of 2 done');
   const task=page.locator('#v77TodayPriorities [data-task-check="report"]');
   await task.uncheck();
+  // Inspect the same change event, before even a sub-frame CSS transition
+  // on a WebKit SVG pseudo-element can finish.
+  await counter.evaluate(el=>document.addEventListener('change',()=>{
+    el.dataset.motionCount=String(el.getAnimations({subtree:true}).length);
+  },{once:true}));
   await task.press('Space');
+  await expect(counter).toHaveAttribute('data-motion-count','0');
   await expect(counter).toHaveText('2 of 2 done');
   await expect(page.locator('.bp-check-burst')).toHaveCount(0);
   expect(await counter.evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);

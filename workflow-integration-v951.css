@@ -161,7 +161,8 @@ body.v928-notes-focus #bpQuickAdd{display:none!important}
 @media(prefers-reduced-motion:reduce){
   /* The global 0.01ms duration still creates WebKit transitions on the
      arc and check. Commit the updated count and artwork immediately. */
-  #bpTodayProgress,#bpTodayProgress *{transition:none!important}
+  #bpTodayProgress,#bpTodayProgress *,
+  #bpTodayProgress *::before,#bpTodayProgress *::after{transition:none!important}
 }
 
 /* The burst follows the tap, independent of card clipping and task sorting.
