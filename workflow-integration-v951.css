@@ -46,7 +46,17 @@
 .bp-quick-menu p{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin:4px 9px 5px}
 .bp-quick-menu button{display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;border:0;border-radius:9px;padding:7px 10px;background:transparent;color:var(--ink);font-size:14px;font-weight:600}
 .bp-quick-menu button:hover,.bp-quick-menu button:focus-visible{background:var(--wash)}
-.bp-quick-menu button>span{display:inline-grid;place-items:center;width:23px;font-size:19px;color:var(--secondary-ui)}
+@media(prefers-reduced-motion:no-preference){
+  .app-header #bpQuickAdd .icon{transition:transform 200ms cubic-bezier(.2,.85,.26,1.2)}
+  .app-header #bpQuickAdd[aria-expanded="true"] .icon{transform:rotate(45deg)}
+  .bp-quick-menu:not([hidden]){animation:bp-quick-open 190ms var(--blueprint-motion-ease)}
+  .bp-quick-menu button:active{background:var(--wash)}
+}
+@keyframes bp-quick-open{
+  from{transform:scale(.86);opacity:.4}
+  68%{transform:scale(1.012);opacity:1}
+  to{transform:scale(1)}
+}
 
 .bp-task-row .task-row-actions{grid-column:4;display:grid;grid-template-columns:44px 52px;align-items:center;gap:0;width:96px;min-width:0}
 .bp-task-row .task-row-actions .edit-small{min-height:44px;min-width:44px;border:0;background:transparent;color:var(--secondary-ui);font-size:.75rem;padding:3px 1px;text-align:center}
@@ -131,3 +141,63 @@ body.v928-notes-focus #bpQuickAdd{display:none!important}
 .bp-task-undo-toast button{background:var(--wash);border:0;border-radius:8px;min-width:60px;min-height:44px;
   color:var(--secondary-ui);font-weight:700}
 @media(prefers-reduced-motion:reduce){.bp-plan-jump-highlight{transition:none}}
+
+/* Daily progress stays in the date row. The ring and count also work
+   without animation, including on restore and with Reduce Motion. */
+#today .v99-today-heading{flex-wrap:wrap;row-gap:4px}
+#bpTodayProgress,#bpTodayProgress *{transition-property:none}
+#bpTodayProgress:not([hidden]){
+  display:inline-flex;align-items:center;gap:7px;margin-inline-start:auto;
+  font-size:.8125rem;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums;
+  color:var(--ink);transform-origin:right center
+}
+#bpTodayProgress svg{
+  width:26px;height:26px;flex:none;fill:none;stroke:var(--primary-ui);
+  stroke-width:3;stroke-linecap:round;stroke-linejoin:round
+}
+#bpTodayProgress path{visibility:hidden;stroke-width:2.5}
+#bpTodayProgress.is-complete svg{stroke:var(--secondary-ui)}
+#bpTodayProgress.is-complete path{visibility:visible}
+
+/* The burst follows the tap, independent of card clipping and task sorting.
+   Only one can exist, and it never receives touches, focus, or announcements. */
+.bp-check-burst{display:none;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .bp-check-burst{
+    --reach:27px;--duration:480ms;
+    position:fixed;z-index:151;display:grid;place-items:center;
+    width:28px;height:28px;margin:-14px;
+    animation:bp-check-fade var(--duration) linear both
+  }
+  .bp-check-burst.is-finale{--reach:43px;--duration:710ms}
+  .bp-check-burst svg{
+    width:100%;height:100%;border-radius:50%;background:var(--surface);
+    box-shadow:0 0 0 2px var(--primary-ui),0 2px 8px #0002;
+    animation:bp-check-pop var(--duration) var(--blueprint-motion-ease) both
+  }
+  .bp-check-burst path{
+    fill:none;stroke:var(--primary-ui);stroke-width:3.5;stroke-linecap:round;
+    stroke-linejoin:round;stroke-dasharray:1;animation:bp-check-draw 180ms ease-out both
+  }
+  .bp-check-burst.is-finale svg{box-shadow:0 0 0 2px var(--secondary-ui),0 0 18px var(--secondary)}
+  .bp-check-burst.is-finale path{stroke:var(--secondary-ui)}
+  .bp-check-burst i{
+    position:absolute;width:3px;height:8px;border-radius:4px;background:var(--primary-ui);
+    animation:bp-check-spark var(--duration) ease-out both
+  }
+  .bp-check-burst i:nth-child(odd){
+    width:9px;height:9px;background:var(--secondary-ui);
+    clip-path:polygon(50% 0,65% 35%,100% 50%,65% 65%,50% 100%,35% 65%,0 50%,35% 35%)
+  }
+  @keyframes bp-check-fade{0%,62%{opacity:1}to{opacity:0}}
+  @keyframes bp-check-pop{
+    from{transform:scale(.65)}35%{transform:scale(1.12)}
+    60%{transform:scale(1)}to{transform:translateY(-8px) scale(.85)}
+  }
+  @keyframes bp-check-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+  @keyframes bp-check-spark{
+    from{transform:rotate(var(--angle)) translateY(-12px) scale(0)}
+    42%{transform:rotate(var(--angle)) translateY(calc(-.8 * var(--reach))) scale(1)}
+    to{transform:rotate(var(--angle)) translateY(calc(-1 * var(--reach))) scale(0)}
+  }
+}

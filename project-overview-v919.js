@@ -332,11 +332,13 @@
     const p=currentProject(),item=p?.actions?.find(a=>String(a.id)===String(x.dataset.v919Check));
     if(!item)return;
     const previous=item.done;
+    const showCheckoff=window.BlueprintCheckoff?.prepare(x,previous);
     item.done=!!x.checked;
     const task=state.tasks.find(t=>String(t.id)===String(item.taskId));
     const taskBefore=task&&{done:task.done,completedOn:task.completedOn};
     if(task)setTaskCompletion(task,item.done);
-    if(!save(true)){
+    const saved=save(true);
+    if(!saved){
       item.done=previous;
       if(task){
         task.done=taskBefore.done;
@@ -348,6 +350,7 @@
     v6RenderActions(p);
     render();
     renderPreview(p);
+    if(saved)showCheckoff?.();
   });
   byId('v919QuickTodo').addEventListener('submit',e=>{
     e.preventDefault();

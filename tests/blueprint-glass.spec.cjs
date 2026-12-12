@@ -76,6 +76,8 @@ test('tap and a keyboard activation preserve a single selected tab', async ({ pa
   await expect(plan).toHaveAttribute('aria-current', 'page');
   await expect(nav(page).locator('[aria-current="page"]')).toHaveCount(1);
   await expect(page.locator('#myplan')).toHaveClass(/active/);
+  // During travel the detached highlight supplies the selection material.
+  await expect(nav(page).locator('.bp-glass-lens')).toHaveCount(0);
   await expect(week).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
   expect(await plan.evaluate(button => getComputedStyle(button).backgroundColor))
     .not.toBe('rgba(0, 0, 0, 0)');
@@ -347,4 +349,83 @@ test('phone keeps the original scrollable single-column dashboard and header pal
     }
     expect(await page.evaluate(() => getComputedStyle(document.body).overflowY)).not.toBe('hidden');
   }
+});
+
+test('a rapid change of direction picks up the moving glass and leaves all hit targets live', async ({ page }) => {
+  await openBlueprint(page);
+  const result = await nav(page).evaluate(bar => {
+    const center = el => {
+      const rect = el.getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    };
+    const lens = () => bar.querySelector('.bp-glass-lens');
+    const buttons = [...bar.querySelectorAll('[data-tab]')];
+    buttons[3].click();
+    const flight = lens().getAnimations()[0];
+    flight.pause();
+    flight.currentTime = 80;
+    const x = center(lens());
+    const hit = document.elementFromPoint(x, lens().getBoundingClientRect().top + 20);
+    buttons[0].click();
+    return {
+      between: x > center(buttons[0]) && x < center(buttons[3]),
+      delta: Math.abs(center(lens()) - x),
+      interactive: !!hit.closest('button[data-tab]'),
+      count: bar.querySelectorAll('.bp-glass-lens').length
+    };
+  });
+  expect(result).toMatchObject({ between: true, interactive: true, count: 1 });
+  expect(result.delta).toBeLessThan(1);
+  await expect(nav(page).locator('.bp-glass-lens')).toHaveCount(0);
+  await expect(nav(page).locator('.active')).toHaveText('Today');
+});
+
+test('a partial swipe tracks the finger and unwinds on cancel', async ({ page }) => {
+  await openBlueprint(page);
+  const fraction = await page.locator('#today .view-header h1').evaluate(async target => {
+    const touch = x => ({ identifier: 2, clientX: x, clientY: 90 });
+    function send(type, x) {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperties(event, {
+        touches: { value: type === 'touchcancel' ? [] : [touch(x)] },
+        changedTouches: { value: [touch(x)] }
+      });
+      target.dispatchEvent(event);
+    }
+    const width = document.querySelector('#today').getBoundingClientRect().width;
+    send('touchstart', 260);
+    send('touchmove', 260 - width * .4);
+    await new Promise(requestAnimationFrame);
+    const center = selector => {
+      const rect = document.querySelector(selector).getBoundingClientRect();
+      return rect.left + rect.width / 2;
+    };
+    const origin = center('[data-tab="today"]');
+    const position = (center('.bp-glass-lens') - origin) / (center('[data-tab="week"]') - origin);
+    send('touchcancel', 110);
+    return position;
+  });
+  expect(fraction).toBeCloseTo(.4, 1);
+  await expect(page.locator('.bp-glass-lens,.v94-live-pane')).toHaveCount(0);
+  await expect(nav(page).locator('.active')).toHaveText('Today');
+});
+
+test('Reduce Motion interrupts glass travel and keeps Quick Add immediate', async ({ page }) => {
+  await openBlueprint(page);
+  await page.evaluate(() => {
+    tab('week');
+    document.querySelector('.bp-glass-lens').getAnimations()[0].pause();
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(page.locator('.bp-glass-lens')).toHaveCount(0);
+  await tabs(page).nth(2).tap();
+  await expect(nav(page).locator('.active')).toHaveText('Plan');
+  // The existing global reduced-motion rule leaves 0.01ms CSS transitions.
+  expect(await nav(page).evaluate(el => el.getAnimations({ subtree: true })
+    .every(animation => animation.effect.getTiming().duration < 1))).toBe(true);
+  await page.locator('#bpQuickAdd').tap();
+  await expect(page.locator('#bpQuickAddMenu')).toHaveCSS('animation-name', 'none');
+  await expect(page.locator('[data-bp-quick-kind="task"]')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#bpQuickAdd')).toBeFocused();
 });

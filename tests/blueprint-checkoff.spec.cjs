@@ -1,0 +1,117 @@
+'use strict';
+const {test,expect}=require('@playwright/test');
+test.use({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+
+test.beforeEach(async({page})=>{
+  await page.goto('/');
+  await page.evaluate(()=>{
+    const today=localToday();
+    state.tasks=[{id:'report',title:'Report',dueDate:today,scheduledDate:today,priority:true,done:false}];
+    state.habits=[{id:'guitar',title:'Guitar',schedule:[0,1,2,3,4,5,6],createdOn:today,days:{}}];
+    if(!save(true))throw Error('Could not prepare checkoff fixture');
+    render();
+  });
+});
+
+// Sample in the same event turn, before short animations can finish in CI.
+async function checkoff(input){
+  return input.evaluate(el=>{
+    const {left,top,width,height}=el.getBoundingClientRect();
+    el.click();
+    const marks=document.querySelectorAll('.bp-check-burst'),mark=marks[0];
+    if(!mark)return null;
+    return {
+      count:marks.length,finale:mark.classList.contains('is-finale'),
+      decorative:mark.getAttribute('aria-hidden')==='true'&&getComputedStyle(mark).pointerEvents==='none',
+      // WebKit can move the input a few pixels when the native check appears.
+      anchored:Math.abs(parseFloat(mark.style.left)-left-width/2)<width/4&&
+        Math.abs(parseFloat(mark.style.top)-top-height/2)<height/4
+    };
+  });
+}
+const ordinary={count:1,finale:false,decorative:true,anchored:true};
+
+test('Today counts each obligation once and celebrates the last saved checkoff, without replay',async({page})=>{
+  await page.setViewportSize({width:320,height:667});
+  const counter=page.getByRole('status',{name:"Today's tasks and habits"});
+  const task=page.locator('#v77TodayPriorities [data-task-check="report"]');
+  const habit=page.locator('#todayHabits [data-habit-check="guitar"]');
+  await expect(counter).toHaveText('0 of 2 done');
+  expect(await counter.evaluate(el=>el.getBoundingClientRect().right<=innerWidth)).toBe(true);
+  expect(await checkoff(task)).toEqual(ordinary);
+  await expect(counter).toHaveText('1 of 2 done');
+  expect(await checkoff(habit)).toEqual({...ordinary,finale:true});
+  await expect(counter).toHaveText('2 of 2 done');
+  await expect(counter.locator('path')).toBeVisible();
+  await expect(page.locator('.bp-check-burst')).toHaveCount(0);
+  await page.evaluate(()=>{render('habits');render('tasks');render();});
+  expect(await counter.evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+  await page.reload();
+  await expect(counter).toHaveText('2 of 2 done');
+  await expect(page.locator('.bp-check-burst')).toHaveCount(0);
+  expect(await checkoff(habit)).toBeNull();
+  await expect(counter).toHaveText('1 of 2 done');
+  await expect(counter.locator('path')).toBeHidden();
+});
+
+test('starred and overdue wins survive leaving Today, unrelated work and days off stay out',async({page})=>{
+  await page.evaluate(()=>{
+    const old=iso(plusDays(new Date(),-2)),future=iso(plusDays(new Date(),2));
+    state.tasks=[
+      {id:'star',title:'Priority',priority:true},
+      {id:'late',title:'Overdue',dueDate:old},
+      {id:'past',title:'Earlier win',priority:true,done:true,completedOn:old},
+      {id:'soon',title:'Later',dueDate:future}
+    ];
+    state.habits[0].schedule=[];
+    render();
+  });
+  const counter=page.locator('#bpTodayProgress');
+  await expect(counter).toHaveText('0 of 2 done');
+  const list=page.locator('#v77TodayPriorities');
+  expect(await checkoff(list.locator('[data-task-check="star"]'))).toEqual(ordinary);
+  expect(await checkoff(list.locator('[data-task-check="late"]'))).toEqual({...ordinary,finale:true});
+  await expect(list.locator('[data-task-check]')).toHaveCount(0);
+  await page.reload();
+  await expect(counter).toHaveText('2 of 2 done');
+  await page.evaluate(()=>{state.tasks=[];render('tasks');});
+  await expect(counter).toBeHidden();
+});
+
+test('Week and Plan checkoffs stay local, and Reduce Motion cancels current and future effects',async({page})=>{
+  await page.setViewportSize({width:834,height:1194});
+  await page.locator('[data-tab="week"]').click();
+  expect(await checkoff(page.locator('#weekGrid [data-task-check="report"]'))).toEqual(ordinary);
+  expect(await page.evaluate(()=>{tab('myplan');return !!document.querySelector('.bp-check-burst');})).toBe(false);
+  await page.locator('[data-plan-tab="habits"]').click();
+  const date=await page.evaluate(()=>localToday());
+  expect(await checkoff(page.locator('#habitsTracker [data-habit-check="guitar"][data-date="'+date+'"]'))).toEqual(ordinary);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect(page.locator('.bp-check-burst')).toHaveCount(0);
+  await page.locator('[data-tab="today"]').click();
+  const counter=page.locator('#bpTodayProgress');
+  await expect(counter).toHaveText('2 of 2 done');
+  const task=page.locator('#v77TodayPriorities [data-task-check="report"]');
+  await task.uncheck();
+  await task.press('Space');
+  await expect(counter).toHaveText('2 of 2 done');
+  await expect(page.locator('.bp-check-burst')).toHaveCount(0);
+  expect(await counter.evaluate(el=>el.getAnimations({subtree:true}).length)).toBe(0);
+});
+
+test('failed planner saves never play success feedback or bypass task rollback',async({page})=>{
+  await page.evaluate(()=>{
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key===STORAGE_KEY)throw Error('Simulated storage full');
+      return write.call(this,key,value);
+    };
+  });
+  const task=page.locator('#v77TodayPriorities [data-task-check="report"]');
+  expect(await checkoff(task)).toBeNull();
+  await expect(task).not.toBeChecked();
+  await expect(page.locator('#bpTodayProgress')).toHaveText('0 of 2 done');
+  expect(await checkoff(page.locator('#todayHabits [data-habit-check="guitar"]'))).toBeNull();
+  await expect(page.locator('#canvasSaveWarning')).toBeVisible();
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem(STORAGE_KEY)).habits[0].days)).toEqual({});
+});
