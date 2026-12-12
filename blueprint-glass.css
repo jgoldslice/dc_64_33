@@ -41,8 +41,8 @@
   touch-action: manipulation;
 }
 
-.bp-glass-tabs .bottom-nav > button[data-tab].active {
-  background: color-mix(in srgb, var(--primary) 23%, var(--surface));
+.bp-glass-tabs .bottom-nav > :is(button[data-tab].active, .bp-glass-lens) {
+  background-color: color-mix(in srgb, var(--primary) 23%, var(--surface));
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 34%, var(--line));
   color: var(--ink);
   font-weight: 750;
@@ -80,8 +80,8 @@
     backdrop-filter: blur(8px) saturate(145%);
   }
 
-  .bp-glass-tabs .bottom-nav > button[data-tab].active {
-    background: color-mix(in srgb,
+  .bp-glass-tabs .bottom-nav > :is(button[data-tab].active, .bp-glass-lens) {
+    background-color: color-mix(in srgb,
       color-mix(in srgb, var(--primary) 27%, var(--surface)) 65%, transparent);
   }
 }
@@ -93,8 +93,8 @@
     backdrop-filter: none;
   }
 
-  .bp-glass-tabs .bottom-nav > button[data-tab].active {
-    background: color-mix(in srgb, var(--primary) 23%, var(--surface));
+  .bp-glass-tabs .bottom-nav > :is(button[data-tab].active, .bp-glass-lens) {
+    background-color: color-mix(in srgb, var(--primary) 23%, var(--surface));
   }
 }
 
@@ -105,9 +105,28 @@
   }
 }
 
+/* The fixed bar creates a stacking context. The moving highlight sits
+   above its glass and below every label, without changing button geometry. */
+.bp-glass-lens {
+  position: absolute;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 20px;
+  transform-origin: center;
+  background-image: linear-gradient(155deg, #ffffff40, transparent 53%,
+    color-mix(in srgb, var(--secondary) 12%, transparent));
+}
+:root.bp-glass-tabs .bottom-nav.bp-tracking > button.active {
+  background: transparent;
+  box-shadow: none;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .bp-glass-tabs .bottom-nav > button[data-tab] {
-    transition: background-color var(--blueprint-motion-feedback) var(--blueprint-motion-ease);
+  .bp-glass-tabs .bottom-nav > button > svg {
+    transition: scale var(--blueprint-motion-feedback) var(--blueprint-motion-ease);
+  }
+  .bp-glass-tabs .bottom-nav > button:active > svg {
+    scale: .88;
   }
 }
 
@@ -195,7 +214,10 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   background:transparent; font:inherit; font-size:.6875rem; color:var(--ink);
 }
 .bp-ipad-workspace.bp-glass-tabs #paletteLauncher .palette-logo { width:22px; height:22px }
-.bp-ipad-workspace.bp-glass-tabs .bottom-nav > #paletteLauncher.active { background:var(--surface) }
+/* Customize is a fifth dock destination on iPad. */
+.bp-ipad-workspace.bp-glass-tabs .bottom-nav:not(.bp-tracking) > #paletteLauncher.active {
+  background:var(--surface);
+}
 .bp-ipad-workspace #today.view.active, .bp-ipad-workspace #week.view.active { display:flex; flex-direction:column; justify-content:flex-start }
 .bp-ipad-workspace #today .view-header, .bp-ipad-workspace #week .week-top { flex:none; margin-block:0 6px }
 .bp-ipad-workspace #week .week-top h1 { font-size:clamp(18px,2vw,28px); margin:0 }

@@ -50,6 +50,7 @@
     cancelFrame();
     const m=motion;motion=null;
     if(!m)return;
+    m.lens?.remove();
     if(m.timer)clearTimeout(m.timer);
     for(const animation of m.animations)animation.cancel();
     for(const {node,transform,priority} of m.panes){
@@ -68,7 +69,7 @@
     if(!motion)return;
     const {source,to}=motion;
     cleanup();
-    if(commit&&source.classList.contains('active'))tab(to);
+    if(commit&&source.classList.contains('active'))tab(to,{swiped:true});
   }
   function prepare(from,to,direction){
     if(motion)return;
@@ -79,10 +80,11 @@
     if(!rect.width)return;
     const easing=getComputedStyle(document.documentElement).getPropertyValue('--blueprint-motion-ease').trim()||'ease-out';
     const parentMinHeight=parent.style.minHeight;
-    parent.style.minHeight=Math.ceil(Math.max(parent.getBoundingClientRect().height,
-      source.offsetHeight))+'px';
+    const height=Math.max(parent.getBoundingClientRect().height,source.offsetHeight);
+    const lens=window.BlueprintGlass?.track(from,to);
+    parent.style.minHeight=Math.ceil(height)+'px';
     const current={
-      source,target,to,direction,width:rect.width,parent,parentMinHeight,easing,
+      source,target,to,direction,lens,width:rect.width,parent,parentMinHeight,easing,
       targetInert:target.inert,targetAria:target.getAttribute('aria-hidden'),
       panes:[source,target].map(node=>({node,transform:node.style.transform,
         priority:node.style.getPropertyPriority('transform')})),
@@ -113,6 +115,7 @@
     m.travel=travel;
     m.source.style.transform=translate(travel);
     m.target.style.transform=translate(travel-m.direction*m.width);
+    m.lens?.paint(Math.abs(travel)/m.width);
     debug.liveTranslation=travel;
   }
   function paintSoon(px){
@@ -139,6 +142,7 @@
       {transform:translate(m.travel-offset)}, {transform:translate(end-offset)}
     ],{duration,easing:m.easing,fill:'both'});
     m.animations.push(animate(m.source,0),animate(m.target,width));
+    m.lens?.settle(commit,duration,m.easing);
     const complete=()=>{if(motion===m)finish(commit);};
     m.animations[0].onfinish=complete;
     m.timer=setTimeout(complete,duration+75);

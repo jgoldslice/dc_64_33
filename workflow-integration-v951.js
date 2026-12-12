@@ -7,6 +7,82 @@
   const findTask=id=>state.tasks.find(t=>String(t.id)===String(id));
   const safeDate=value=>/^\d{4}-\d{2}-\d{2}$/.test(String(value||''))?String(value):'';
   const formatDate=value=>safeDate(value)?new Date(value+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}):'';
+  const progress=document.getElementById('bpTodayProgress');
+  const arc=document.getElementById('bpTodayArc');
+  const count=document.getElementById('bpTodayCount');
+  function updateTodayProgress(){
+    const today=localToday();
+    let done=0,total=0;
+    // Count each Today task once. A starred or overdue task can leave the
+    // list on checkoff; retain that win until tomorrow without saving a tally.
+    for(const task of state.tasks){
+      const dated=task.dueDate===today||task.scheduledDate===today;
+      const extra=task.priority||(task.dueDate&&task.dueDate<today);
+      if(!dated&&!(extra&&(!task.done||task.completedOn===today)))continue;
+      total++;
+      if(task.done)done++;
+    }
+    for(const habit of state.habits){
+      if(!isScheduled(habit,today))continue;
+      total++;
+      if(habit.days?.[today])done++;
+    }
+    const label=total?done+' of '+total+' done':'';
+    if(count.textContent===label)return;
+    progress.hidden=!total;
+    count.textContent=label;
+    progress.classList.toggle('is-complete',total>0&&done===total);
+    arc.style.strokeDashoffset=total?100-100*done/total:100;
+  }
+
+  // Read the original checkbox before save/render can reorder or remove its
+  // row. Only a successful direct checkoff invokes the returned callback.
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  let burst,sweep,pulse;
+  function stopCheckoff(){
+    burst?.remove();
+    burst=null;
+    sweep?.cancel();
+    pulse?.cancel();
+  }
+  reduced.addEventListener?.('change',stopCheckoff);
+  window.addEventListener('resize',stopCheckoff,{passive:true});
+  window.addEventListener('pagehide',stopCheckoff);
+  function prepareCheckoff(input,wasDone){
+    stopCheckoff();
+    if(!input.checked||wasDone||reduced.matches)return;
+    const box=input.getBoundingClientRect();
+    if(!box.width||!box.height)return;
+    const onToday=!!input.closest('#today');
+    const before=arc.style.strokeDashoffset;
+    return ()=>{
+      const advanced=onToday&&before!==arc.style.strokeDashoffset;
+      const finished=advanced&&progress.classList.contains('is-complete');
+      if(advanced){
+        sweep=arc.animate?.([{strokeDashoffset:before},{strokeDashoffset:arc.style.strokeDashoffset}],
+          {duration:420,easing:'cubic-bezier(.18,.78,.24,1)'});
+        pulse=progress.animate?.([{transform:'scale(1)'},{transform:finished?'scale(1.12)':'scale(1.05)',offset:.38},
+          {transform:'scale(1)'}],{duration:finished?540:320,easing:'ease-out'});
+      }
+      const mark=document.createElement('span');
+      mark.className='bp-check-burst'+(finished?' is-finale':'');
+      mark.setAttribute('aria-hidden','true');
+      mark.style.left=box.left+box.width/2+'px';
+      mark.style.top=box.top+box.height/2+'px';
+      const rays=finished?12:6;
+      mark.innerHTML='<svg viewBox="0 0 28 28"><path d="m7 14 5 5 9-10" pathLength="1"/></svg>'+
+        Array.from({length:rays},(_,i)=>'<i style="--angle:'+i*360/rays+'deg"></i>').join('');
+      mark.onanimationend=mark.onanimationcancel=e=>{
+        if(e.target!==mark)return;
+        mark.remove();
+        if(mark===burst)burst=null;
+      };
+      document.body.append(mark);
+      burst=mark;
+    };
+  }
+  window.BlueprintCheckoff={prepare:prepareCheckoff,cancel:stopCheckoff};
+
   function updateTask(task,fields){
     if(!task)return false;
     const before=Object.fromEntries(Object.keys(fields).map(k=>[k,task[k]]));
@@ -76,10 +152,10 @@
     quick.setAttribute('aria-label','Create in Blueprint');
     quick.hidden=true;
     quick.innerHTML='<p>Create</p>'+
-      '<button type="button" data-bp-quick-kind="task"><span aria-hidden="true">☑</span>Task</button>'+
-      '<button type="button" data-bp-quick-kind="event"><span aria-hidden="true">▦</span>Event</button>'+
-      '<button type="button" data-bp-quick-kind="habit"><span aria-hidden="true">◎</span>Habit</button>'+
-      '<button type="button" data-bp-quick-kind="goal"><span aria-hidden="true">☆</span>Goal</button>';
+      '<button type="button" data-bp-quick-kind="task"><svg class="icon" aria-hidden="true"><use href="#i-nav-plan"/></svg>Task</button>'+
+      '<button type="button" data-bp-quick-kind="event"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Event</button>'+
+      '<button type="button" data-bp-quick-kind="habit"><svg class="icon" aria-hidden="true"><use href="#i-habit"/></svg>Habit</button>'+
+      '<button type="button" data-bp-quick-kind="goal"><svg class="icon" aria-hidden="true"><use href="#i-goal"/></svg>Goal</button>';
     document.body.append(quick);
     const hideQuick=(focus=false)=>{
       if(quick.hidden)return;
@@ -92,10 +168,12 @@
       quickTrigger.setAttribute('aria-expanded','true');
       const r=quickTrigger.getBoundingClientRect(),width=Math.min(240,innerWidth-24);
       quick.style.width=width+'px';
-      const preferred=quickTrigger.classList.contains('bp-quick-in-rail')?r.right+8:r.right-width;
+      const inRail=quickTrigger.classList.contains('bp-quick-in-rail');
+      quick.style.transformOrigin=inRail?'left 22px':'calc(100% - 22px) top';
+      const preferred=inRail?r.right+8:r.right-width;
       quick.style.left=Math.max(12,Math.min(preferred,innerWidth-width-12))+'px';
-      const top=quickTrigger.classList.contains('bp-quick-in-rail')?r.top:r.bottom+7;
-      quick.style.top=Math.max(12,Math.min(top,innerHeight-quick.getBoundingClientRect().height-12))+'px';
+      const top=inRail?r.top:r.bottom+7;
+      quick.style.top=Math.max(12,Math.min(top,innerHeight-quick.offsetHeight-12))+'px';
       quick.querySelector('[data-bp-quick-kind]')?.focus({preventScroll:true});
     };
     window.addEventListener('resize',()=>hideQuick());
@@ -142,7 +220,7 @@
         ' <small>'+esc(formatDate(next.scheduledDate||next.dueDate))+'</small></button></div>':'');
     const goalRows=goals.map(g=>{
       const steps=g.actions||[],done=steps.filter(a=>a.done).length;
-      return '<button type="button" class="v951-connection" data-edit-goal="'+esc(g.id)+'"><span aria-hidden="true">◎</span><span>'+esc(g.title)+'</span><small>'+done+'/'+steps.length+' steps</small></button>';
+      return '<button type="button" class="v951-connection" data-edit-goal="'+esc(g.id)+'"><svg class="icon" aria-hidden="true"><use href="#i-habit"/></svg><span>'+esc(g.title)+'</span><small>'+done+'/'+steps.length+' steps</small></button>';
     });
     const habitRows=habits.map(h=>{
       const week=habitWeekSummary(h);
@@ -188,9 +266,11 @@
   const previousRender=render;
   render=function(...args){
     const result=previousRender(...args);
+    updateTodayProgress();
     if(v6ProjectTab==='overview'&&v6Project())
       window.v919RenderProjectOverview?.(v6Project());
     return result;
   };
+  updateTodayProgress();
   if(v6ProjectTab==='overview'&&v6Project())window.v919RenderProjectOverview?.(v6Project());
 })();
