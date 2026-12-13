@@ -1,7 +1,8 @@
 const {test,expect}=require('@playwright/test');
-test.use({isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
+test.use({isMobile:true,hasTouch:true,serviceWorkers:'block'});
 for(const [device,width,height] of [['phone',390,844],['pad',1194,834],['ipad',1194,834],['ipad-portrait',834,1194]]){
   test('workspace preview on '+device,async({page},info)=>{
+    await page.emulateMedia({reducedMotion:'reduce'});
     await page.setViewportSize({width,height});
     if(device.startsWith('ipad'))await page.addInitScript(()=>{
       Object.defineProperty(navigator,'platform',{value:'MacIntel'});
@@ -19,15 +20,19 @@ for(const [device,width,height] of [['phone',390,844],['pad',1194,834],['ipad',1
       state.appearance='light';state=normalize(state);save(true);render();v6Render();
     });
     async function shot(name){
-      await page.evaluate(()=>document.fonts.ready);
+      await page.evaluate(async()=>{
+        await document.fonts.ready;
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+      });
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(4);
-      const data=await page.screenshot({type:'jpeg',quality:60,path:info.outputPath(device+'-'+name+'.jpg')});
-      if(process.env.GITHUB_HEAD_REF==='design/renaissance')console.log('DESIGN-'+device+'-'+name+' '+data.toString('base64')+' ENDIMAGE');
+      const data=await page.screenshot({animations:'disabled',type:'jpeg',quality:60,path:info.outputPath(device+'-'+name+'.jpg')});
+      if(process.env.GITHUB_HEAD_REF==='design/renaissance'||process.env.BLUEPRINT_VISUAL_LOG==='1')console.log('DESIGN-'+device+'-'+name+' '+data.toString('base64')+' ENDIMAGE');
     }
     await shot('today');
     if(device==='phone'){
       await page.locator('#bpTodayProgress').click();
       await expect(page.locator('.bp-week-result')).toContainText('1 of 3');
+      await expect(page.locator('#bpSheet')).toHaveCSS('opacity','1');
       await shot('history');
       await page.locator('#bpSheet .primary-button').click();
     }
