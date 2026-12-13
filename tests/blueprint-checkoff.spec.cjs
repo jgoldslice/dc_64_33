@@ -33,7 +33,7 @@ const ordinary={count:1,finale:false,decorative:true,anchored:true};
 
 test('Today counts each obligation once and celebrates the last saved checkoff, without replay',async({page})=>{
   await page.setViewportSize({width:320,height:667});
-  const counter=page.getByRole('status',{name:"Today's tasks and habits"});
+  const counter=page.getByRole('button',{name:/View four weeks of progress/});
   const task=page.locator('#v77TodayPriorities [data-task-check="report"]');
   const habit=page.locator('#todayHabits [data-habit-check="guitar"]');
   await expect(counter).toHaveText('0 of 2 done');
@@ -120,4 +120,45 @@ test('failed planner saves never play success feedback or bypass task rollback',
   expect(await checkoff(page.locator('#todayHabits [data-habit-check="guitar"]'))).toBeNull();
   await expect(page.locator('#canvasSaveWarning')).toBeVisible();
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem(STORAGE_KEY)).habits[0].days)).toEqual({});
+});
+
+test('history counts recorded dates, excludes future work and preserves the planner',async({page})=>{
+  const before=await page.evaluate(()=>{
+    state.tasks.push({id:'legacy',title:'No date',done:true,dueDate:localToday()});
+    state.tasks.push({id:'future',title:'Future',done:true,completedOn:iso(plusDays(new Date(),1))});
+    state.tasks[0].done=true;state.tasks[0].completedOn=localToday();
+    state.habits[0].days[localToday()]=true;
+    render();
+    return JSON.stringify(state);
+  });
+  await page.locator('#bpTodayProgress').click();
+  await expect(page.locator('.bp-history-row')).toHaveCount(5);
+  await expect(page.locator('.bp-history-row').last().locator('span')).toHaveText(['This week','1','1']);
+  await page.locator('#bpSheet .primary-button').click();
+  await expect(page.locator('#bpSheet')).toHaveCount(0);
+  expect(await page.evaluate(()=>JSON.stringify(state))).toBe(before);
+});
+
+test('haptic bridge is optional, opt-out prevents feedback and history still advances',async({page})=>{
+  await page.evaluate(()=>{
+    window.calls=[];
+    window.Capacitor={...window.Capacitor,isPluginAvailable:n=>n==='BlueprintFeedback',nativePromise:async(n,m,d)=>calls.push([n,m,d.finished])};
+  });
+  await page.locator('#v77TodayPriorities [data-task-check="report"]').check();
+  expect(await page.evaluate(()=>calls)).toEqual([['BlueprintFeedback','complete',false]]);
+  await page.evaluate(()=>{state.appStyle={feedback:false};});
+  expect(await checkoff(page.locator('#todayHabits input'))).toBeNull();
+  await expect(page.locator('#bpTodayProgress')).toHaveText('2 of 2 done');
+  expect(await page.evaluate(()=>calls.length)).toBe(1);
+});
+
+test('keyboard Quick Add opens from the dashboard and leaves text entry alone',async({page})=>{
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#bpQuickAddMenu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#bpQuickAddMenu')).toBeHidden();
+  await page.locator('#today [data-open="event"]').click();
+  await page.locator('#modalFields input[name="title"]').focus();
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#bpQuickAddMenu')).toBeHidden();
 });

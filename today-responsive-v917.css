@@ -105,7 +105,7 @@
   #today.view.active{min-height:0;display:block}
   #today > .stack.v917-today-grid{
     grid-template-columns:minmax(0,1fr)!important;
-    grid-template-areas:"schedule" "habits" "priorities" "projects"!important;
+    grid-template-areas:"priorities" "schedule" "habits" "projects"!important;
   }
   #today > .stack.v917-today-grid > .card{max-height:none;min-height:0}
   #today .v917-card-body{max-height:none;overflow:visible}

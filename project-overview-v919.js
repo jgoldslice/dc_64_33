@@ -84,6 +84,18 @@
       if(unavailable){const hint=document.createElement('small');hint.textContent='Open to view full page';button.append(hint);}
     }
   }
+  // Task and habit edits cannot change notebook pixels or Library URLs.
+  // Keep in-flight rasterization alive and leave existing previews mounted.
+  function renderTodos(project){
+    const tasks=byId('v919TodoPreview');
+    const actions=Array.isArray(project.actions)?project.actions:[];
+    const shown=[...actions.filter(a=>!a.done),...actions.filter(a=>a.done)].slice(0,4);
+    tasks.innerHTML=shown.length
+      ?shown.map(a=>{const task=v6LinkedTask(project,a);return '<div class="v919-todo-row '+(a.done?'is-done':'')+'"><input type="checkbox" data-v919-check="'+xss(a.id)+'" id="v919Task-'+xss(a.id)+'" aria-label="Complete '+xss(a.title)+'" '+(a.done?'checked':'')+'><label for="v919Task-'+xss(a.id)+'">'+xss(a.title)+'</label><button type="button" class="bp-project-priority" data-v6-priority="'+xss(a.id)+'" aria-pressed="'+!!task?.priority+'" aria-label="'+(task?.priority?'Remove priority from ':'Make priority: ')+xss(a.title)+'">'+(task?.priority?'★':'☆')+'</button></div>';}).join('')
+        +'<p class="v919-todo-count">'+actions.filter(a=>!a.done).length+' remaining · '+actions.filter(a=>a.done).length+' completed</p>'
+      :'<p class="muted small">No to-dos yet. Add one below.</p>';
+  }
+  window.v919RenderProjectTodos=renderTodos;
   function renderPreview(project){
     releasePreviews();
     if(!project)return;
@@ -111,12 +123,7 @@
       }})();
     }
 
-    const actions=Array.isArray(project.actions)?project.actions:[];
-    const shown=[...actions.filter(a=>!a.done),...actions.filter(a=>a.done)].slice(0,4);
-    tasks.innerHTML=shown.length
-      ?shown.map(a=>{const task=v6LinkedTask(project,a);return '<div class="v919-todo-row '+(a.done?'is-done':'')+'"><input type="checkbox" data-v919-check="'+xss(a.id)+'" id="v919Task-'+xss(a.id)+'" aria-label="Complete '+xss(a.title)+'" '+(a.done?'checked':'')+'><label for="v919Task-'+xss(a.id)+'">'+xss(a.title)+'</label><button type="button" class="bp-project-priority" data-v6-priority="'+xss(a.id)+'" aria-pressed="'+!!task?.priority+'" aria-label="'+(task?.priority?'Remove priority from ':'Make priority: ')+xss(a.title)+'">'+(task?.priority?'★':'☆')+'</button></div>';}).join('')
-        +'<p class="v919-todo-count">'+actions.filter(a=>!a.done).length+' remaining · '+actions.filter(a=>a.done).length+' completed</p>'
-      :'<p class="muted small">No to-dos yet. Add one below.</p>';
+    renderTodos(project);
     // The preview is a window onto the actual Library order, not an
     // independently sorted image collection. Links count toward the same cap.
     const items=(Array.isArray(project.library)?project.library:[]).slice(0,3);
@@ -252,7 +259,7 @@
         pendingCapture=null;byId('v919CaptureSave').textContent='Save to Library';
         status('Saved.');
         capture.hidden=true;capture.classList.remove('open');
-        v6Render();renderPreview(currentProject());
+        v6Render();
       }else status('Your resource is retained in memory. Keep Blueprint open and retry the save.',true);
       return;
     }
@@ -298,7 +305,7 @@
         }
       }
       capture.hidden=true;capture.classList.remove('open');
-      v6Render();renderPreview(currentProject());
+      v6Render();
     }catch(error){
       status('Could not save resource: '+error.message,true);
     }finally{button.disabled=false;}
@@ -348,8 +355,7 @@
       x.checked=previous;
     }
     v6RenderActions(p);
-    render();
-    renderPreview(p);
+    render('tasks');
     if(saved)showCheckoff?.();
   });
   byId('v919QuickTodo').addEventListener('submit',e=>{
@@ -362,9 +368,9 @@
     if(!save(true)){
       // Retain the new action in memory so the save-warning Retry or a
       // recovery export can rescue it; never discard a user's typed to-do.
-      input.value='';v6RenderActions(p);renderPreview(p);render('tasks');return;
+      input.value='';v6RenderActions(p);render('tasks');return;
     }
-    input.value='';v6RenderActions(p);renderPreview(p);render('tasks');
+    input.value='';v6RenderActions(p);render('tasks');
   });
   byId('v919CaptureSave').addEventListener('click',saveCapture);
   for(const name of ['v919CaptureClose','v919CaptureCancel'])

@@ -3,9 +3,13 @@
 (function(){
   const board=document.querySelector('#today > .v917-today-grid');
   if(!board||!window.BlueprintCardReorder)return;
+  const compact=matchMedia('(max-width:649px),(max-height:599px)');
+  const wideOrder=['schedule','habits','priorities','projects'];
+  const phoneOrder=['priorities','schedule','habits','projects'];
   const reorder=window.BlueprintCardReorder({
     board,
-    names:['schedule','habits','priorities','projects'],
+    names:wideOrder,
+    defaultOrder:()=>compact.matches?phoneOrder:wideOrder,
     // Saved five-card orders remain readable; the removed Tasks ID is ignored.
     dataset:'bpTodayCard',
     selector:id=>'.v917-'+id,
@@ -24,6 +28,7 @@
   });
   if(!reorder)return;
   reorder.sync(state.todayCardOrder);
+  compact.addEventListener('change',()=>reorder.sync(state.todayCardOrder));
   // Imports replace the planner in place.
   const importBackup=window.v74ImportBackup;
   if(typeof importBackup==='function'){
