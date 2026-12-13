@@ -1110,9 +1110,9 @@ function renderTaskSections(today=localToday()){
   if($('taskArchive').open)renderArchivedTasks(archived,rankMap);
 }
 function renderHabitSections(today=localToday(),start=selectedWeek){
-  const scheduled=state.habits.filter(h=>isScheduled(h,localToday()));
+  const scheduled=state.habits.filter(h=>isScheduled(h,today));
   const habitScroll=$('todayHabits').scrollTop;
-  $('todayHabits').innerHTML=scheduled.length?scheduled.map(h=>`<div class="habit-today"><button type="button" class="bp-habit-jump" data-bp-jump-habit="${esc(h.id)}" aria-label="Find ${esc(h.title)} in Plan">${habitCaption(h)}</button><label class="bp-habit-check-label">${habitToggle(h,localToday())}</label></div>`).join(''):'<p class="empty">No habits scheduled today.</p>';
+  $('todayHabits').innerHTML=scheduled.length?scheduled.map(h=>`<div class="habit-today"><button type="button" class="bp-habit-jump" data-bp-jump-habit="${esc(h.id)}" aria-label="Find ${esc(h.title)} in Plan">${habitCaption(h)}</button><label class="bp-habit-check-label">${habitToggle(h,today)}</label></div>`).join(''):'<p class="empty">No habits scheduled today.</p>';
   $('todayHabits').scrollTop=habitScroll;
   $('weekHabits').innerHTML=state.habits.length?habitTable(start):'<p class="empty">Add a habit to track your week.</p>';
   $('habitsWeekTitle').textContent=`${format(start)} – ${format(plusDays(start,6))}`;
@@ -1996,7 +1996,7 @@ function v6SetProjectPriority(p,a){
   if(!task)return;
   task.priority=!task.priority;
   task.priorityRank=task.priority?Math.max(0,...state.tasks.filter(t=>t.priority).map(t=>t.priorityRank||0))+1:0;
-  save();render('tasks');v6RenderActions(p);window.v919RenderProjectOverview?.(p);
+  save();render('tasks');v6RenderActions(p);
 }
 function v6Normalize(){
   if(!Array.isArray(state.projects))state.projects=[];

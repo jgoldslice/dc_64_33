@@ -98,7 +98,6 @@
       return false;
     }
     render('tasks');
-    window.v919RenderProjectOverview?.(v6Project());
     return true;
   }
   document.addEventListener('click',e=>{
@@ -267,8 +266,14 @@
   render=function(...args){
     const result=previousRender(...args);
     updateTodayProgress();
-    if(v6ProjectTab==='overview'&&v6Project())
-      window.v919RenderProjectOverview?.(v6Project());
+    const project=v6Project();
+    if(v6ProjectTab==='overview'&&project){
+      const scope=args[0];
+      if(scope==='tasks'||scope==='habits'){
+        if(scope==='tasks')window.v919RenderProjectTodos(project);
+        projectPulse(project);
+      }else window.v919RenderProjectOverview?.(project);
+    }
     return result;
   };
   updateTodayProgress();
