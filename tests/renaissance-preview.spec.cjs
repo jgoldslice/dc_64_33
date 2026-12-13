@@ -21,16 +21,13 @@ for(const [device,width,height] of [['phone',390,844],['pad',1194,834]]){
       console.log('DESIGN-'+device+'-'+name+' '+data.toString('base64')+' ENDIMAGE');
     }
     await shot('today');
-    if(!await page.locator('#bpEnvironments').count()){
-      const common=':root body h1,:root body .card h2,:root body .brand{font:600 18px system-ui!important}';
-      const a=await page.addStyleTag({content:common+':root{--bg:#f2f5f9;--surface:white;--ink:#122c4a;--primary:#265aa8;--primary-ui:#265aa8;--secondary:#059487;--line:#e2e8f0}body .view .card{border:none!important;box-shadow:0 6px 19px #22416d0d!important;border-radius:20px!important}body #today .v917-priorities{background:#e3efff!important}'});
-      await shot('porcelain');await a.evaluate(el=>el.remove());
-      await page.addStyleTag({content:':root{--bg:#fcf6eb;--surface:#fcf6eb;--ink:#342a22;--primary:#915624;--primary-ui:#854117;--secondary:#917350}body .view .card{border:0!important;border-top:2px solid #a86030!important;box-shadow:none!important;border-radius:0!important}'});
-      await shot('ledger');
-    }else{
-      await page.locator('#paletteLauncher').click();await shot('themes');
-      await page.locator('[data-environment="forest"]').first().click();
-      await page.locator('#closeCustomize').click();await page.locator('.bottom-nav [data-tab="week"]').click();await shot('week');
-    }
+    await page.getByRole('button',{name:'Customize colors',exact:true}).click();await shot('themes');
+    await page.locator('[data-environment="forest"]').click();
+    await page.locator('#closeCustomize').click();
+    await page.locator('.bottom-nav [data-tab="week"]').click();await shot('week');
+    await page.locator('#wbWeekLaunch').click();await shot('review');
+    await page.locator('[data-wb-close]').click();
+    await page.evaluate(()=>{state.appearance='dark';applyTheme();tab('brainstorm');v6OpenProject('p0');});
+    await shot('studio');
   });
 }

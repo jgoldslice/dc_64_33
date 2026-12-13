@@ -14,28 +14,35 @@ async function seed(page){
 }
 async function settings(page){
   await page.getByRole('button',{name:'Customize colors',exact:true}).click();
-  await expect(page.locator('#bpAppStylePreset')).toBeVisible();
+  await expect(page.locator('#bpEnvironments')).toBeVisible();
 }
-async function select(page,preset){await settings(page);await page.locator('#bpAppStylePreset').selectOption(preset);await page.locator('#closeCustomize').click();}
+async function select(page,preset){
+  // Simulate a saved preference from a pre-Renaissance installation.
+  await page.evaluate(preset=>{state.appStyle={preset};save(true);applyTheme();},preset);
+}
 async function project(page){await page.locator('.bottom-nav [data-tab="brainstorm"]').click();await page.locator('[data-v6-project="style-project"]').click();}
 async function data(page){return page.evaluate(()=>JSON.stringify({projects:state.projects,tasks:state.tasks,events:state.events,primary:state.primary,secondary:state.secondary}));}
 
-test('style and independent font/color/corner choices persist without changing planner contents; fonts work offline',async({page})=>{
+test('environment selection is reversible, keeps custom colors and preserves offline legacy fonts',async({page})=>{
   await seed(page);await settings(page);
   expect(await page.evaluate(()=>state.appStyle)).toBeUndefined();
   const before=await data(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.route('https://**',route=>route.abort());
-  await expect(page.locator('#bpAppStylePreset option')).toHaveCount(12);
-  await page.locator('#bpAppStylePreset').selectOption('studio-pop');
-  await page.locator('#bpAppStyleFont').selectOption('fraunces');
-  await page.locator('#bpAppStyleCards').selectOption('soft');
-  await page.locator('#bpAppStyleRadius').fill('9');await page.locator('#bpAppStyleRadius').dispatchEvent('change');
-  await page.locator('#bpAppStylePreset').selectOption('draft-electric');
-  expect(await data(page)).toBe(before);
+  await expect(page.locator('#bpEnvironments button')).toHaveCount(5);
+  await expect(page.locator('#bpAppStyleFont')).toHaveCount(0);
+  const legacy={preset:'draft-electric',font:'fraunces',cards:'soft',radius:9};
+  await page.evaluate(old=>{state.appStyle=old;save(true);applyTheme();},legacy);
+  await expect(page.locator('html')).toHaveAttribute('data-app-style',legacy.preset);
+  await page.locator('[data-environment="forest"]').click();
+  await expect(page.locator('#bpCustomPalette')).not.toBeChecked();
+  await page.locator('#bpCustomPalette').check();
   await page.reload();await settings(page);
-  await expect(page.locator('#bpAppStylePreset')).toHaveValue('draft-electric');
-  await expect(page.locator('#bpAppStyleFont')).toHaveValue('fraunces');await expect(page.locator('#bpAppStyleCards')).toHaveValue('soft');
-  await expect(page.locator('#bpAppStyleRadius')).toHaveValue('9');
+  await expect(page.locator('html')).toHaveAttribute('data-landscape','forest');
+  await expect(page.locator('#bpCustomPalette')).toBeChecked();
+  expect(await page.evaluate(()=>document.documentElement.style.getPropertyValue('--primary'))).toBe('#6938ef');
+  await page.locator('#bpPreviousStyle').click();
+  await expect(page.locator('html')).toHaveAttribute('data-app-style',legacy.preset);
+  expect(await page.evaluate(()=>state.appStyle)).toMatchObject(legacy);
   expect(await page.evaluate(async()=>{
     for(const name of ['BP Fraunces','BP Manrope','BP Space Grotesk','BP Outfit']){
       const faces=await document.fonts.load('20px "'+name+'"');
@@ -43,9 +50,36 @@ test('style and independent font/color/corner choices persist without changing p
     }
     return true;
   })).toBe(true);
-  await page.locator('#bpAppStyleDefaults').click();
-  await expect(page.locator('#bpAppStyleFont')).toHaveValue('style');await expect(page.locator('#bpAppStyleRadius')).toHaveValue('3');
   expect(await data(page)).toBe(before);expect(errors).toEqual([]);
+});
+
+test('all five environments repaint in both modes with legible ink and no planner edits',async({page})=>{
+  await seed(page);await settings(page);
+  const before=await data(page),surfaces=new Set();
+  for(const mode of ['dark','light']){
+    await page.locator('[data-appearance="'+mode+'"]').click();
+    for(const name of ['blueprint','forest','mountain','ocean','solar']){
+      const choice=page.locator('[data-environment="'+name+'"]');
+      await choice.click();
+      await expect(choice).toHaveAttribute('aria-pressed','true');
+      const result=await page.evaluate(()=>{
+        const style=getComputedStyle(document.documentElement);
+        const read=k=>style.getPropertyValue('--'+k).trim();
+        function lum(hex){
+          const c=hex.slice(1).match(/../g).map(v=>parseInt(v,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
+          return .2126*c[0]+.7152*c[1]+.0722*c[2];
+        }
+        const bg=lum(read('surface'));
+        return {surface:read('surface'),ratios:['ink','muted','primary','secondary'].map(k=>{
+          const value=lum(read(k));return (Math.max(value,bg)+.05)/(Math.min(value,bg)+.05);
+        })};
+      });
+      expect(Math.min(...result.ratios)).toBeGreaterThanOrEqual(4.5);
+      surfaces.add(result.surface);
+    }
+  }
+  expect(surfaces.size).toBe(10);
+  expect(await data(page)).toBe(before);
 });
 
 test('every preset styles the actual Week, Tasks and Project cards in both appearances without tinting note paper',async({page})=>{
@@ -94,7 +128,7 @@ test('full-color card text remains readable for white, black and saturated custo
   expect(Math.min(...results)).toBeGreaterThanOrEqual(4.5);
 });
 
-test('optional preferences survive full backup and restore; legacy backups return to Original',async({page})=>{
+test('optional preferences survive full backup and restore; backups without a style use Blueprint',async({page})=>{
   await seed(page);await select(page,'paper-cut');
   const restored=await page.evaluate(async()=>{
     const archive=JSON.parse(await (await v74BuildCompleteBackup()).text());
@@ -109,22 +143,22 @@ test('optional preferences survive full backup and restore; legacy backups retur
     archive.stateSha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(archive.state)))),b=>b.toString(16).padStart(2,'0')).join('');
     if(!await v74ImportBackup(new Blob([JSON.stringify(archive)])))throw Error('Import failed');
     return {style:document.documentElement.dataset.appStyle,enabled:document.documentElement.classList.contains('bp-styled')};
-  })).toEqual({style:'original',enabled:false});
+  })).toEqual({style:'blueprint',enabled:false});
 });
 
 test('failed saves and unknown style preferences cannot replace the current style or planner',async({page})=>{
   await seed(page);await settings(page);const before=await data(page);
   await page.evaluate(()=>{const original=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==='jgold-planner-v1')throw Error('Simulated unavailable storage');return original.call(this,key,value);};});
-  await page.locator('#bpAppStylePreset').selectOption('prism');
-  await expect(page.locator('#bpAppStyleStatus')).toContainText('not saved');
-  expect(await page.evaluate(()=>document.documentElement.dataset.appStyle)).toBe('original');expect(await data(page)).toBe(before);
+  await page.locator('[data-environment="ocean"]').click();
+  await expect(page.locator('#bpAppStyleStatus')).toContainText('Could not save');
+  expect(await page.evaluate(()=>document.documentElement.dataset.appStyle)).toBe('blueprint');expect(await data(page)).toBe(before);
   await page.evaluate(()=>{state.appStyle={preset:'__proto__',font:'url(unsafe)',radius:999,cards:'invalid'};BlueprintAppStyle.apply();});
-  expect(await page.evaluate(()=>document.documentElement.dataset.appStyle)).toBe('original');
+  expect(await page.evaluate(()=>document.documentElement.dataset.appStyle)).toBe('blueprint');
 });
 
 test('style controls and populated screens fit small phones and iPad widths',async({page})=>{
   test.setTimeout(120000);await seed(page);await project(page);
-  for(const preset of ['studio-pop','paper-cut','playroom']){
+  for(const preset of ['studio-pop','paper-cut','playroom',null]){
     for(const width of [320,390,834,1194]){
       await page.setViewportSize({width,height:950});
       await expect.poll(() => page.locator('html').evaluate(root =>
@@ -141,4 +175,20 @@ test('style controls and populated screens fit small phones and iPad widths',asy
       await page.locator('#closeCustomize').click();
     }
   }
+});
+
+test('task and habit renders keep notebook canvases alive and project progress current',async({page})=>{
+  await seed(page);await project(page);
+  const counts=await page.evaluate(()=>{
+    const canvas=document.querySelector('#v919NotesPreview canvas');
+    if(!canvas)throw Error('Expected a mounted preview');
+    let replaced=0;
+    for(let i=0;i<20;i++){
+      state.tasks[0].done=i%2===1;
+      render('tasks');render('habits');
+      if(canvas!==document.querySelector('#v919NotesPreview canvas'))replaced++;
+    }
+    return {replaced,done:document.querySelector('#v951ProjectPulse strong').textContent};
+  });
+  expect(counts).toEqual({replaced:0,done:'1 / 1'});
 });

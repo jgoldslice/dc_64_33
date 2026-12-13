@@ -425,14 +425,14 @@
     <section class="view active" id="today" aria-labelledby="todayTitle">
       <div class="view-header v99-today-heading">
         <h1 id="todayTitle">Today</h1>
-        <span id="bpTodayProgress" role="status" aria-label="Today's tasks and habits" hidden>
+        <button type="button" id="bpTodayProgress" aria-haspopup="dialog" title="View four weeks of progress" hidden>
           <svg viewBox="0 0 28 28" aria-hidden="true">
             <circle cx="14" cy="14" r="11" stroke="var(--line)"/>
             <circle id="bpTodayArc" cx="14" cy="14" r="11" pathLength="100" stroke-dasharray="100" transform="rotate(-90 14 14)"/>
             <path d="m9 14 3.5 3.5 6.5-7"/>
           </svg>
-          <span id="bpTodayCount"></span>
-        </span>
+          <span id="bpTodayCount" role="status"></span>
+        </button>
       </div>
       <div class="stack v917-today-grid" aria-label="Today dashboard">
         <section class="card focus-card" hidden aria-hidden="true"><div class="card-heading"><h2><svg class="icon"><use href="#i-goal"/></svg> Today's Focus</h2><span class="focus-pencil" aria-hidden="true">✎</span></div><p class="focus-prompt">What small thing deserves my best effort today?</p><textarea class="focus-answer focus-notebook" id="todayFocus" aria-label="Write today's focus" maxlength="180" rows="3"></textarea></section>
@@ -549,24 +549,21 @@
         <section class="card"><div class="card-heading"><h2>Saved Ideas</h2><span class="muted" id="ideaCount"></span></div><div id="ideasList"></div></section>
       </div>
     </section>
-    <section class="view" id="customize" aria-labelledby="customTitle"><div class="view-header"><div><div class="eyebrow">Your colors</div><h1 id="customTitle">Customize</h1></div><button type="button" class="text-button" id="closeCustomize">Done</button></div><div class="stack">
+    <section class="view" id="customize" aria-labelledby="customTitle"><div class="view-header"><div><h1 id="customTitle">Customize</h1></div><button type="button" class="text-button" id="closeCustomize">Done</button></div><div class="stack">
       <section class="card"><div class="card-heading"><h2>Appearance</h2></div><div class="segmented" role="group" aria-label="Appearance mode"><button data-appearance="light">Light</button><button data-appearance="dark">Dark</button><button data-appearance="system">System</button></div></section>
       <section class="card" id="bpAppStylePanel" aria-labelledby="bpAppStyleHeading">
-        <div class="card-heading"><h2 id="bpAppStyleHeading">App style</h2></div>
-        <p class="bp-style-description">Choose a look, then make it yours. Styles keep your primary and secondary colors.</p>
+        <div class="card-heading"><h2 id="bpAppStyleHeading">Environment</h2></div>
+        <div id="bpEnvironments" role="group" aria-labelledby="bpAppStyleHeading"></div>
         <div class="bp-style-fields">
-          <label>Style<select id="bpAppStylePreset" aria-label="App style"></select></label>
-          <label>Heading font<select id="bpAppStyleFont" aria-label="Heading font"></select></label>
-          <label>Card colors<select id="bpAppStyleCards" aria-label="Card colors"><option value="style">Use style setting</option><option value="soft">Soft color</option><option value="vivid">Full color</option></select></label>
-          <label class="bp-style-radius"><span>Card corners <output id="bpAppStyleRadiusValue" for="bpAppStyleRadius">19 px</output></span><input id="bpAppStyleRadius" type="range" min="0" max="30" step="1" aria-label="Card corners"></label>
+          <label class="inline-check"><input type="checkbox" id="bpCustomPalette"> Use my colors</label>
+          <label class="inline-check"><input type="checkbox" id="bpFeedback"> Completion feedback</label>
           <label class="bp-style-radius" id="bpGlassOpacityControl">
             <span>Tab Bar Opacity <output id="bpGlassOpacityValue" for="bpGlassOpacity" aria-hidden="true">48%</output></span>
             <input id="bpGlassOpacity" type="range" min="0" max="100" step="1" value="48" aria-label="Tab Bar Opacity">
             <small id="bpGlassOpacityNotice" hidden>Your display settings use an opaque tab bar.</small>
           </label>
         </div>
-        <div class="bp-style-preview" aria-label="Style preview"><div><strong>Weekly Focus</strong><small>Primary color</small></div><div><strong>Top Priorities</strong><small>Secondary color</small></div></div>
-        <div class="bp-style-footer"><p data-bp-style-preview-name>Original</p><button type="button" class="text-button" id="bpAppStyleDefaults">Use style defaults</button></div>
+        <button type="button" class="text-button" id="bpPreviousStyle" hidden>Use previous style</button>
         <p id="bpAppStyleStatus" role="status" aria-live="polite"></p>
       </section>
       <section class="card"><h2>Primary Color</h2><p class="color-selection" id="primaryColorName" aria-live="polite"></p><div class="swatches" id="primarySwatches"></div><label class="color-input">Custom color <input type="color" id="primaryCustom" aria-label="Custom primary color"></label></section>
@@ -1023,7 +1020,24 @@ function taskRow(t,rankMap=null,compactPreview=false,todayPreview=false){
     </div>
   </div>`;
 }
-function eventRow(e){return `<div class="entry event"><span class="time">${timeText(e.time)}</span><span class="time-dot" aria-hidden="true"></span><span class="entry-text">${esc(e.title)}</span><button class="edit-small" data-edit-event="${e.id}" aria-label="Edit ${esc(e.title)}">Edit</button></div>`;}
+var nextEventTimer;
+function highlightNextEvent(){
+  clearTimeout(nextEventTimer);
+  const now=new Date(),time=pad(now.getHours())+':'+pad(now.getMinutes());
+  const events=$('todayGlance').querySelectorAll('[data-start]');
+  let next;
+  for(const row of events){
+    const upcoming=!next&&row.dataset.start>=time&&/^\d\d:\d\d$/.test(row.dataset.start);
+    if(upcoming)next=row;
+    if(upcoming)row.setAttribute('aria-current','time');
+    else row.removeAttribute('aria-current');
+  }
+  if(next){
+    const end=new Date(localToday()+'T'+next.dataset.start+':00').getTime()+60000;
+    if(end>now.getTime())nextEventTimer=setTimeout(highlightNextEvent,end-now.getTime());
+  }
+}
+function eventRow(e){return `<div class="entry event" data-start="${esc(e.time)}"><span class="time">${timeText(e.time)}</span><span class="time-dot" aria-hidden="true"></span><span class="entry-text">${esc(e.title)}</span><button class="edit-small" data-edit-event="${e.id}" aria-label="Edit ${esc(e.title)}">Edit</button></div>`;}
 function habitGoal(h){return state.goals.find(g=>String(g.id)===String(h.goalId||''));}
 function habitCaption(h){const goal=habitGoal(h);return `<span class="bp-habit-label"><span>${esc(h.title)}</span>${goal?`<small class="bp-habit-goal">${esc(goal.title)}</small>`:''}</span>`;}
 function habitWeekSummary(h){const monday=iso(startOfWeek(new Date()));let done=0,scheduled=0;for(let i=0;i<7;i++){const date=iso(plusDays(new Date(monday+'T12:00:00'),i));if(isScheduled(h,date)){scheduled++;if(h.days?.[date])done++;}}const requested=Number(h.weeklyTarget),target=h.weeklyTarget!=null&&Number.isInteger(requested)&&requested>=1&&requested<=scheduled?requested:scheduled;return target?done+' / '+target+' this week':'No days scheduled';}
@@ -1041,12 +1055,14 @@ function dayLines(date){
   const check=t=>`<label class="bp-cal-task-check"><input type="checkbox" data-task-check="${esc(t.id)}" aria-label="Complete ${esc(t.title)}" ${t.done?'checked':''}></label>`;
   const taskTitle=t=>`<button type="button" class="bp-cal-task-title" data-bp-jump-task="${esc(t.id)}" aria-label="Find ${esc(t.title)} in Plan">${esc(t.title)}</button>`;
   const limit=7,total=scheduled.length+due.length;
+  const complete=scheduled.concat(due).filter(t=>t.done).length;
+  const meter=total?'<span class="bp-day-meter" role="img" aria-label="'+complete+' of '+total+' tasks complete" style="--fill:'+100*complete/total+'%"></span>':'';
   const shown=[
     ...scheduled.slice(0,limit).map(t=>`<div class="day-line bp-cal-task ${t.done?'bp-cal-task-completed':''}">${check(t)}<span class="when">${timeText(t.scheduledTime)}</span>${taskTitle(t)}</div>`),
     ...due.slice(0,Math.max(0,limit-scheduled.length)).map(t=>`<div class="day-line bp-cal-due ${t.done?'bp-cal-task-completed':''}">${check(t)}${taskTitle(t)}<span class="due-mark">DUE</span></div>`)
   ];
   const more=total>limit?`<button type="button" class="bp-week-more" data-bp-week-more="${esc(date)}" aria-label="Show all tasks and events for ${esc(date)}">+${total-limit} more tasks</button>`:'';
-  return [...events.map(e=>`<p class="day-line bp-cal-event"><span class="bp-cal-event-icon" aria-hidden="true">◷</span> <span class="when">${timeText(e.time)} </span>${esc(e.title)}</p>`),
+  return meter+[...events.map(e=>`<p class="day-line bp-cal-event"><span class="bp-cal-event-icon" aria-hidden="true">◷</span> <span class="when">${timeText(e.time)} </span>${esc(e.title)}</p>`),
     ...shown,more].join('')||'<p class="day-empty">—</p>';
 }
 function dayCard(date){const d=new Date(date+'T12:00:00');return `<div class="day-card ${date===localToday()?'today':''}" data-week-event-date="${date}" role="button" tabindex="0" aria-label="Show day on ${d.toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}"><div class="day-top"><span>${weekDay(d)}</span><span class="day-date">${format(d)}</span></div>${dayLines(date)}</div>`;}
@@ -1159,6 +1175,7 @@ function render(scope='all'){
     ?todaysEvents.map(eventRow).join('')
     :'<p class="empty">No events scheduled today.</p>';
   $('todayGlance').scrollTop=scheduleScroll;
+  highlightNextEvent();
   const start=selectedWeek;
   const monthDay=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
   $('weekTitle').textContent=`${monthDay(start)} – ${monthDay(plusDays(start,6))}`;
@@ -1172,6 +1189,9 @@ function render(scope='all'){
   renderIdeas();
   $('openingMode').value=state.openingMode;
   if(document.activeElement!==$('openingMessageInput'))$('openingMessageInput').value=state.openingMessage;
+  renderPalette();
+}
+function renderPalette(){
   for(const prop of ['primary','secondary']){
     const current=state[prop].toLowerCase();
     const named=palettes.find(([,hex])=>hex.toLowerCase()===current);
@@ -1706,7 +1726,7 @@ document.addEventListener('click',(e)=>{
   const removeAction=e.target.closest('[data-idea-action-remove]');if(removeAction){const n=activeIdea();if(!n)return;n.actions=n.actions.filter(a=>String(a.id)!==removeAction.dataset.ideaActionRemove);n.updated=new Date().toISOString();save();renderIdeaPopup();renderIdeas();return;}
   if(e.target.closest('#deleteIdea')){const n=activeIdea();if(!n||!confirm('Delete this idea?'))return;state.ideas=state.ideas.filter(x=>String(x.id)!==String(n.id));save();closeIdea();return;}
   if(e.target.closest('#ideaToProject')){convertIdea('project');return;}
-  const swatch=e.target.closest('[data-color-for]');if(swatch){state[swatch.dataset.colorFor]=swatch.dataset.color;save();render();return;}
+  const swatch=e.target.closest('[data-color-for]');if(swatch){BlueprintAppStyle.setColor(swatch.dataset.colorFor,swatch.dataset.color);return;}
   const mode=e.target.closest('[data-appearance]');if(mode){state.appearance=mode.dataset.appearance;save();render();return;}
 });
 $('brainstormDraft').addEventListener('input',e=>{state.brainstormDraft=e.target.value;queueTextSave();$('draftStatus').textContent='Saving…';});
@@ -1778,7 +1798,7 @@ document.addEventListener('change',(e)=>{
     }
     expandedGoals.add(x.dataset.actionCheck);
   }
-  else if(x.id==='primaryCustom'||x.id==='secondaryCustom'){const prop=x.id.replace('Custom','');if(/^#[a-fA-F0-9]{6}$/.test(x.value))state[prop]=x.value;else return;}
+  else if(x.id==='primaryCustom'||x.id==='secondaryCustom'){const prop=x.id.replace('Custom','');BlueprintAppStyle.setColor(prop,x.value);return;}
   else return;
   const saved=save();
   render(x.dataset.habitCheck?'habits':'all');

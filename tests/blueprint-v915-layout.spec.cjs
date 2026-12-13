@@ -30,7 +30,7 @@ test('v9.17 Today uses paired rows on expanded screens and a single column on ph
   await page.setViewportSize({width:390,height:844});
   await expect(page.locator('#today .v915-today-columns')).toHaveCount(0);
   const order=await page.locator('#today > .stack > section.card').evaluateAll(cards=>cards.filter(el=>!el.hidden).map(c=>c.querySelector('.card-heading h2')?.textContent.trim()));
-  expect(order).toEqual(['Schedule','Habits','Top Priorities','Projects']);
+  expect(order).toEqual(['Top Priorities','Schedule','Habits','Projects']);
   await expect(page.locator('#today > .stack')).toHaveCSS('grid-template-columns',/\d+.*px/);
   expect(errors).toEqual([]);
 });

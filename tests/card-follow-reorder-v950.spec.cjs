@@ -89,7 +89,7 @@ test('touch hold moves a floating Today card without scrolling or triggering its
   expect(result.deltaX).toBeCloseTo(37,0);
   expect(result.deltaY).toBeCloseTo(21,0);
   expect(result.ghostRemoved).toBe(true);
-  expect(result.order).toEqual(defaults);
+  expect(result.order).toEqual(['priorities','schedule','habits','projects']);
   await page.locator('#today .v917-schedule [data-open="event"]').click();
   await expect(page.locator('#modalTitle')).toHaveText('Add Event');
 });

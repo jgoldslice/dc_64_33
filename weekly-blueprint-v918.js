@@ -48,7 +48,7 @@
   overlay.hidden=true;
   overlay.innerHTML=
     '<section class="wb-sheet" role="dialog" aria-modal="true" aria-labelledby="wbTitle">'+
-      '<header class="wb-header"><div class="wb-titlebar"><div><span class="eyebrow">Weekly Blueprint</span><h2 id="wbTitle">Design your week</h2></div>'+
+      '<header class="wb-header"><div class="wb-titlebar"><div><span class="eyebrow" id="wbPosition">Weekly Blueprint</span><h2 id="wbTitle">Design your week</h2></div>'+
       '<button type="button" data-wb-close aria-label="Close weekly planning">×</button></div>'+
       '<nav class="wb-progress-nav" id="wbProgress" aria-label="Planning stages"></nav></header>'+
       '<div class="wb-main" id="wbMain" tabindex="-1"></div>'+
@@ -298,6 +298,19 @@
     E('wbMain').querySelector('[data-wb-week="'+by+'"]')?.focus({preventScroll:true});
   }
   function changeNotice(){E('wbStatus').textContent='';}
+  function reportCheckins(){
+    const label=E('wbCheckins');
+    if(!label)return;
+    const boxes=E('wbMain').querySelectorAll('[data-wb-habit]');
+    let done=0,total=0;
+    const today=localToday();
+    for(const box of boxes){
+      if(box.dataset.wbDate>today)continue;
+      total++;
+      if(box.checked)done++;
+    }
+    label.textContent=total?done+' of '+total+' check-ins so far':'';
+  }
   function reportMarkup(){
     const first=previousWeek(),last=add(first,6);
     const tasks=state.tasks.filter(t=>{
@@ -334,11 +347,14 @@
       habits+='</div>';
     }
     habits+='</div>';
-    return '<h3 class="wb-section-heading">Last week’s report</h3><p class="wb-subtext">'+dateRange(first)+
-      ' · Mark completed work and habit days you haven’t recorded yet.</p>'+
-      '<section class="wb-block"><div class="wb-block-title"><h3>Tasks</h3><small>'+tasks.length+' items</small></div>'+
-      (taskRows||'<p class="wb-empty">No tasks were due last week.</p>')+'</section>'+
-      '<section class="wb-block"><div class="wb-block-title"><h3>Habits</h3><small>Check completed days</small></div>'+
+    const done=tasks.filter(doneTask).length;
+    const report='Review '+dateRange(first);
+    return '<h3 class="wb-section-heading">'+report+'</h3>'+
+      '<p class="wb-subtext">Check off what you finished. Carry forward what still matters.</p>'+
+      '<section class="wb-block"><div class="wb-block-title"><h3>Tasks</h3><small>'+done+' of '+tasks.length+' complete</small></div>'+
+      (tasks.length?'<div class="wb-mini-track"><span style="width:'+100*done/tasks.length+'%"></span></div>':'')+
+      (taskRows||'<p class="wb-empty">No tasks to review.</p>')+'</section>'+
+      '<section class="wb-block"><div class="wb-block-title"><h3>Habits</h3><small><span id="wbCheckins"></span></small></div>'+
       (state.habits.length?habits:'<p class="wb-empty">No habits to report.</p>')+'</section>';
   }
   function goalsMarkup(){
@@ -671,12 +687,14 @@
   const renderers=[reportMarkup,goalsMarkup,scheduleMarkup,prioritiesMarkup,reviewMarkup,adjustMarkup];
   function renderSheet(resetScroll){
     if(!draft)return;
+    E('wbPosition').textContent=dateRange(draft.weekStart)+' · '+(STAGE_ORDER.indexOf(draft.step)+1)+' of '+STAGE_ORDER.length;
     E('wbTitle').textContent=STEPS[draft.step];
     E('wbProgress').innerHTML=STAGE_ORDER.map(i=>
       '<button type="button" data-wb-stage="'+i+'" data-wb-step="'+i+'" '+(i===draft.step?'aria-current="step"':'')+
       ' class="'+(STAGE_ORDER.indexOf(i)<STAGE_ORDER.indexOf(draft.step)?'wb-done':'')+'">'+STEPS[i]+'</button>').join('');
     const main=E('wbMain'),top=resetScroll?0:main.scrollTop;
     main.innerHTML=renderers[draft.step]();
+    if(draft.step===0)reportCheckins();
     main.scrollTop=top;
     E('wbBackButton').disabled=draft.step===0;
     E('wbNextButton').textContent=draft.step===4?'Apply Weekly Blueprint':'Continue';
@@ -980,6 +998,7 @@
       const hid=x.dataset.wbHabit;
       if(!draft.habitDays[hid])draft.habitDays[hid]={};
       draft.habitDays[hid][x.dataset.wbDate]=x.checked;
+      reportCheckins();
       storeDraft();
     }else if(x.dataset.wbCarry){
       const id=x.dataset.wbCarry;

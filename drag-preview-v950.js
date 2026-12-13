@@ -60,7 +60,7 @@ window.BlueprintDragPreview=Object.freeze({
 
 // Today and Project dashboards share the same input, drop and cancel behavior.
 window.BlueprintCardReorder=function({
-  board,names,dataset,selector,cardSelector,classPrefix,isActive,saveOrder,savedMessage
+  board,names,defaultOrder=()=>names,dataset,selector,cardSelector,classPrefix,isActive,saveOrder,savedMessage
 }){
   const customClass=classPrefix+'-custom-order';
   const placeholderClass=classPrefix+'-placeholder';
@@ -82,13 +82,14 @@ window.BlueprintCardReorder=function({
   const HOLD_MS=420,DEAD_ZONE=12;
   let gesture=null,suppressClickUntil=0,suppressNode=null;
   const validOrder=order=>{
+    if(!Array.isArray(order))return defaultOrder();
     const chosen=Array.isArray(order)?order.filter(id=>names.includes(id)):[];
     return [...new Set([...chosen,...names])];
   };
   const domOrder=()=>[...board.children].map(keyFor).filter(id=>cards.has(id));
   const sameOrder=(a,b)=>a.length===b.length&&a.every((id,i)=>id===b[i]);
   const syncClass=()=>board.classList.toggle(customClass,
-    !sameOrder(domOrder(),names));
+    !sameOrder(domOrder(),defaultOrder()));
   const setOrder=order=>{
     const next=validOrder(order);
     if(!sameOrder(domOrder(),next))
