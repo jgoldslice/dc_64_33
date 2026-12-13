@@ -63,7 +63,13 @@
     content.className='bp-history';
     const rows=weeks.map((w,i)=>'<div class="bp-history-row"><span>'+(i===3?'This week':w.label)+'</span>'+
       ['tasks','checks'].map(k=>'<span><i aria-hidden="true" style="--fill:'+100*w[k]/peak+'%"></i>'+w[k]+'</span>').join('')+'</div>').join('');
-    content.innerHTML='<div class="bp-history-row"><strong>Week of</strong><strong>Tasks</strong><strong>Habits</strong></div>'+rows+
+    // A task due and scheduled this week still represents one commitment.
+    const first=weeks.at(-1).start,last=iso(plusDays(monday,6));
+    const inWeek=d=>d>=first&&d<=last;
+    const planned=state.tasks.filter(t=>inWeek(t.scheduledDate)||inWeek(t.dueDate));
+    const achieved=planned.filter(t=>t.done).length;
+    const summary=planned.length?'<p class="bp-week-result"><strong>'+achieved+' of '+planned.length+'</strong> tasks due or scheduled this week are complete.</p>':'';
+    content.innerHTML=summary+'<div class="bp-history-row"><strong>Week of</strong><strong>Tasks</strong><strong>Habits</strong></div>'+rows+
       '<p class="muted">Completed tasks with a recorded finish date and habit check-ins through today.</p>';
     return content;
   }
@@ -87,7 +93,7 @@
   function prepareCheckoff(input,wasDone){
     stopCheckoff();
     if(!input.checked||wasDone||reduced.matches||state.appStyle?.feedback===false)return;
-    const goalId=input.dataset.actionCheck||findTask(input.dataset.taskCheck)?.goalId;
+    const goalId=input.dataset.actionCheck||(input.dataset.taskCheck&&findTask(input.dataset.taskCheck)?.goalId);
     const goal=goalId&&state.goals.find(g=>String(g.id)===String(goalId));
     const finalStep=goal?.actions?.filter(a=>!a.done).length===1;
     const box=input.getBoundingClientRect();
@@ -99,7 +105,7 @@
       const reachedGoal=finalStep&&goal.actions.every(a=>a.done);
       const finished=reachedGoal||(advanced&&progress.classList.contains('is-complete'));
       const bridge=window.Capacitor;
-      if(bridge?.isPluginAvailable?.('BlueprintFeedback')){
+      if(typeof bridge?.nativePromise==='function'&&bridge.isPluginAvailable?.('BlueprintFeedback')){
         bridge.nativePromise('BlueprintFeedback','complete',{finished}).catch(()=>{});
       }
       if(reachedGoal)BlueprintSheet.toast('Goal complete · '+goal.title);
@@ -220,7 +226,8 @@
       quick.style.top=Math.max(12,Math.min(top,innerHeight-quick.offsetHeight-12))+'px';
       quick.querySelector('[data-bp-quick-kind]')?.focus({preventScroll:true});
     };
-    window.addEventListener('resize',()=>hideQuick());
+    quickTrigger.setAttribute('aria-keyshortcuts','Meta+k Control+k');
+    quickTrigger.title='Quick add (⌘K / Ctrl+K)';
     quickTrigger.addEventListener('click',()=>{if(quick.hidden)showQuick();else hideQuick(true);});
     quick.addEventListener('click',event=>{
       const option=event.target.closest('[data-bp-quick-kind]');
@@ -238,7 +245,14 @@
       if(!quick.hidden&&!quick.contains(event.target)&&!quickTrigger.contains(event.target))hideQuick();
     });
     document.addEventListener('keydown',event=>{
-      if(!quick.hidden&&event.key==='Escape'){event.preventDefault();hideQuick(true);}
+      if(!quick.hidden&&event.key==='Escape'){event.preventDefault();hideQuick(true);return;}
+      if(event.defaultPrevented||event.repeat||event.isComposing||event.altKey||event.shiftKey||
+         !(event.metaKey||event.ctrlKey)||event.key.toLowerCase()!=='k')return;
+      if(event.target.closest?.('input,textarea,select,[contenteditable],#projectNotes,#projectSketch')||
+         [...document.querySelectorAll('dialog[open],.modal-back.open,[aria-modal="true"],#projectNotes,#projectSketch')].some(el=>el.getClientRects().length)||
+         !quickTrigger.getClientRects().length)return;
+      event.preventDefault();
+      quickTrigger.click();
     },true);
     window.addEventListener('resize',()=>hideQuick(),{passive:true});
   }

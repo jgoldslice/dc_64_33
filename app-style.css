@@ -162,3 +162,7 @@
   .goal[open] .goal-details{animation:bp-unfold 210ms cubic-bezier(.2,.9,.3,1.14)}
   @keyframes bp-unfold{from{opacity:.25;transform:translateY(-4px)}}
 }
+:root[data-landscape] .v77-goal-heading{flex:1}
+:root[data-landscape] .v77-goal-card .goal summary .progress{margin:4px 0;height:5px}
+#bpSheet .bp-week-result{padding:12px;margin-bottom:18px;border-radius:12px;background:var(--wash);line-height:1.5}
+#bpSheet .bp-week-result strong{color:var(--primary-ui)}

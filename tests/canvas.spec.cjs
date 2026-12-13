@@ -11,7 +11,7 @@ test('Today shows four dedicated sections in compact mode', async ({ page }) => 
   await expect(page.locator('#today')).toBeVisible();
   const headings = await page.locator('#today > .stack > section:visible > .card-heading h2').allTextContents();
   expect(headings.map(s => s.trim().replace(/\s+/g, ' '))).toEqual([
-    'Schedule', 'Habits', 'Top Priorities', 'Projects'
+    'Top Priorities', 'Schedule', 'Habits', 'Projects'
   ]);
   await expect(page.locator('#v917TodayTasks')).toHaveCount(0);
   await expect(page.locator('#v77TodayPriorities')).toBeVisible();

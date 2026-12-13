@@ -151,3 +151,14 @@ test('haptic bridge is optional, opt-out prevents feedback and history still adv
   await expect(page.locator('#bpTodayProgress')).toHaveText('2 of 2 done');
   expect(await page.evaluate(()=>calls.length)).toBe(1);
 });
+
+test('keyboard Quick Add opens from the dashboard and leaves text entry alone',async({page})=>{
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#bpQuickAddMenu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#bpQuickAddMenu')).toBeHidden();
+  await page.locator('#today [data-open="event"]').click();
+  await page.locator('#modalFields input[name="title"]').focus();
+  await page.keyboard.press('Control+k');
+  await expect(page.locator('#bpQuickAddMenu')).toBeHidden();
+});

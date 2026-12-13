@@ -698,9 +698,13 @@ const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())
 const localToday = () => iso(new Date());
 const startOfWeek = (d) => { const x = new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-(x.getDay()+6)%7);return x; };
 const plusDays = (d,n) => { const x = new Date(d);x.setDate(x.getDate()+n);return x; };
-const format = (d) => d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
+// Build the three display formatters once. UTC here represents a calendar
+// date or wall-clock label only, so a time zone change cannot shift a task.
+const taskDateFormat=new Intl.DateTimeFormat('en-US',{month:'short',day:'numeric',timeZone:'UTC'});
+const taskClock=[undefined,'2-digit'].map(minute=>new Intl.DateTimeFormat('en-US',{hour:'numeric',minute,timeZone:'UTC'}));
+const format = d=>Number.isFinite(d.getTime())?taskDateFormat.format(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate(),12)):'Invalid Date';
 const weekDay = (d) => d.toLocaleDateString('en-US',{weekday:'short'});
-const timeText = (s) => { if (!s) return '';const [h,m]=s.split(':').map(Number);return new Date(2026,0,1,h,m).toLocaleTimeString('en-US',{hour:'numeric',minute:m?'2-digit':undefined}); };
+const timeText = (s) => { if (!s) return '';const [h,m]=s.split(':').map(Number);const t=Date.UTC(2026,0,1,h,m);return Number.isFinite(t)?taskClock[Number(!!m)].format(t):'Invalid Date'; };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const palettes = [['Sage','#78927d'],['Forest','#385c49'],['Ocean','#4d86a8'],['Lavender','#9183b8'],['Terracotta','#bd8068'],['Sand','#c6ae83'],['Rose','#c17f95'],['Charcoal','#626a70'],['Gold','#d4af37'],['Silver','#c0c0c0'],['Copper','#b87333'],['White','#ffffff'],['Black','#111111'],['Bronze','#a77b46'],['Slate','#708090'],['Violet','#6938ef'],['Lime','#c7f464'],['Coral','#ff5a47'],['Sunshine','#ffcc23'],['Electric Blue','#2258ed'],['Aqua','#2acdd4'],['Magenta','#d82e91']];
 const today = localToday();
@@ -979,8 +983,8 @@ function taskRow(t,rankMap=null,compactPreview=false,todayPreview=false){
   const project=state.projects.find(p=>String(p.id)===String(t.projectId||'')&&t.projectId);
   const area=goal?.category||project?.area||t.area||'';
   const context=[area,project?.title].filter(Boolean).join(' · ');
-  const due=t.dueDate?new Date(t.dueDate+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})+(t.dueTime?' '+timeText(t.dueTime):''):'';
-  const planned=t.scheduledDate?'Scheduled '+new Date(t.scheduledDate+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})+(t.scheduledTime?' '+timeText(t.scheduledTime):''):'';
+  const due=t.dueDate?format(new Date(t.dueDate+'T12:00:00'))+(t.dueTime?' '+timeText(t.dueTime):''):'';
+  const planned=t.scheduledDate?'Scheduled '+format(new Date(t.scheduledDate+'T12:00:00'))+(t.scheduledTime?' '+timeText(t.scheduledTime):''):'';
   const today=localToday();
   const previewCaption=todayPreview
     ? t.dueDate&&t.dueDate<today&&!t.done?(overdueCaption(t.dueDate,today)||'Overdue')+' · Due '+due
@@ -1055,7 +1059,7 @@ function dayLines(date){
   const check=t=>`<label class="bp-cal-task-check"><input type="checkbox" data-task-check="${esc(t.id)}" aria-label="Complete ${esc(t.title)}" ${t.done?'checked':''}></label>`;
   const taskTitle=t=>`<button type="button" class="bp-cal-task-title" data-bp-jump-task="${esc(t.id)}" aria-label="Find ${esc(t.title)} in Plan">${esc(t.title)}</button>`;
   const limit=7,total=scheduled.length+due.length;
-  const complete=scheduled.concat(due).filter(t=>t.done).length;
+  const complete=scheduled.reduce((n,t)=>n+Number(!!t.done),0)+due.reduce((n,t)=>n+Number(!!t.done),0);
   const meter=total?'<span class="bp-day-meter" role="img" aria-label="'+complete+' of '+total+' tasks complete" style="--fill:'+100*complete/total+'%"></span>':'';
   const shown=[
     ...scheduled.slice(0,limit).map(t=>`<div class="day-line bp-cal-task ${t.done?'bp-cal-task-completed':''}">${check(t)}<span class="when">${timeText(t.scheduledTime)}</span>${taskTitle(t)}</div>`),
@@ -1242,8 +1246,9 @@ function renderGoals(){
     const habitItems=linkedHabits.map(h=>'<div class="bp-goal-habit-row"><span class="bp-goal-habit-title">'+esc(h.title)+'<small>'+habitWeekSummary(h)+'</small></span><button type="button" class="text-button" data-edit-habit="'+esc(h.id)+'" aria-label="Edit habit '+esc(h.title)+'">Edit</button></div>').join('');
     const habitsSection=linkedHabits.length?'<section class="bp-goal-habit-section" aria-label="Habits for '+esc(g.title)+'"><div class="bp-goal-habits-label">Habits</div>'+habitItems+'</section>':'';
     return '<section class="card v77-goal-card"><details class="goal" data-goal="'+esc(g.id)+'" '+(expandedGoals.has(String(g.id))?'open':'')+'>'+
-      '<summary><div class="v77-goal-heading"><span class="v77-goal-category">'+esc(g.category)+'</span><h3>'+esc(g.title)+'</h3><p class="muted">'+count+' of '+total+' steps complete</p></div><span class="muted" aria-hidden="true">⌄</span></summary>'+
-      '<div class="progress" role="progressbar" aria-valuenow="'+percentage+'" aria-valuemin="0" aria-valuemax="100" aria-label="Goal progress"><div style="width:'+percentage+'%"></div></div>'+
+      '<summary><div class="v77-goal-heading"><span class="v77-goal-category">'+esc(g.category)+'</span><h3>'+esc(g.title)+'</h3><p class="muted">'+count+' of '+total+' steps complete</p>'+
+      (total?'<div class="progress" role="progressbar" aria-valuenow="'+percentage+'" aria-valuemin="0" aria-valuemax="100" aria-label="Goal progress"><div style="width:'+percentage+'%"></div></div>':'')+
+      '</div><span class="muted" aria-hidden="true">⌄</span></summary>'+
       '<div class="goal-details">'+(g.motivation?.trim()?'<div class="goal-motivation"><span class="goal-motivation-label">Motivation</span><p>'+esc(g.motivation)+'</p></div>':'')+
       items+habitsSection+'<div class="row-buttons"><button class="text-button" data-add-action="'+esc(g.id)+'">+ Step</button><button type="button" class="text-button" data-add-goal-habit="'+esc(g.id)+'">+ Habit</button><button class="text-button" data-edit-goal="'+esc(g.id)+'">Edit goal</button><button type="button" class="text-button goal-delete-button" data-delete-goal="'+esc(g.id)+'" aria-label="Delete goal: '+esc(g.title)+'">Delete goal</button></div></div></details></section>';
   }).join('')||'<p class="empty">'+(selectedCategory==='All'?'Add a goal to begin.':'No goals in this category.')+'</p>';
