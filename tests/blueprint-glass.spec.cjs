@@ -301,7 +301,10 @@ test('iPad dashboard uses content-height priorities, compact paired cards and a 
     expect(p.x + p.width).toBeLessThanOrEqual(s.x + 1);
     expect(Math.abs(s.y - p.y)).toBeLessThanOrEqual(2);
     expect(h.y).toBeGreaterThanOrEqual(s.y + s.height - 1);
-    expect(pr.y).toBeGreaterThanOrEqual(Math.max(p.y + p.height,h.y + h.height) - 1);
+    expect(pr.y).toBeGreaterThanOrEqual(p.y + p.height - 1);
+    expect(Math.abs(pr.y - h.y)).toBeLessThanOrEqual(2);
+    expect(pr.x + pr.width).toBeLessThanOrEqual(h.x + 1);
+    expect(Math.abs(pr.x - p.x)).toBeLessThanOrEqual(2);
     expect(p.height).toBeLessThan(viewport.height * .6);
 
     // Exercise growing content without editing persisted planner records.

@@ -25,7 +25,14 @@ for(const [device,width,height] of [['phone',390,844],['pad',1194,834],['ipad',1
       if(process.env.GITHUB_HEAD_REF==='design/renaissance')console.log('DESIGN-'+device+'-'+name+' '+data.toString('base64')+' ENDIMAGE');
     }
     await shot('today');
-    await page.locator('#paletteLauncher').click();await shot('themes');
+    if(device==='phone'){
+      await page.locator('#bpTodayProgress').click();
+      await expect(page.locator('.bp-week-result')).toContainText('1 of 3');
+      await shot('history');
+      await page.locator('#bpSheet .primary-button').click();
+    }
+    const palette=device==='pad'?page.getByRole('button',{name:'Customize colors',exact:true}):page.locator('#paletteLauncher');
+    await palette.click();await shot('themes');
     await page.locator('[data-environment="forest"]').click();
     await page.locator('#closeCustomize').click();
     await page.locator('.bottom-nav [data-tab="week"]').click();
