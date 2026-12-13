@@ -123,7 +123,8 @@ test('two devices automatically exchange full notes and habit edits, preserve in
     await a.setOffline(true);
     await first.locator('[data-environment="ocean"]').click();
     const styleRevision=backend.docs.get('users/fixture/sync/current').revision;
-    await second.locator('#bpFeedback').uncheck();
+    await second.getByRole('switch',{name:'Completion feedback'}).click();
+    await expect(second.locator('#bpFeedback')).toHaveAttribute('aria-checked','false');
     await expect.poll(()=>backend.docs.get('users/fixture/sync/current').revision,{timeout:20000}).toBeGreaterThan(styleRevision);
     await a.setOffline(false);
     await expect.poll(()=>second.evaluate(()=>document.documentElement.dataset.appStyle),{timeout:20000}).toBe('ocean');

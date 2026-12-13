@@ -34,11 +34,11 @@ test('environment selection is reversible, keeps custom colors and preserves off
   await page.evaluate(old=>{state.appStyle=old;save(true);applyTheme();},legacy);
   await expect(page.locator('html')).toHaveAttribute('data-app-style',legacy.preset);
   await page.locator('[data-environment="forest"]').click();
-  await expect(page.locator('#bpCustomPalette')).not.toBeChecked();
-  await page.locator('#bpCustomPalette').check();
+  await expect(page.locator('#bpCustomPalette')).toHaveAttribute('aria-checked','false');
+  await page.locator('#bpCustomPalette').click();
   await page.reload();await settings(page);
   await expect(page.locator('html')).toHaveAttribute('data-landscape','forest');
-  await expect(page.locator('#bpCustomPalette')).toBeChecked();
+  await expect(page.locator('#bpCustomPalette')).toHaveAttribute('aria-checked','true');
   expect(await page.evaluate(()=>document.documentElement.style.getPropertyValue('--primary'))).toBe('#6938ef');
   await page.locator('#bpPreviousStyle').click();
   await expect(page.locator('html')).toHaveAttribute('data-app-style',legacy.preset);

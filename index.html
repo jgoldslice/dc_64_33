@@ -555,8 +555,8 @@
         <div class="card-heading"><h2 id="bpAppStyleHeading">Environment</h2></div>
         <div id="bpEnvironments" role="group" aria-labelledby="bpAppStyleHeading"></div>
         <div class="bp-style-fields">
-          <label class="inline-check"><input type="checkbox" id="bpCustomPalette"> Use my colors</label>
-          <label class="inline-check"><input type="checkbox" id="bpFeedback"> Completion feedback</label>
+          <button type="button" class="bp-switch" id="bpCustomPalette" role="switch" aria-checked="false">Use my colors</button>
+          <button type="button" class="bp-switch" id="bpFeedback" role="switch" aria-checked="false">Completion feedback</button>
           <label class="bp-style-radius" id="bpGlassOpacityControl">
             <span>Tab Bar Opacity <output id="bpGlassOpacityValue" for="bpGlassOpacity" aria-hidden="true">48%</output></span>
             <input id="bpGlassOpacity" type="range" min="0" max="100" step="1" value="48" aria-label="Tab Bar Opacity">
@@ -1183,7 +1183,9 @@ function render(scope='all'){
   const start=selectedWeek;
   const monthDay=d=>d.toLocaleDateString('en-US',{month:'short',day:'numeric'});
   $('weekTitle').textContent=`${monthDay(start)} – ${monthDay(plusDays(start,6))}`;
-  $('weekLabel').textContent=`${format(start)} – ${format(plusDays(start,6))}`;
+  const weekStart=iso(start),weekEnd=iso(plusDays(start,6));
+  const eventCount=state.events.filter(e=>e.date>=weekStart&&e.date<=weekEnd).length;
+  $('weekLabel').textContent=eventCount+(eventCount===1?' event':' events');
   $('v94WeekToday').hidden=iso(startOfWeek(start))===iso(startOfWeek(new Date()));
   renderTaskSections(today);
   renderHabitSections(today,start);

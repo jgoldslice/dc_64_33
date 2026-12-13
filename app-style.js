@@ -110,8 +110,8 @@
     set('bp-card-radius',(env?.radius??prefs.radius??preset.radius)+'px');
     previous.hidden=!legacy||!env;
     custom.disabled=!env;
-    custom.checked=!!useMine;
-    feedback.checked=raw.feedback!==false;
+    custom.setAttribute('aria-checked',String(!!useMine));
+    feedback.setAttribute('aria-checked',String(raw.feedback!==false));
     for(const button of choices.children){
       const key=button.dataset.environment,colors=environments[key][mode];
       button.setAttribute('aria-pressed',String(id===key));
@@ -154,8 +154,8 @@
     if(button)update({environment:button.dataset.environment,personalColors:false});
   });
   previous.addEventListener('click',()=>update({environment:null,personalColors:true}));
-  custom.addEventListener('change',()=>update({personalColors:custom.checked}));
-  feedback.addEventListener('change',()=>update({feedback:feedback.checked}));
+  custom.addEventListener('click',()=>update({personalColors:custom.getAttribute('aria-checked')!=='true'}));
+  feedback.addEventListener('click',()=>update({feedback:feedback.getAttribute('aria-checked')!=='true'}));
   function setColor(name,color){
     if(['primary','secondary'].includes(name)&&/^#[a-f0-9]{6}$/i.test(color))
       update({personalColors:true},{[name]:color});

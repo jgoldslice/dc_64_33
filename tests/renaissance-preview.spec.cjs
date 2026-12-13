@@ -1,8 +1,12 @@
 const {test,expect}=require('@playwright/test');
 test.use({isMobile:true,hasTouch:true,serviceWorkers:'block',reducedMotion:'reduce'});
-for(const [device,width,height] of [['phone',390,844],['pad',1194,834]]){
+for(const [device,width,height] of [['phone',390,844],['pad',1194,834],['ipad',1194,834],['ipad-portrait',834,1194]]){
   test('workspace preview on '+device,async({page},info)=>{
     await page.setViewportSize({width,height});
+    if(device.startsWith('ipad'))await page.addInitScript(()=>{
+      Object.defineProperty(navigator,'platform',{value:'MacIntel'});
+      Object.defineProperty(navigator,'maxTouchPoints',{value:5});
+    });
     await page.clock.setFixedTime(new Date('2026-12-09T10:00:00'));
     await page.goto('/');
     await page.evaluate(()=>{
@@ -18,13 +22,14 @@ for(const [device,width,height] of [['phone',390,844],['pad',1194,834]]){
       await page.evaluate(()=>document.fonts.ready);
       expect(await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth)).toBeLessThanOrEqual(4);
       const data=await page.screenshot({type:'jpeg',quality:60,path:info.outputPath(device+'-'+name+'.jpg')});
-      console.log('DESIGN-'+device+'-'+name+' '+data.toString('base64')+' ENDIMAGE');
+      if(process.env.GITHUB_HEAD_REF==='design/renaissance')console.log('DESIGN-'+device+'-'+name+' '+data.toString('base64')+' ENDIMAGE');
     }
     await shot('today');
-    await page.getByRole('button',{name:'Customize colors',exact:true}).click();await shot('themes');
+    await page.locator('#paletteLauncher').click();await shot('themes');
     await page.locator('[data-environment="forest"]').click();
     await page.locator('#closeCustomize').click();
-    await page.locator('.bottom-nav [data-tab="week"]').click();await shot('week');
+    await page.locator('.bottom-nav [data-tab="week"]').click();
+    await expect(page.locator('#weekLabel')).toHaveText('3 events');await shot('week');
     await page.locator('#wbWeekLaunch').click();await shot('review');
     await page.locator('[data-wb-close]').click();
     await page.evaluate(()=>{state.appearance='dark';applyTheme();tab('brainstorm');v6OpenProject('p0');});
