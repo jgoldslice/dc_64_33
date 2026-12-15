@@ -258,3 +258,35 @@ test('environment layouts follow reading order on phones and tablets and preserv
   expect(await order()).toEqual(manual);
   expect(await data(page)).toEqual(before);
 });
+
+test('illustrations follow the active environment across planner views and Quick Add',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await seed(page);
+  const pictures=new Set();
+  for(const environment of ['forest','ocean','mountain','solar','blueprint']){
+    await page.evaluate(environment=>{state.appStyle={environment};state.appearance='dark';applyTheme();tab('week');},environment);
+    const launch=page.locator('#wbWeekLaunch');
+    if(environment!=='blueprint'){
+      const ink=await page.evaluate(()=>document.documentElement.style.getPropertyValue('--bp-primary-on-color'));
+      await expect(launch.locator('span')).toHaveCSS('color',ink==='#ffffff'?'rgb(255, 255, 255)':'rgb(0, 0, 0)');
+    }
+    const images=await page.evaluate(()=>{
+      const read=(selector,pseudo='::before')=>getComputedStyle(document.querySelector(selector),pseudo).backgroundImage;
+      const week=read('.v4-week-focus .card-heading');
+      tab('myplan');planTab('overview');
+      const plan=read('.bp-areas-header');
+      tab('brainstorm');
+      const projects=read('#projectHome .card-heading');
+      tab('today');
+      return [week,plan,projects,read('#bpQuickAddMenu p','::after')];
+    });
+    expect(new Set(images).size).toBe(1);
+    if(environment==='blueprint'){expect(images[0]).toBe('none');continue;}
+    expect(images[0]).toContain('data:image/svg+xml');
+    pictures.add(images[0]);
+    await page.locator('#bpQuickAdd').click();
+    await expect(page.locator('#bpQuickAddMenu button')).toHaveCount(4);
+    await page.keyboard.press('Escape');
+  }
+  expect(pictures.size).toBe(4);
+});

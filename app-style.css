@@ -307,3 +307,65 @@
     transform:var(--press)
   }
 }
+
+/* Small scenes share existing header space and never cover interactive text. */
+:root[data-landscape]:not([data-landscape=blueprint]) :is(
+  #projectHome .card-heading,.bp-areas-header,.v4-week-focus .card-heading,
+  #tasks .card:first-child .card-heading,#today .v917-projects .card-heading
+)::before{
+  content:"";order:1;flex:1 1 0;min-width:0;height:34px;pointer-events:none;
+  background:var(--figure) center / contain no-repeat
+}
+:root[data-landscape]:not([data-landscape=blueprint]) :is(
+  #projectHome .card-heading,#today .v917-projects .card-heading,.v4-week-focus .card-heading
+)>:last-child{order:2}
+:root[data-landscape]:not([data-landscape=blueprint]) .bp-areas-header::before{
+  order:0;height:42px;background-position:left center
+}
+:root[data-landscape]:not([data-landscape=blueprint]) #bpQuickAddMenu p{
+  display:flex;align-items:center;justify-content:space-between;margin:0 8px;
+  color:var(--ink);font:700 1rem var(--bp-title);text-transform:none;letter-spacing:0
+}
+:root[data-landscape]:not([data-landscape=blueprint]) #bpQuickAddMenu p::after{
+  content:"";width:96px;height:40px;background:var(--figure) center/contain no-repeat
+}
+:root[data-landscape]:not([data-landscape=blueprint]) :is(.bp-history,.bp-area-empty)::before{
+  content:"";display:block;height:clamp(44px,8dvh,80px);margin-bottom:12px;
+  border-radius:var(--action-shape);background:var(--panorama) center bottom/auto 100% no-repeat,
+    radial-gradient(ellipse at center,var(--glow),var(--sky) 74%)
+}
+:root[data-landscape]:not([data-landscape=blueprint]) :is(
+  #week #wbWeekLaunch,#week #addWeekEvent,#myplan [data-bpa-new],#myplan .plan-tabs button.selected,
+  #projectHome #newProject,.wb-footer button.wb-primary
+){
+  border-radius:var(--action-shape);background:var(--primary);color:var(--bp-primary-on-color);
+  border-color:transparent
+}
+:root[data-landscape]:not([data-landscape=blueprint]) :is(
+  #bpQuickAddMenu,#bpQuickAddMenu button,#week .v94-week-arrow,#myplan .plan-tabs
+){border-radius:var(--action-shape)}
+:root[data-landscape]:not([data-landscape=blueprint]) #bpQuickAddMenu button .icon{
+  box-sizing:border-box;width:32px;height:32px;padding:6px;stroke:var(--primary-ui);
+  background:var(--wash);border-radius:var(--check-shape)
+}
+:root[data-landscape]:not([data-landscape=blueprint]) #bpQuickAddMenu button:nth-of-type(even) .icon{
+  background:var(--secondary-wash);stroke:var(--secondary-ui)
+}
+@media(prefers-reduced-motion:no-preference){
+  :root[data-landscape]:not([data-landscape=blueprint]) #bpQuickAddMenu:not([hidden]) p::after{
+    animation:bp-arrive 360ms ease-out both
+  }
+  @keyframes bp-arrive{from{opacity:0;transform:var(--press)}}
+}
+@media(max-height:400px){
+  :root[data-landscape]:not([data-landscape=blueprint]) #bpQuickAddMenu{max-height:calc(100dvh - 24px);overflow:auto}
+}
+:root[data-landscape]:not([data-landscape=blueprint]) #wbWeekLaunch :is(span,small){
+  color:inherit
+}
+/* Only the event count needs a reserved width in the Week toolbar. */
+#week #wbWeekLaunch [data-wb-launch-label]{min-width:0;font-size:inherit}
+#week #wbWeekLaunch{flex-shrink:0}
+@media(max-width:380px){
+  #week .week-controls #weekLabel{min-width:0;flex:1}
+}
