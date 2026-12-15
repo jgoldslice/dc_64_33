@@ -108,6 +108,44 @@
         <path fill="none" stroke="#f8b55e" d="M179 48Q116 58 178 63T160 84"/>`
     }
   };
+  // Decorative cutouts leave the surrounding card surface visible. Generate
+  // the two background images only when switching to a new environment.
+  const figures={
+    forest:`<circle cx="65" cy="16" r="12" fill="#ffc96c"/>
+      <path fill="#72b486" d="M2 37Q23 12 64 31T108 36Q54 49 2 37"/>
+      ${pines([[21,40,.91],[35,44,.7],[88,40,.85]],'#28634b')}
+      <path fill="#c87e44" d="M42 38V24l14-13 14 13v14Z"/>
+      <path fill="#864926" d="M70 24h12v14H70z"/>
+      <path fill="#523f38" d="M37 26l19-17h16l14 17H68L56 15 44 26Z"/>
+      <path fill="#ffdf83" d="M52 38V27h8v11M73 28h6v6h-6z"/>
+      ${pines([[15,44,.56],[94,42,.61]],'#49936c')}`,
+    ocean:`<circle cx="79" cy="14" r="11" fill="#ffca77"/>
+      <path fill="#42bac3" d="M3 29Q26 19 49 29T107 25Q76 51 3 29"/>
+      <path fill="#2879aa" d="M22 24Q31 8 51 15Q66 22 77 21Q78 12 67 9Q78 6 83 15Q88 7 99 10Q95 19 86 20Q72 43 37 38Q23 35 22 24"/>
+      <path fill="#d2fbf7" d="M23 28Q46 38 69 30Q50 44 30 36Z"/>
+      <path fill="#10597f" d="M45 27q5 14 19 11L53 26"/>
+      <circle cx="32" cy="23" r="2" fill="#082f4e"/>
+      <path fill="none" stroke="#61cedb" stroke-width="3" stroke-linecap="round" d="M42 10q-1-7-8-7m12 7q2-6 7-5"/>
+      <path fill="#2dabae" d="M6 34q18-5 36 2t61-3Q62 54 6 34"/>`,
+    mountain:`<circle cx="34" cy="14" r="11" fill="#ffb77d"/>
+      <path fill="#82a9c6" d="M3 37L31 11l15 14L66 2l38 35Z"/>
+      <path fill="#436582" d="M66 2l-8 34h46ZM31 11l-6 25H59Z"/>
+      <path fill="#effaff" d="M53 17L66 2l15 14-12-5-3 5-4-4Z"/>
+      <ellipse fill="#55768e" cx="54" cy="38" rx="49" ry="4"/>
+      <path fill="#ffb65c" d="M27 39l16-23h18l18 23Z"/>
+      <path fill="#d57239" d="M43 16l16 23h20L61 16Z"/>
+      <path fill="#364e68" d="M35 39l8-15 8 15Z"/>`,
+    solar:`<circle fill="#ffbf42" cx="53" cy="22" r="19"/>
+      <path fill="#e77639" d="M35 16Q55 22 70 13Q64 0 48 4ZM36 29Q55 36 71 27Q65 44 47 40Z"/>
+      <ellipse cx="53" cy="22" rx="40" ry="8" transform="rotate(-16 53 22)" fill="none" stroke="#ff9956" stroke-width="3"/>
+      <path fill="#ffe091" d="M34 22a19 19 0 0 1 34-11Q46 10 34 22"/>
+      <path fill="#ffb24b" d="M16 5l2 6 6 2-6 2-2 6-2-6-6-2 6-2ZM91 26l2 5 5 2-5 2-2 5-2-5-5-2 5-2Z"/>
+      <circle fill="#e67e4a" cx="98" cy="15" r="4"/>`
+  };
+  function backgroundImage(viewBox,shapes){
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+viewBox+'">'+shapes+'</svg>';
+    return 'url("data:image/svg+xml,'+encodeURIComponent(svg)+'")';
+  }
   function landscape(id){
     const scene=scenes[id];
     if(!scene)return '<svg viewBox="0 0 100 56" aria-hidden="true"><path d="'+environments.blueprint.art+'"/></svg>';
@@ -156,6 +194,8 @@
         illustration.dataset.scene=id;
         illustration.innerHTML=landscape(id);
         if(scenes[id]){
+          set('figure',backgroundImage('0 0 110 46',figures[id]));
+          set('panorama',backgroundImage('0 0 360 84',scenes[id].shapes));
           set('sky',scenes[id].sky);
           set('glow',scenes[id].glow);
         }
@@ -240,7 +280,7 @@
   reduce.addEventListener?.('change',()=>response?.cancel());
   document.addEventListener('click',event=>{
     const button=event.target.closest?.('button');
-    if(!button||reduce.matches||!button.matches('#bpQuickAdd,#bpTodayProgress,#bpEnvironments button,.v77-project-folder,.bp-plan-heading-link,.primary-button,.wb-primary,.wb-progress-nav button,#today .text-button,#week .text-button,.bp-quick-menu button,.segmented button'))return;
+    if(!button||reduce.matches||!button.matches('#wbWeekLaunch,.v94-week-arrow,#addWeekEvent,[data-bpa-new],.plan-tabs button,#bpQuickAdd,#bpTodayProgress,#bpEnvironments button,.v77-project-folder,.bp-plan-heading-link,.primary-button,.wb-primary,.wb-progress-nav button,#today .text-button,#week .text-button,.bp-quick-menu button,.segmented button'))return;
     const id=button.dataset.environment||root.dataset.landscape;
     const frames=taps[id];
     if(!frames)return;
