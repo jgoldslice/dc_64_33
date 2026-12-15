@@ -180,3 +180,130 @@
 :root[data-landscape] .v77-goal-card .goal summary .progress{margin:4px 0;height:5px}
 #bpSheet .bp-week-result{padding:12px;margin-bottom:18px;border-radius:12px;background:var(--wash);line-height:1.5}
 #bpSheet .bp-week-result strong{color:var(--primary-ui)}
+
+/* The two active swatches remain visible when the palette is tucked away. */
+#bpColors summary{
+  display:flex;align-items:center;min-height:44px;cursor:pointer;list-style:none;
+  font:700 1rem var(--bp-title,system-ui);letter-spacing:-.02em
+}
+#bpColors:not([open]) > :not(summary){display:none}
+#bpColors summary::-webkit-details-marker{display:none}
+#bpColors summary span{
+  margin-left:auto;width:42px;height:24px;
+  background:radial-gradient(circle at 12px,var(--saved-primary) 9px,var(--line) 10px,transparent 11px),
+    radial-gradient(circle at 30px,var(--saved-secondary) 9px,var(--line) 10px,transparent 11px)
+}
+#bpColors summary::after{
+  content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 2px 2px 0;
+  transform:rotate(45deg);margin:-4px 6px 0 14px
+}
+#bpColors[open] summary::after{transform:rotate(225deg);margin-top:4px}
+#bpColors section{border-top:1px solid var(--line);padding-top:16px;margin-top:12px}
+.bp-style-fields .bp-switch[hidden]{display:none}
+
+/* A wide scene fades into the quiet margins behind the date and count. */
+#bpHorizon svg{display:block;width:100%;height:100%}
+:root[data-landscape]:not([data-landscape=blueprint]) #today .v99-today-heading{
+  background:var(--sky);min-height:76px
+}
+:root[data-landscape]:not([data-landscape=blueprint]) #bpHorizon{
+  opacity:1;width:min(420px,115%);height:100%;stroke:none;
+  background:radial-gradient(ellipse at center,var(--glow),var(--sky) 72%);
+  mask-image:linear-gradient(to right,transparent 6%,#000 39%,#000 61%,transparent 94%)
+}
+:root[data-landscape]:not([data-landscape=blueprint]) #bpHorizon svg{
+  position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:auto;height:100%
+}
+:root[data-landscape]:not([data-landscape=blueprint]) :is(#todayTitle,#bpTodayProgress){
+  text-shadow:0 1px 4px #061f31a6
+}
+@container blueprint-today (max-width:480px){
+  :root[data-landscape]:not([data-landscape=blueprint]) #bpHorizon{
+    mask-image:linear-gradient(to right,transparent 25%,#000 43%,#000 55%,transparent 75%)
+  }
+}
+#bpEnvironments button[data-environment]:not(:first-child){
+  gap:0;overflow:hidden;padding:0 0 10px;background:var(--sky);color:white
+}
+#bpEnvironments button:not(:first-child) svg{
+  width:100%;height:auto;min-height:52px;stroke:none;opacity:1;
+  background:radial-gradient(ellipse at center,var(--glow),var(--sky) 78%);
+  mask-image:linear-gradient(black 70%,transparent)
+}
+#bpEnvironments button:not(:first-child) span{padding-top:4px}
+
+/* The DOM sets reading and drag order. Rows follow it even when a manual
+   order happens to match Blueprint's named areas. Keep a pair on each row. */
+:root[data-landscape=forest]{
+  --bp-title:"BP Fraunces",Georgia,serif;--pair:.88fr;--check-shape:50% 5px;
+  --action-shape:18px 6px;--press:rotate(-3deg) scale(.94)
+}
+:root[data-landscape=ocean]{
+  --bp-title:"BP Outfit",system-ui,sans-serif;--pair:1.1fr;--check-shape:50%;
+  --action-shape:24px;--press:scale(1.02,.89)
+}
+:root[data-landscape=mountain]{
+  --bp-title:"BP Space Grotesk",system-ui,sans-serif;--pair:1.32fr;--check-shape:4px;
+  --action-shape:8px;--press:translateY(3px) scale(.98)
+}
+:root[data-landscape=solar]{
+  --pair:1.17fr;--check-shape:50%;--action-shape:24px;--press:scale(.91)
+}
+:root[data-landscape]:not([data-landscape=blueprint]) #today > .stack.v917-today-grid{
+  grid-template-areas:none!important
+}
+:root[data-landscape]:not([data-landscape=blueprint]) #today > .stack.v917-today-grid > [data-bp-today-card]{
+  grid-area:auto!important;align-self:start
+}
+@media(min-width:650px) and (min-height:600px){
+  @container blueprint-today (min-width:520px){
+    :root[data-landscape]:not([data-landscape=blueprint]) #today > .stack.v917-today-grid{
+      grid-template-columns:minmax(0,var(--pair)) minmax(0,1fr)!important
+    }
+  }
+}
+:root[data-landscape=forest] :is(#today,#week) .card{border-radius:26px 9px}
+:root[data-landscape=forest] #todayHabits{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5rem),1fr));gap:7px;
+  align-content:start
+}
+:root[data-landscape=forest] #today .habit-today{
+  border:none;background:var(--wash);padding:3px 2px 3px 12px;border-radius:17px 5px;min-width:0
+}
+:root[data-landscape=forest] #today .habit-today:has(:checked){background:var(--secondary-wash)}
+:root[data-landscape=forest] #today .bp-habit-label{overflow-wrap:anywhere}
+:root[data-landscape=ocean] #today .entry.event[aria-current=time]{
+  background:var(--wash);border-radius:16px;padding-inline:10px;border-color:transparent
+}
+:root[data-landscape=ocean] #today .entry.event .time-dot{
+  width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 4px var(--wash)
+}
+:root[data-landscape=mountain] :is(#today .v917-priorities,#week .v4-week-priorities){
+  border-top:3px solid var(--primary-ui);background:linear-gradient(155deg,var(--wash),var(--surface) 64%)
+}
+:root[data-landscape=mountain] #today .rank-badge{
+  background:var(--primary-ui);color:var(--surface);border-radius:4px 4px 8px 8px
+}
+:root[data-landscape=solar] :is(#today .v917-priorities,#week .v4-week-focus){
+  background:radial-gradient(ellipse at top right,color-mix(in srgb,var(--secondary) 17%,transparent),transparent 68%),var(--surface)
+}
+:root[data-landscape=solar] #today .rank-badge{
+  border:1px solid var(--secondary-ui);color:var(--secondary-ui);border-radius:50%;min-width:24px;height:24px
+}
+:root[data-landscape]:not([data-landscape=blueprint]) :is(.entry,.habit-today,.week-table) input[type=checkbox]{
+  border-radius:var(--check-shape)
+}
+:root[data-landscape]:not([data-landscape=blueprint]) :is(.entry,.habit-today,.week-table) input[type=checkbox]:checked{
+  border-color:var(--primary-ui);background:var(--primary-ui)
+}
+:root[data-landscape]:not([data-landscape=blueprint]) :is(.entry,.habit-today,.week-table) input[type=checkbox]:checked::after{
+  color:var(--surface)
+}
+:root[data-landscape]:not([data-landscape=blueprint]) :is(.app-header #bpQuickAdd.bp-quick-add,.primary-button,.wb-primary){
+  border-radius:var(--action-shape);background:var(--primary);color:var(--bp-primary-on-color)
+}
+@media(prefers-reduced-motion:no-preference){
+  :root[data-landscape]:not([data-landscape=blueprint]) :is(.primary-button,.wb-primary,#bpQuickAdd,.text-button,.bp-plan-heading-link,.v77-project-folder,#bpEnvironments button):active{
+    transform:var(--press)
+  }
+}

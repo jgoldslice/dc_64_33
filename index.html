@@ -555,7 +555,7 @@
         <div class="card-heading"><h2 id="bpAppStyleHeading">Environment</h2></div>
         <div id="bpEnvironments" role="group" aria-labelledby="bpAppStyleHeading"></div>
         <div class="bp-style-fields">
-          <button type="button" class="bp-switch" id="bpCustomPalette" role="switch" aria-checked="false">Use my colors</button>
+          <button type="button" class="bp-switch" id="bpThemeLayout" role="switch" aria-checked="false" hidden>Use environment layout</button>
           <button type="button" class="bp-switch" id="bpFeedback" role="switch" aria-checked="false">Completion feedback</button>
           <label class="bp-style-radius" id="bpGlassOpacityControl">
             <span>Tab Bar Opacity <output id="bpGlassOpacityValue" for="bpGlassOpacity" aria-hidden="true">48%</output></span>
@@ -566,8 +566,14 @@
         <button type="button" class="text-button" id="bpPreviousStyle" hidden>Use previous style</button>
         <p id="bpAppStyleStatus" role="status" aria-live="polite"></p>
       </section>
-      <section class="card"><h2>Primary Color</h2><p class="color-selection" id="primaryColorName" aria-live="polite"></p><div class="swatches" id="primarySwatches"></div><label class="color-input">Custom color <input type="color" id="primaryCustom" aria-label="Custom primary color"></label></section>
-      <section class="card"><h2>Secondary Color</h2><p class="color-selection" id="secondaryColorName" aria-live="polite"></p><div class="swatches" id="secondarySwatches"></div><label class="color-input">Custom color <input type="color" id="secondaryCustom" aria-label="Custom secondary color"></label></section>
+      <details class="card" id="bpColors">
+        <summary>Custom colors<span aria-hidden="true"></span></summary>
+        <div class="bp-style-fields">
+          <button type="button" class="bp-switch" id="bpCustomPalette" role="switch" aria-checked="false">Use my colors</button>
+        </div>
+        <section><h2>Primary Color</h2><p class="color-selection" id="primaryColorName" aria-live="polite"></p><div class="swatches" id="primarySwatches"></div><label class="color-input">Custom color <input type="color" id="primaryCustom" aria-label="Custom primary color"></label></section>
+        <section><h2>Secondary Color</h2><p class="color-selection" id="secondaryColorName" aria-live="polite"></p><div class="swatches" id="secondarySwatches"></div><label class="color-input">Custom color <input type="color" id="secondaryCustom" aria-label="Custom secondary color"></label></section>
+      </details>
       <section class="card" id="openingCustomization" hidden style="display:none"><div class="card-heading"><h2>Opening</h2></div>
         <label class="setting-label">Style<select id="openingMode"><option value="both">Animation + message</option><option value="animation">Animation only</option><option value="quote">Message only</option><option value="none">None</option></select></label>
         <label class="setting-label">Opening Message<textarea id="openingMessageInput" rows="3" maxlength="280" placeholder="Write your message..."></textarea></label>
