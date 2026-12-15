@@ -48,18 +48,71 @@
       dark:['#0b1526','#15253a','#ecf5ff','#adc2da','#8ebaff','#5ed6cf'],
       art:'M4 47H96M12 51V21L42 5L74 21V51M42 5V47M52 47V20H89V47M21 47V28H33V47M1 21H99M65 12V54'},
     forest:{label:'Forest',radius:22,light:['#eef2e7','#fffef6','#173b30','#536a59','#236049','#796023'],
-      dark:['#0c1e19','#19352b','#f1f5e8','#b3cab7','#90d7ac','#e0c580'],
-      art:'M0 49Q19 37 52 46T102 38M25 47V11M13 33L25 11L37 33M10 43L25 20L40 43M56 46V4M42 31L56 4L70 31M38 41L56 15L74 41M72 39L82 20L92 39M82 22V44'},
+      dark:['#0c1e19','#19352b','#f1f5e8','#b3cab7','#90d7ac','#e0c580']},
     ocean:{label:'Ocean',radius:24,light:['#e3f4f6','#f9feff','#0c324e','#446678','#065b91','#00756b'],
-      dark:['#051d2d','#0b3044','#e6fcff','#a3cadc','#7fcfff','#4ee1c8'],
-      art:'M-5 30Q10 17 27 30T60 30T95 30T130 30M-5 38Q10 25 27 38T60 38T95 38T130 38M-5 46Q10 33 27 46T60 46T95 46T130 46M52 25A14 14 0 1 1 80 25'},
+      dark:['#051d2d','#0b3044','#e6fcff','#a3cadc','#7fcfff','#4ee1c8']},
     mountain:{label:'Mountain',radius:12,light:['#eaeff2','#fcfdff','#202e40','#516476','#365779','#865132'],
-      dark:['#131b25','#222f40','#f3f8ff','#bbcadb','#9ec8f7','#edb493'],
-      art:'M-2 49L29 15L45 31M19 49L59 4L100 49M39 27L52 23L58 29L66 20L79 26M59 4L51 23M5 49H96M64 49L84 25L107 50'},
+      dark:['#131b25','#222f40','#f3f8ff','#bbcadb','#9ec8f7','#edb493']},
     solar:{label:'Solar',radius:20,light:['#faf1df','#fffdf7','#39291e','#745c45','#95420c','#8b6108'],
-      dark:['#211913','#37281d','#fff5df','#debf9b','#ffb566','#f6d573'],
-      art:'M3 39H97M27 39A23 23 0 0 1 73 39M50 9V2M30 16L24 8M16 27L7 24M70 16L76 8M84 27L93 24M16 45H84M27 51H73'}
+      dark:['#211913','#37281d','#fff5df','#debf9b','#ffb566','#f6d573']}
   };
+  // One miniature landscape for the picker and the live dashboard. No
+  // network images or SVG IDs that could collide with a drag preview.
+  function pines(positions,color){
+    return positions.map(([x,y,size])=>`<path transform="translate(${x} ${y}) scale(${size})" fill="${color}"
+      d="M-1 0v-6h-10l6-10h-4l6-10h-3l6-15 6 15H3l6 10H5l6 10H1v6Z"/>`).join('');
+  }
+  const scenes={
+    forest:{
+      sky:'#164838',glow:'#94b997',
+      shapes:`<circle cx="170" cy="27" r="14" fill="#ffe6a4"/>
+        <path fill="#639b7e" d="M0 23Q70 4 138 40T268 24L360 0V84H0Z"/>
+        <path fill="#37765d" d="M0 13Q80 67 155 48T272 44L360 22V84H0Z"/>
+        ${pines([[108,68,.8],[124,67,1.3],[142,64,.7],[154,68,1],[172,68,.6],[186,70,.9],[201,69,1.1],[224,65,1.4],[241,63,.9]],'#245e4d')}
+        <path fill="#144837" d="M0 33Q105 37 162 65Q200 76 242 48L360 32V84H0Z"/>
+        ${pines([[73,78,1.5],[94,80,1.1],[115,78,1.65],[134,84,1.25],[155,86,.83],[198,86,1.22],[218,86,1.88],[239,84,1.32],[259,77,1.5]],'#103d32')}`
+    },
+    mountain:{
+      sky:'#233e59',glow:'#8aaec1',
+      shapes:`<circle cx="209" cy="26" r="13" fill="#ffce9e"/>
+        <path fill="#6c8ca3" d="M0 62L89 33 111 48 145 21 174 50 217 36 251 57 278 37 360 71V84H0Z"/>
+        <path fill="#355674" d="M53 84L134 45 151 51 184 7 213 44 224 40 289 84Z"/>
+        <path fill="#98bbcc" d="M184 7L170 54 145 66 118 84 141 54 151 51Z"/>
+        <path fill="#f5fcff" d="M160 39L184 7 207 37 190 26 188 32 181 25 172 37 172 30Z"/>
+        <path fill="#1c3954" d="M0 34L124 58 157 78 197 61 226 56 245 41 263 57 360 34V84H0Z"/>
+        <path fill="#112d45" d="M0 58L105 53 185 84H0ZM202 84L307 45 360 55V84Z"/>`
+    },
+    ocean:{
+      sky:'#07466b',glow:'#56b8c9',
+      shapes:`<circle cx="159" cy="28" r="13" fill="#ffdfa6"/>
+        <path fill="#3895b2" d="M0 42Q89 34 155 45T280 38L360 42V84H0Z"/>
+        <path fill="#d8f9fb" d="M184 43L200 16V43ZM203 23L212 43H203Z"/>
+        <path fill="#073859" d="M180 46H216L208 53H188Z"/>
+        <path fill="#64d6cd" d="M0 57Q90 35 153 50T247 48 360 44V84H0Z"/>
+        <path fill="#147c94" d="M0 54Q109 38 165 56T267 49 360 57V84H0Z"/>
+        <path fill="#09567b" d="M0 60Q112 77 174 62T274 65 360 69V84H0Z"/>
+        <path fill="#053d60" d="M0 54Q68 49 146 71T264 66 360 61V84H0Z"/>
+        <path fill="none" stroke="#e2ffff" stroke-width="1.6" stroke-linecap="round" d="M149 44h17m-12 4h9m-3 4h8m51-27q5-3 8 1 2-5 7-5m-8-6q3-2 6 1 2-4 5-4"/>`
+    },
+    solar:{
+      sky:'#833311',glow:'#f39138',
+      shapes:`<circle cx="180" cy="43" r="37" fill="#ffb33d" opacity=".5"/>
+        <circle cx="180" cy="43" r="28" fill="#ffcb55"/>
+        <circle cx="180" cy="43" r="19" fill="#fff3b1"/>
+        <g fill="none" stroke="#ffdb7b" opacity=".7">
+          <circle cx="180" cy="43" r="46"/><circle cx="180" cy="43" r="59"/>
+        </g>
+        <path fill="#db6727" d="M0 42Q78 24 150 47T270 34L360 35V84H0Z"/>
+        <path fill="#ae421b" d="M0 67Q65 77 154 54T294 61L360 48V84H0Z"/>
+        <path fill="#772a19" d="M0 43Q78 36 151 64T274 52L360 58V84H0Z"/>
+        <path fill="none" stroke="#f8b55e" d="M179 48Q116 58 178 63T160 84"/>`
+    }
+  };
+  function landscape(id){
+    const scene=scenes[id];
+    if(!scene)return '<svg viewBox="0 0 100 56" aria-hidden="true"><path d="'+environments.blueprint.art+'"/></svg>';
+    return '<svg aria-hidden="true" viewBox="0 0 360 84">'+scene.shapes+'</svg>';
+  }
   const $id=id=>document.getElementById(id);
   const choices=$id('bpEnvironments'),custom=$id('bpCustomPalette'),feedback=$id('bpFeedback');
   const previous=$id('bpPreviousStyle'),status=$id('bpAppStyleStatus');
@@ -67,14 +120,17 @@
     const button=document.createElement('button');
     button.type='button';
     button.dataset.environment=id;
-    button.innerHTML='<svg viewBox="0 0 100 56" aria-hidden="true"><path d="'+theme.art+'"/></svg><span>'+theme.label+'</span>';
+    const scene=scenes[id];
+    if(scene){
+      button.style.setProperty('--sky',scene.sky);
+      button.style.setProperty('--glow',scene.glow);
+    }
+    button.innerHTML=landscape(id)+'<span>'+theme.label+'</span>';
     choices.append(button);
   }
-  const illustration=document.createElementNS('http://www.w3.org/2000/svg','svg');
-  illustration.setAttribute('viewBox','0 0 100 56');
+  const illustration=document.createElement('div');
   illustration.setAttribute('aria-hidden','true');
   illustration.id='bpHorizon';
-  illustration.append(document.createElementNS(illustration.namespaceURI,'path'));
   $id('todayTitle').after(illustration);
   function apply(){
     const prefs=settings(),raw=state.appStyle||{},dark=root.dataset.theme==='dark';
@@ -96,12 +152,20 @@
     const set=(name,value)=>root.style.setProperty('--'+name,value);
     if(env){
       root.dataset.landscape=id;
-      illustration.firstChild.setAttribute('d',env.art);
+      if(illustration.dataset.scene!==id){
+        illustration.dataset.scene=id;
+        illustration.innerHTML=landscape(id);
+        if(scenes[id]){
+          set('sky',scenes[id].sky);
+          set('glow',scenes[id].glow);
+        }
+      }
       set('env-banner',environments[id].light[4]);
       set('env-edge',environments[id].light[5]);
       ['bg','surface','ink','muted'].forEach((key,i)=>set('env-'+key,env[mode][i]));
       document.querySelector('meta[name="theme-color"]').content=env[mode][0];
     }else delete root.dataset.landscape;
+    window.BlueprintTodayLayout?.sync();
     for(const [name,color] of [['primary',primary],['secondary',secondary]]){
       set(name,color);
       set(name+'-ui',useMine?secondaryContrast(color,dark):color);
@@ -109,6 +173,8 @@
     set('bp-primary-on-color',ink(primary));
     set('bp-card-radius',(env?.radius??prefs.radius??preset.radius)+'px');
     previous.hidden=!legacy||!env;
+    $id('bpColors').style.setProperty('--saved-primary',state.primary);
+    $id('bpColors').style.setProperty('--saved-secondary',state.secondary);
     custom.disabled=!env;
     custom.setAttribute('aria-checked',String(!!useMine));
     feedback.setAttribute('aria-checked',String(raw.feedback!==false));
@@ -155,11 +221,35 @@
   });
   previous.addEventListener('click',()=>update({environment:null,personalColors:true}));
   custom.addEventListener('click',()=>update({personalColors:custom.getAttribute('aria-checked')!=='true'}));
+  $id('bpThemeLayout').addEventListener('click',()=>update({themeLayout:!state.appStyle?.themeLayout}));
   feedback.addEventListener('click',()=>update({feedback:feedback.getAttribute('aria-checked')!=='true'}));
   function setColor(name,color){
     if(['primary','secondary'].includes(name)&&/^#[a-f0-9]{6}$/i.test(color))
       update({personalColors:true},{[name]:color});
   }
+  // The action fires immediately. Animate the existing control only, without
+  // inserting overlays or taking pointer events away from scrolling and drag.
+  const taps={
+    forest:['rotate(-3deg) scale(.94)','rotate(1.5deg) scale(1.025)','none'],
+    ocean:['scale(1.02,.89)','scale(.97,1.065)','scale(1.015,.985)','none'],
+    mountain:['translateY(3px) scale(.98)','translateY(-3px)','none'],
+    solar:['scale(.91)','scale(1.045)','none']
+  };
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+  let response;
+  reduce.addEventListener?.('change',()=>response?.cancel());
+  document.addEventListener('click',event=>{
+    const button=event.target.closest?.('button');
+    if(!button||reduce.matches||!button.matches('#bpQuickAdd,#bpTodayProgress,#bpEnvironments button,.v77-project-folder,.bp-plan-heading-link,.primary-button,.wb-primary,.wb-progress-nav button,#today .text-button,#week .text-button,.bp-quick-menu button,.segmented button'))return;
+    const id=button.dataset.environment||root.dataset.landscape;
+    const frames=taps[id];
+    if(!frames)return;
+    response?.cancel();
+    const glow='0 0 0 6px color-mix(in srgb,var(--secondary-ui) 28%,transparent)';
+    response=button.animate?.(frames.map((transform,i)=>id==='solar'?
+      {transform,boxShadow:i===1?glow:'0 0 0 0 transparent'}:{transform}),
+      {duration:id==='mountain'?210:320,easing:'ease-out'});
+  },true);
   window.BlueprintAppStyle={apply,setColor};
   apply();
 })();

@@ -162,3 +162,35 @@ test('keyboard Quick Add opens from the dashboard and leaves text entry alone',a
   await page.keyboard.press('Control+k');
   await expect(page.locator('#bpQuickAddMenu')).toBeHidden();
 });
+
+test('four landscapes give distinct button releases and saved checkoffs, with silent undo and Reduce Motion',async({page})=>{
+  const styles=new Set();
+  for(const [environment,animation] of Object.entries({forest:'bp-leaf',ocean:'bp-ripple',mountain:'bp-peak',solar:'bp-ray'})){
+    const result=await page.evaluate(environment=>{
+      state.appStyle={environment};applyTheme();
+      const trigger=document.getElementById('bpQuickAdd');
+      trigger.click();
+      const motion=trigger.getAnimations().find(a=>a.constructor.name==='Animation');
+      const tap=motion?.effect.getKeyframes()[0].transform;
+      trigger.click();
+      const task=()=>document.querySelector('#today input[data-task-check]');
+      task().click();
+      const particle=document.querySelector('.bp-check-burst i');
+      const effect=particle&&getComputedStyle(particle).animationName;
+      task().click();
+      return {tap,effect,undo:!!document.querySelector('.bp-check-burst')};
+    },environment);
+    expect(result.effect).toBe(animation);
+    expect(result.undo).toBe(false);
+    expect(result.tap).toBeTruthy();
+    styles.add(result.tap);
+  }
+  expect(styles.size).toBe(4);
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await expect.poll(()=>page.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(true);
+  expect(await checkoff(page.locator('#todayHabits input'))).toBeNull();
+  expect(await page.evaluate(()=>{
+    const button=document.querySelector('#bpQuickAdd');
+    button.click();return button.getAnimations().filter(a=>a.constructor.name==='Animation').length;
+  })).toBe(0);
+});

@@ -120,7 +120,8 @@
       mark.setAttribute('aria-hidden','true');
       mark.style.left=box.left+box.width/2+'px';
       mark.style.top=box.top+box.height/2+'px';
-      const rays=finished?12:6;
+      const scene=document.documentElement.dataset.landscape;
+      const rays=scene==='ocean'?2:scene==='solar'?(finished?16:10):(finished?12:6);
       mark.innerHTML='<svg viewBox="0 0 28 28"><path d="m7 14 5 5 9-10" pathLength="1"/></svg>'+
         Array.from({length:rays},(_,i)=>'<i style="--angle:'+i*360/rays+'deg"></i>').join('');
       mark.onanimationend=mark.onanimationcancel=e=>{

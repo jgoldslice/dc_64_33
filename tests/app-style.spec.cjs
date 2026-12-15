@@ -35,6 +35,7 @@ test('environment selection is reversible, keeps custom colors and preserves off
   await expect(page.locator('html')).toHaveAttribute('data-app-style',legacy.preset);
   await page.locator('[data-environment="forest"]').click();
   await expect(page.locator('#bpCustomPalette')).toHaveAttribute('aria-checked','false');
+  await page.locator('#bpColors summary').click();
   await page.locator('#bpCustomPalette').click();
   await page.reload();await settings(page);
   await expect(page.locator('html')).toHaveAttribute('data-landscape','forest');
@@ -191,4 +192,69 @@ test('task and habit renders keep notebook canvases alive and project progress c
     return {replaced,done:document.querySelector('#v951ProjectPulse strong').textContent};
   });
   expect(counts).toEqual({replaced:0,done:'1 / 1'});
+});
+
+test('Custom colors disclosure keeps both palettes and the switch independent of visibility',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await seed(page);await settings(page);
+  const summary=page.locator('#bpColors summary');
+  const controls=page.locator('#bpColors :is(.swatches,input[type=color],.bp-switch)');
+  await expect(controls).toHaveCount(5);
+  const visible=()=>controls.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().height>0));
+  expect(await visible()).toEqual(Array(5).fill(false));
+  await summary.press('Enter');
+  expect(await visible()).toEqual(Array(5).fill(true));
+  await page.locator('#secondarySwatches [title="Copper"]').click();
+  const chosen=await data(page);
+  await summary.press('Space');
+  expect(await visible()).toEqual(Array(5).fill(false));
+  await page.reload();await settings(page);
+  expect(await data(page)).toBe(chosen);
+  expect(await visible()).toEqual(Array(5).fill(false));
+});
+
+test('environment layouts follow reading order on phones and tablets and preserve manual placement',async({page})=>{
+  await page.addInitScript(()=>{
+    Object.defineProperty(navigator,'platform',{value:'MacIntel'});
+    Object.defineProperty(navigator,'maxTouchPoints',{value:5});
+  });
+  await page.setViewportSize({width:390,height:844});await seed(page);
+  const before=await data(page);
+  const cards=page.locator('#today [data-bp-today-card]');
+  const order=()=>cards.evaluateAll(nodes=>nodes.map(n=>n.dataset.bpTodayCard));
+  for(const [name,names] of Object.entries({
+    forest:['habits','priorities','schedule','projects'],ocean:['schedule','priorities','projects','habits'],
+    mountain:['priorities','projects','schedule','habits'],solar:['priorities','habits','schedule','projects']
+  })){
+    await page.evaluate(id=>{state.appStyle={environment:id};applyTheme();},name);
+    for(const [width,height] of [[320,667],[834,1194],[1194,834],[390,844]]){
+      await page.setViewportSize({width,height});
+      const wide=width>600;
+      const expected=wide&&name==='forest'?['habits','projects','priorities','schedule']:names;
+      await expect.poll(order).toEqual(expected);
+      const boxes=await cards.evaluateAll(nodes=>nodes.map(n=>n.getBoundingClientRect().toJSON()));
+      for(const [i,b] of boxes.entries()){
+        expect(b.right).toBeLessThanOrEqual(width+1);
+        if(wide&&i%2){
+          expect(b.left).toBeGreaterThan(boxes[i-1].right);
+          expect(b.top).toBeCloseTo(boxes[i-1].top,0);
+        }else if(i)expect(b.top).toBeGreaterThan(boxes[i-1].bottom);
+      }
+    }
+  }
+  expect(await page.evaluate(()=>state.todayCardOrder)).toBeUndefined();
+  await cards.first().press('Alt+ArrowDown');
+  const manual=await order();
+  expect(manual).toEqual(['habits','priorities','schedule','projects']);
+  await page.locator('#paletteLauncher').click();
+  await page.locator('[data-environment=ocean]').click();
+  expect(await order()).toEqual(manual);
+  await page.locator('#bpThemeLayout').click();
+  expect((await order())[0]).toBe('schedule');
+  await page.reload();
+  expect((await order())[0]).toBe('schedule');
+  await page.locator('#paletteLauncher').click();
+  await page.locator('#bpThemeLayout').click();
+  expect(await order()).toEqual(manual);
+  expect(await data(page)).toEqual(before);
 });

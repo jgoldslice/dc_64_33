@@ -191,6 +191,7 @@ test('Area swatches match all Customize names and colors and Theme follows the c
   await page.setViewportSize({width:390,height:844});
   await page.goto('/');
   await page.locator('#paletteLauncher').click();
+  await page.locator('#bpColors summary').click();
   const presets=await page.locator('#secondarySwatches button').evaluateAll(buttons=>
     buttons.map(button=>[button.title,button.dataset.color]));
   await page.locator('#secondarySwatches [title="Copper"]').click();

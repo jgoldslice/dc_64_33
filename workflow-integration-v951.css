@@ -206,6 +206,52 @@ body.v928-notes-focus #bpQuickAdd{display:none!important}
     42%{transform:rotate(var(--angle)) translateY(calc(-.8 * var(--reach))) scale(1)}
     to{transform:rotate(var(--angle)) translateY(calc(-1 * var(--reach))) scale(0)}
   }
+
+  /* Keep the check visible at the hit point. Only the decorative particles
+     travel. The parent still owns cleanup, including on rapid undo. */
+  :root[data-landscape=forest] .bp-check-burst svg{border-radius:50% 5px;animation-name:bp-sprout}
+  :root[data-landscape=forest] .bp-check-burst i{
+    width:7px;height:12px;clip-path:none;border-radius:100% 0;animation-name:bp-leaf
+  }
+  @keyframes bp-sprout{
+    from{transform:rotate(-22deg) scale(.45)}
+    42%{transform:rotate(6deg) scale(1.1)}
+    to{transform:rotate(0) scale(1)}
+  }
+  @keyframes bp-leaf{
+    from{transform:rotate(var(--angle)) translateY(-8px) scale(0)}
+    52%{transform:rotate(var(--angle)) translateY(calc(-1 * var(--reach))) rotate(20deg)}
+    to{transform:translateY(-10px) rotate(var(--angle)) translateY(calc(-1.2 * var(--reach))) rotate(75deg) scale(.3)}
+  }
+  :root[data-landscape=ocean] .bp-check-burst i{
+    width:28px;height:28px;clip-path:none;background:none;border:1.5px solid var(--primary-ui);
+    border-radius:50%;animation-name:bp-ripple;animation-duration:calc(var(--duration) * .8);z-index:-1
+  }
+  :root[data-landscape=ocean] .bp-check-burst i:last-child{animation-delay:90ms;border-color:var(--secondary-ui)}
+  @keyframes bp-ripple{from{transform:scale(.7)}to{transform:scale(2.6);opacity:0}}
+  :root[data-landscape=mountain] .bp-check-burst svg{border-radius:6px;animation-name:bp-ascent}
+  :root[data-landscape=mountain] .bp-check-burst i{
+    clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:0;width:9px;height:8px;animation-name:bp-peak
+  }
+  @keyframes bp-ascent{
+    from{transform:translateY(3px) scale(.7)}
+    35%{transform:translateY(-9px) scale(1.05)}
+    65%{transform:translateY(0)}
+  }
+  @keyframes bp-peak{
+    from{transform:scale(0)}
+    50%{transform:translateY(-12px) rotate(var(--angle)) translateY(calc(-1 * var(--reach))) rotate(calc(-1 * var(--angle)))}
+    to{transform:translateY(-30px) rotate(var(--angle)) translateY(calc(-1 * var(--reach))) scale(0)}
+  }
+  :root[data-landscape=solar] .bp-check-burst svg{box-shadow:0 0 0 2px var(--secondary-ui),0 0 18px var(--secondary)}
+  :root[data-landscape=solar] .bp-check-burst i{
+    clip-path:none;height:11px;width:3px;animation-name:bp-ray
+  }
+  @keyframes bp-ray{
+    from{transform:rotate(var(--angle)) translateY(-14px) scaleY(0)}
+    45%{transform:rotate(calc(var(--angle) + 16deg)) translateY(-23px)}
+    to{transform:rotate(calc(var(--angle) + 32deg)) translateY(calc(-1 * var(--reach))) scaleY(0)}
+  }
 }
 
 .bp-day-meter,.bp-project-meter::after,.bp-history-row i{
