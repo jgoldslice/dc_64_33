@@ -1,5 +1,12 @@
 # Blueprint — Development Status
 
+## 2026-12-14 — Illustrated controls
+
+- **Implemented.** [PR #124](https://github.com/jgoldslice/dc_64_33/pull/124) at `4c08863368b5` adds a cabin, whale, mountain campsite and ringed planet to Quick Add, Weekly Focus, Plan and project headings. [Quick Add comparison](landscapes/quick-add.jpg) uses sample data. Progress history and empty Areas use landscape strips. Plan tabs, Week navigation and creation buttons pick up the environment's shapes, accents and press feedback. The narrow Week toolbar reserves space for the action label. Blueprint and legacy styles keep their original illustrations.
+- **Verified locally.** Changes to app-style.js, app-style.css, sw.js and tests/app-style.spec.cjs passed the changed JavaScript syntax checks, 86 Node tests, 56 targeted Chromium tests and 20 WebKit tests. Checked phone and tablet layouts and corrected dark-mode label contrast. A disposable staging directory matched all 83 runtime files. No storage, sync or native code changed.
+- **Web.** [Merge eac54ed868d5](https://github.com/jgoldslice/dc_64_33/commit/eac54ed868d57645fc1759c709570e045174b8a2) matches the reviewed tree `accd2e9cf0e380906631f8fd67cbb5b0a42f26cf`. [Publication](https://github.com/jgoldslice/dc_64_33/actions/runs/49465767268) verified the release including cache `canvas-v989-illustrations`. [Full smoke suite](https://github.com/jgoldslice/dc_64_33/actions/runs/49465767253) runs separately.
+- **Native pending.** No Xcode or devices in this session. Follow the staging and in-place installation steps below with `--ref eac54ed868d57645fc1759c709570e045174b8a2` replacing the v988 revision. Verify v989 on both devices, including Quick Add placement, Week labels and Reduce Motion.
+
 ## 2026-12-14 — Landscape layouts and checkoffs
 
 - **Requested and implemented.** [PR #123](https://github.com/jgoldslice/dc_64_33/pull/123) builds on `e07cb95eb54b`. [cde3a4ef4b0d](https://github.com/jgoldslice/dc_64_33/commit/cde3a4ef4b0d43640acac0c18a007e5ef369c275) adds four illustrated environments, responsive Today layouts, button press and release motion, check shapes and completion effects. [d77b14468da9](https://github.com/jgoldslice/dc_64_33/commit/d77b14468da995eea32f7d023680fc82018e21e9) keeps the animated check on its saved task after sorting. When the task leaves Today, only particles play. All new motion honors Reduce Motion. The existing feedback switch controls checkoff effects.
