@@ -175,6 +175,7 @@ body.v928-notes-focus #bpQuickAdd{display:none!important}
     width:28px;height:28px;margin:-14px;
     animation:bp-check-fade var(--duration) linear both
   }
+  .bp-check-burst.particles-only svg{visibility:hidden}
   .bp-check-burst.is-finale{--reach:43px;--duration:710ms}
   .bp-check-burst svg{
     width:100%;height:100%;border-radius:50%;background:var(--surface);

@@ -118,8 +118,18 @@
       const mark=document.createElement('span');
       mark.className='bp-check-burst'+(finished?' is-finale':'');
       mark.setAttribute('aria-hidden','true');
-      mark.style.left=box.left+box.width/2+'px';
-      mark.style.top=box.top+box.height/2+'px';
+      // Today re-sorts priorities on save. Never draw a tick over the next
+      // unchecked task. If the original left the list, only emit particles.
+      let anchor=box;
+      if(onToday&&input.dataset.taskCheck){
+        const list=document.getElementById('v77TodayPriorities');
+        const saved=list.querySelector('[data-task-check="'+CSS.escape(input.dataset.taskCheck)+'"]:checked');
+        const row=saved?.getBoundingClientRect();
+        if(row?.width&&document.elementFromPoint(row.left+row.width/2,row.top+row.height/2)===saved)anchor=row;
+        else mark.classList.add('particles-only');
+      }
+      mark.style.left=anchor.left+anchor.width/2+'px';
+      mark.style.top=anchor.top+anchor.height/2+'px';
       const scene=document.documentElement.dataset.landscape;
       const rays=scene==='ocean'?2:scene==='solar'?(finished?16:10):(finished?12:6);
       mark.innerHTML='<svg viewBox="0 0 28 28"><path d="m7 14 5 5 9-10" pathLength="1"/></svg>'+
