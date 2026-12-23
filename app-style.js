@@ -322,8 +322,13 @@
     }
     const near=repeat(15,i=>fir([38,87,141,185,226,282,330,366,399,713,749,793,851,923,1030][i],
       152,[166,128,193,104,145,117,170,103,79,84,121,98,169,139,200][i],deep));
-    const spray=repeat(28,i=>'<path transform="translate('+(i%2?680+i*6:435-i*6)+' '+(126+Math.round(9*Math.sin(i)))+') rotate('+(i*53)+')" d="M0 0Q4-10 14-6Q11 2 0 0"/>');
-    const stars=repeat(36,i=>'<path transform="translate('+(i*137%1100)+' '+(i*31%60)+') scale('+(i%4?.45:1)+')" d="M0-3L.8-1 3 0 1 1 0 3-1 1-3 0-1-1Z"/>');
+    const spray=repeat(42,i=>'<path transform="translate('+(i%2?649+i*5:450-i*5)+' '+(109+Math.round(8*Math.sin(i*4)-i*.5))+') rotate('+(i*53)+')" d="M0 0Q4-10 14-6Q11 2 0 0"/>');
+    // Branch tips pick up reflected light, blossoms and the first snow.
+    const branches=repeat(2,i=>'<g transform="translate('+(i?715:385)+' 124) scale('+(i?-1:1)+' 1)">'+
+      '<path fill="none" stroke="'+deep+'" stroke-width="3" d="M0 6Q7-20 44-25M12-9L8-32M29-21l6-18M10-12L-19-22"/>'+
+      repeat(32,j=>'<g transform="translate('+Math.round(12+32*Math.sin(j*12))+' '+Math.round(-26+11*Math.cos(j*7))+') rotate('+(j*51)+')">'+
+        path(j%4?leaves:light,season==='spring'?'M0 0Q-9-3-4-6Q-1-8 0-3Q4-9 6-4Q7 0 0 0Q3 6-2 5Z':'M0 0Q-2-8 9-6Q8 2 0 0')+'</g>')+'</g>');
+    const stars=repeat(36,i=>'<path transform="translate('+((i*137+i*i*43)%1099)+' '+((i*31+i*i*13)%61)+') scale('+(i%4 ? .45 : 1)+')" d="M0-3L.8-1 3 0 1 1 0 3-1 1-3 0-1-1Z"/>');
     return `<svg viewBox="0 0 1100 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
         <linearGradient id="bpSky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".52" stop-color="${haze}"/></linearGradient>
@@ -346,10 +351,10 @@
       <g class="bp-rays" fill="${light}" opacity=".16"><path d="M568 30L370 145H260ZM577 34L420 144H396ZM593 38l-4 104h-39Z"/></g>
       ${path(deep,'M0 89Q281 79 373 114L465 134 405 180H0ZM1100 71Q842 92 745 112L639 124 710 180H1100Z')}
       ${near}
-      <g fill="${leaves}" opacity="${night?.36:.85}">${spray}</g>
+      <g fill="${leaves}" opacity="${night ? .37 : .85}">${spray}${branches}</g>
       <path fill="${deep}" d="M0 130Q370 104 474 146L400 180H0ZM1100 118Q739 101 610 143L677 180H1100Z"/>
       <path class="bp-trail" d="M819 175Q624 147 719 136T704 117" fill="none" stroke="${light}" stroke-width="3" stroke-linecap="round" pathLength="1"/>
-      <g class="bp-lights" fill="#fff5a2" opacity="${night?.83:0}">${repeat(12,i=>'<circle cx="'+(352+i*36)+'" cy="'+(85+i*29%52)+'" r="'+(1+i%3*.55)+'"/>')}</g>
+      <g class="bp-lights" fill="#fff5a2" opacity="${night ? .83 : 0}">${repeat(12,i=>'<circle cx="'+(352+i*36)+'" cy="'+(85+i*29%52)+'" r="'+(1+i%3*.55)+'"/>')}</g>
       ${snow?'<g fill="white" opacity=".8">'+stars+'</g>':''}
     </svg>`;
   }
@@ -392,6 +397,7 @@
   function forestReaction(event){
     const layer=name=>stage.querySelector('.bp-'+name);
     if(event==='created'){
+      if(state.appStyle?.feedback===false)return;
       play($id('bpQuickAdd'),[{transform:'scale(.9) rotate(-14deg)'},{transform:'scale(1.14) rotate(6deg)'},{transform:'none'}],460);
     }
     if(!visible||!key)return;
@@ -399,14 +405,15 @@
       play(layer('lights'),[{opacity:0},{opacity:1,transform:'translateY(-7px)',offset:.32},{opacity:0,transform:'translateY(-18px)'}],1600);
     }else if(['project','planned'].includes(event)){
       play(layer('trail'),[{strokeDasharray:'1',strokeDashoffset:1},{strokeDasharray:'1',strokeDashoffset:0}],820);
-    }else if(['expand','collapse','plannedView'].includes(event)){
+    }else if(['expand','collapse'].includes(event)){
       play(stage.firstElementChild,[{transform:'scale(1.11)'},{transform:'none'}],520);
     }else if(event!=='navigate'||mode==='immersive'){
-      play(layer('rays'),[{opacity:.03},{opacity:mode==='ambient'?.22:.41,offset:.42},{opacity:.16}],event==='open'?1100:620);
+      play(layer('rays'),[{opacity:.03},{opacity:mode==='ambient' ? .22 : .41,offset:.42},{opacity:.16}],event==='open'?1100:620);
     }
   }
   function signal(event){
     if(!world)return;
+    if(event==='navigate')refreshWorld();
     document.dispatchEvent(new CustomEvent('blueprint-world',{detail:event}));
     if(mode!=='still')world.react(event);
   }
@@ -417,9 +424,11 @@
     const chosen=levels.includes(raw.intensity)?raw.intensity:'ambient';
     $id('bpIntensity').value=chosen;
     for(const [field,pref] of Object.entries(fields))$id(field).checked=raw[pref]!==false;
+    const wasStill=mode==='still';
     const paused=away||document.hidden||document.body.classList.contains('v928-notes-focus')||
       ($id('brainstorm').classList.contains('active')&&!$id('projectWorkspace').hidden&&!$id('projectNotes').hidden);
     mode=!world||paused||reduce.matches?'still':navigator.connection?.saveData&&chosen!=='still'?'ambient':chosen;
+    if(!wasStill&&mode==='still')window.BlueprintCheckoff?.cancel();
     if(world)root.dataset.worldMotion=mode;else delete root.dataset.worldMotion;
     if(mode==='still'||!visible)stop();
     clearTimeout(timer);
@@ -435,7 +444,7 @@
       stage.dataset.phase=band[1];stage.dataset.season=season;
     }
     if(next&&!paused&&(raw.daylight!==false||raw.seasons!==false)){
-      timer=setTimeout(refreshWorld,3600000-now.getTime()%3600000+60);
+      timer=setTimeout(refreshWorld,3600000-(now.getMinutes()*60+now.getSeconds())*1000+60);
     }
   }
   // One observer per surface, never per card or render.

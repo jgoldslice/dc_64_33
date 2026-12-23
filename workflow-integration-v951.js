@@ -121,6 +121,7 @@
       }
       const mark=document.createElement('span');
       mark.className='bp-check-burst'+(finished?' is-finale':'');
+      if(input.dataset.habitCheck)mark.classList.add('is-habit');
       mark.setAttribute('aria-hidden','true');
       // Today re-sorts priorities on save. Never draw a tick over the next
       // unchecked task. If the original left the list, only emit particles.
