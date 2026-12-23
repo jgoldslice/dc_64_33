@@ -194,7 +194,13 @@
     const railMode=matchMedia('(min-width:740px) and (min-height:600px)');
     quickTrigger.innerHTML='<svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg><span class="bp-quick-label">New</span>';
     function mountQuick(){
-      const inRail=railMode.matches && !document.documentElement.classList.contains('bp-glass-tabs');
+      const mode=document.documentElement.dataset.duo;
+      const inRail=mode ? mode==='rail' : railMode.matches && !document.documentElement.classList.contains('bp-glass-tabs');
+      if(mode==='compact'||mode==='portrait'){
+        rail.append(quickTrigger);
+        quickTrigger.classList.remove('bp-quick-in-rail');
+        return;
+      }
       const destination=inRail?rail:appHeader;
       if(!destination)return;
       if(inRail){
@@ -204,6 +210,7 @@
       }else destination.append(quickTrigger);
       quickTrigger.classList.toggle('bp-quick-in-rail',inRail);
     }
+    document.addEventListener('blueprint-layout',mountQuick);
     mountQuick();
     if(typeof railMode.addEventListener==='function')
       railMode.addEventListener('change',mountQuick);
@@ -231,9 +238,9 @@
       quick.style.width=width+'px';
       const inRail=quickTrigger.classList.contains('bp-quick-in-rail');
       quick.style.transformOrigin=inRail?'left 22px':'calc(100% - 22px) top';
-      const preferred=inRail?r.right+8:r.right-width;
+      const preferred=document.documentElement.dataset.duo==='rail'?r.left-width-8:inRail?r.right+8:r.right-width;
       quick.style.left=Math.max(12,Math.min(preferred,innerWidth-width-12))+'px';
-      const top=inRail?r.top:r.bottom+7;
+      const top=inRail?r.top:rail.contains(quickTrigger)?r.top-quick.offsetHeight-8:r.bottom+7;
       quick.style.top=Math.max(12,Math.min(top,innerHeight-quick.offsetHeight-12))+'px';
       quick.querySelector('[data-bp-quick-kind]')?.focus({preventScroll:true});
     };

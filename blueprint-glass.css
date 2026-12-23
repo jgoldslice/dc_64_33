@@ -333,3 +333,109 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   }
   .bp-ipad-workspace #customize #blueprint-data-settings > * { min-width:0; margin:0; }
 }
+
+/* Window classes apply to touch workspaces outside the dedicated iPad shell. */
+:root[data-duo] .bottom-nav > [hidden],
+:root[data-duo] #duoView[hidden],
+:root[data-duo]:not([data-duo=rail]) :is(#duoAction,#duoLabels),
+:root[data-duo] body.v928-notes-focus .bottom-nav {
+  display:none!important;
+}
+:root[data-duo] #duoView {
+  min-height:44px; max-width:7rem; font:inherit; font-size:.9rem;
+  border:1px solid var(--line); border-radius:16px; padding:0 10px;
+  background:var(--surface); color:var(--ink); margin-inline-start:auto;
+}
+:root[data-duo] .shell > .app-header {display:flex!important; align-items:center; gap:8px}
+:root[data-duo] .shell .app-header .brand-home {margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+:root[data-duo] .bottom-nav #bpQuickAdd.bp-quick-add {
+  width:48px; min-height:48px; align-self:center; padding:4px; justify-content:center;
+  background:var(--wash); color:var(--primary-ui); border-radius:50%; order:5;
+}
+:root[data-duo] .bottom-nav #bpQuickAdd .bp-quick-label {display:none}
+:root[data-duo=rail] {
+  --dock-width:62px;
+  --dock-edge:max(10px,env(safe-area-inset-right));
+}
+:root[data-duo=rail][data-duo-labels] {--dock-width:112px}
+:root[data-duo=rail] body .shell {
+  margin:0; width:auto; max-width:none;
+  padding:calc(env(safe-area-inset-top) + 12px) calc(var(--dock-edge) + var(--dock-width) + 14px)
+    calc(env(safe-area-inset-bottom) + 18px) max(14px,env(safe-area-inset-left));
+}
+:root[data-duo=rail] .bottom-nav {
+  display:flex; flex-direction:column; align-items:stretch; gap:4px;
+  inset:auto var(--dock-edge) calc(env(safe-area-inset-bottom) + 8dvh) auto;
+  width:var(--dock-width); margin:0; padding:6px;
+  max-height:calc(90dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto; overscroll-behavior:contain; z-index:6;
+}
+:root[data-duo=rail] body .bottom-nav > button:is([data-tab],#duoAction,#duoLabels) {
+  flex:none; display:flex; flex-direction:column; justify-content:center;
+  align-items:center; width:100%; min-height:48px; padding:5px 2px; gap:3px;
+  border-radius:18px; font-size:.75rem; line-height:1.15; text-align:center;
+}
+:root[data-duo=rail] :is(#duoLabels,#duoAction) {background:transparent;color:var(--ink);border:0}
+:root[data-duo=rail] #duoLabels {order:-1}
+:root[data-duo=rail] #duoAction {order:4;background:var(--wash)}
+:root[data-duo=rail] .bottom-nav button:active {filter:brightness(.91)}
+:root[data-duo=rail]:not([data-duo-labels]) .bottom-nav > button span {display:none!important}
+:root[data-duo=rail][data-duo-labels] body .bottom-nav > button:not(#bpQuickAdd) span {display:block}
+:root[data-duo=rail] #week .week-v4 {
+  display:grid; grid-template-columns:minmax(0,1.55fr) minmax(205px,1fr);
+  grid-template-areas:"calendar day" "calendar priorities" "focus focus" "habits habits";
+  align-items:start; gap:12px;
+}
+:root[data-duo=rail] #week .week-v4 > .card {min-width:0;overflow:auto}
+:root[data-duo=rail] #myplan.active:has(:is(#tasks,#habits).active) {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start;
+}
+:root[data-duo=rail] #myplan .plan-tabs {grid-column:1/-1}
+:root[data-duo=rail] #myplan:has(:is(#tasks,#habits).active) :is(#tasks,#habits) {
+  display:block; min-width:0;
+}
+:root[data-duo=rail] #brainstorm.active:has(#projectWorkspace:not([hidden])):has(#projectNotes[hidden]) {
+  display:grid;grid-template-columns:minmax(145px,24%) minmax(0,1fr);gap:12px;
+}
+:root[data-duo=rail] #brainstorm > :not(#projectHome,#projectWorkspace) {grid-column:1/-1}
+:root[data-duo=rail] #brainstorm.active:has(#projectWorkspace:not([hidden])):has(#projectNotes[hidden]) #projectHome[hidden] {
+  display:block!important; position:sticky; top:12px; align-self:start; max-height:85dvh; overflow:auto;
+}
+:root[data-duo=rail] #projectHome[hidden] :is(#projectGrid,.card-heading) {display:grid;grid-template-columns:1fr}
+:root[data-duo=rail] #projectWorkspace {min-width:0}
+:root[data-duo=rail] .wb-sheet {height:calc(100dvh - 24px)}
+:root[data-duo=rail] .wb-header {padding:10px 16px}
+:root[data-duo=rail] .wb-task-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+:root[data-duo=rail] .wb-overview-sections {grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (prefers-reduced-motion:no-preference) {
+  :root[data-duo=rail][data-landscape=forest] #bpQuickAdd {animation:duo-grow .26s ease-out}
+  :root[data-duo=rail][data-landscape=ocean] #bpQuickAdd {animation:duo-ripple .36s ease-out}
+  :root[data-duo=rail][data-landscape=mountain] #bpQuickAdd {animation:duo-rise .24s ease-out}
+  :root[data-duo=rail][data-landscape=solar] #bpQuickAdd {animation:duo-light .32s ease-out}
+}
+@keyframes duo-grow {from{transform:rotate(-10deg) scale(.86)}}
+@keyframes duo-ripple {from{box-shadow:0 0 0 1px var(--secondary-ui)}to{box-shadow:0 0 0 8px transparent}}
+@keyframes duo-rise {from{transform:translateY(7px)}}
+@keyframes duo-light {from{filter:brightness(1.35)}}
+@media (min-width:800px) {
+  :root[data-duo=rail] #projectNotes #v76Editor:not(.v93-notes-expanded) .v811-note-body {
+    display:grid;grid-template-columns:136px minmax(0,1fr);gap:10px;
+  }
+  :root[data-duo=rail] #projectNotes #v76Editor:not(.v93-notes-expanded) .v811-page-rail {
+    display:block;max-height:60dvh;overflow:auto;
+  }
+  :root[data-duo=rail] #projectNotes #v93TogglePageRail {display:grid}
+}
+:root[data-duo] #duoCapture[hidden], :root:not([data-duo=rail]) .duo-day {display:none!important}
+
+.duo-day {grid-area:day}
+.duo-day ul {list-style:none;margin:0;padding:0;max-height:12rem;overflow:auto}
+.duo-day li {padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.duo-day button {min-height:44px}
+:root[data-duo=rail] #projectNotes .v93-layout-tools {display:flex}
+
+:root[data-duo] .bottom-nav #duoLabels svg {fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.8}
+:root[data-duo=rail] .bottom-nav #bpQuickAdd .icon {stroke:currentColor!important}
+:root[data-duo=rail] #week .v4-week-calendar .card-heading {flex-wrap:wrap;gap:8px}
+:root[data-duo=rail] #week .week-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+:root[data-duo=rail] #week .week-grid .day-card {min-width:0;overflow-wrap:anywhere}

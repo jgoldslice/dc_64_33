@@ -27,7 +27,7 @@
       :window.innerHeight;
     const top=pad.getBoundingClientRect().top;
     // Leave a little room for the safe area and the rounded notebook border.
-    const navTop=nav && document.documentElement.classList.contains('bp-glass-tabs')
+    const navTop=nav && document.documentElement.dataset.duo!=='rail' && document.documentElement.classList.contains('bp-glass-tabs')
       ?nav.getBoundingClientRect().top:bottom;
     const height=Math.max(240,Math.floor(Math.min(bottom,navTop)-top-14));
     const next=height+'px';
