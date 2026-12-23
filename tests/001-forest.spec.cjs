@@ -57,3 +57,16 @@ test('background and switching away release decorative work',async({page})=>{
   await expect(page.locator('#bpWorld svg')).toHaveCount(0);
   await expect(page.locator('#bpWorldSettings')).toBeHidden();
 });
+test('the active notebook and focus mode suspend the valley until returning',async({page})=>{
+  await page.setViewportSize({width:890,height:626});
+  await page.locator('[data-tab=brainstorm]').click();
+  await page.locator('#newProject').click();
+  await require('./sheet-helper.cjs').submitSheet(page,'Forest notes');
+  await page.locator('[data-v919-project-open=notes]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-world-motion','still');
+  await page.locator('#v928Focus').click();
+  await expect(page.locator('.bottom-nav')).toBeHidden();
+  await page.locator('#v928FocusExit').click();
+  await page.locator('[data-tab=myplan]').click();
+  await expect(page.locator('html')).toHaveAttribute('data-world-motion','living');
+});

@@ -401,6 +401,9 @@
       play($id('bpQuickAdd'),[{transform:'scale(.9) rotate(-14deg)'},{transform:'scale(1.14) rotate(6deg)'},{transform:'none'}],460);
     }
     if(!visible||!key)return;
+    if(event==='planned'){
+      play(stage.firstElementChild,[{transform:'scale(1.14)'},{transform:'none'}],900);
+    }
     if(event==='priorities'||event==='milestone'){
       play(layer('lights'),[{opacity:0},{opacity:1,transform:'translateY(-7px)',offset:.32},{opacity:0,transform:'translateY(-18px)'}],1600);
     }else if(['project','planned'].includes(event)){
@@ -413,12 +416,13 @@
   }
   function signal(event){
     if(!world)return;
-    if(event==='navigate')refreshWorld();
+    if(event==='navigate'&&mode==='still')refreshWorld();
     document.dispatchEvent(new CustomEvent('blueprint-world',{detail:event}));
     if(mode!=='still')world.react(event);
   }
   function refreshWorld(){
     const raw=state.appStyle||{},id=root.dataset.landscape;
+    if(!world&&!own(worlds,id)&&controls.hidden)return;
     world=own(worlds,id)?worlds[id]:null;
     controls.hidden=!world;
     const chosen=levels.includes(raw.intensity)?raw.intensity:'ambient';
@@ -452,7 +456,12 @@
     visible=entry.isIntersecting;stage.toggleAttribute('data-offscreen',!visible);
     if(!visible)stop();
   }).observe(stage);
-  const observe=new MutationObserver(refreshWorld);
+  let focused=false;
+  const observe=new MutationObserver(records=>{
+    const next=document.body.classList.contains('v928-notes-focus');
+    if(next!==focused||records.some(r=>r.attributeName==='hidden'))refreshWorld();
+    focused=next;
+  });
   observe.observe(document.body,{attributes:true,attributeFilter:['class']});
   for(const name of ['projectNotes','projectWorkspace'])observe.observe($id(name),{attributes:true,attributeFilter:['hidden']});
   reduce.addEventListener('change',refreshWorld);

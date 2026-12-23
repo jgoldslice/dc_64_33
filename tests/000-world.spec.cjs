@@ -99,3 +99,10 @@ test('walk',async({browser},info)=>{
  await ctx.close();emit('video',require('fs').readFileSync(await page.video().path()));
  }
 });
+test('additional windows',async({page})=>{
+ await seed(page);
+ for(const [width,height,name] of [[350,630,'small'],[626,890,'portrait'],[1194,834,'large']]){
+  await page.setViewportSize({width,height});await page.waitForTimeout(550);
+  emit(name,await page.screenshot({type:'jpeg',quality:75}));
+ }
+});

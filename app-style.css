@@ -418,3 +418,8 @@
 :root[data-world-art] .bottom-nav{box-shadow:0 6px 22px #082f2e22,inset 0 1px 1px #fff9}
 :root[data-world-art] .bottom-nav #bpQuickAdd::after{content:"";position:absolute;right:3px;top:2px;width:12px;height:15px;background:var(--bp-sprig) center/contain no-repeat;pointer-events:none}
 :root[data-world-art] .bottom-nav #bpQuickAdd{position:relative}
+:root[data-world-art] #projectWorkspace #projectTitle{
+  background:var(--surface);border-radius:6px 15px;width:fit-content;max-width:100%;padding-inline:10px
+}
+:root[data-world-art] #projectWorkspace #backProjects{background:var(--surface);border-radius:14px}
+#bpWorldSettings select{border:1px solid var(--line);border-radius:14px;padding-inline:12px}
