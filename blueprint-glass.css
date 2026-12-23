@@ -368,7 +368,7 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   inset:auto var(--dock-edge) calc(env(safe-area-inset-bottom) + 8dvh) auto;
   width:var(--dock-width); margin:0; padding:6px;
   max-height:calc(90dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  overflow:auto; overscroll-behavior:contain; z-index:30;
+  overflow:auto; overscroll-behavior:contain; z-index:6;
 }
 :root[data-duo=rail] body .bottom-nav > button:is([data-tab],#duoAction,#duoLabels) {
   flex:none; display:flex; flex-direction:column; justify-content:center;
@@ -383,7 +383,7 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 :root[data-duo=rail][data-duo-labels] body .bottom-nav > button:not(#bpQuickAdd) span {display:block}
 :root[data-duo=rail] #week .week-v4 {
   display:grid; grid-template-columns:minmax(0,1.55fr) minmax(205px,1fr);
-  grid-template-areas:"calendar priorities" "calendar focus" "habits habits";
+  grid-template-areas:"calendar day" "calendar priorities" "focus focus" "habits habits";
   align-items:start; gap:12px;
 }
 :root[data-duo=rail] #week .week-v4 > .card {min-width:0;overflow:auto}
@@ -427,11 +427,15 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   :root[data-duo=rail] #projectNotes #v93TogglePageRail {display:grid}
 }
 :root[data-duo] #duoCapture[hidden], :root:not([data-duo=rail]) .duo-day {display:none!important}
-:root[data-duo=rail] #week .week-v4 {
-  grid-template-areas:"calendar day" "calendar priorities" "focus focus" "habits habits";
-}
+
 .duo-day {grid-area:day}
 .duo-day ul {list-style:none;margin:0;padding:0;max-height:12rem;overflow:auto}
 .duo-day li {padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .duo-day button {min-height:44px}
 :root[data-duo=rail] #projectNotes .v93-layout-tools {display:flex}
+
+:root[data-duo] .bottom-nav #duoLabels svg {fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.8}
+:root[data-duo=rail] .bottom-nav #bpQuickAdd .icon {stroke:currentColor!important}
+:root[data-duo=rail] #week .v4-week-calendar .card-heading {flex-wrap:wrap;gap:8px}
+:root[data-duo=rail] #week .week-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+:root[data-duo=rail] #week .week-grid .day-card {min-width:0;overflow-wrap:anywhere}

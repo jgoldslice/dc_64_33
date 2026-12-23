@@ -171,7 +171,7 @@
 document.addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement;
   if (root.classList.contains('bp-ipad-workspace') ||
-      !navigator.maxTouchPoints || !matchMedia('(any-pointer: coarse)').matches) return;
+      !/iPhone/.test(navigator.userAgent) || !navigator.maxTouchPoints || !matchMedia('(any-pointer: coarse)').matches) return;
 
   // A conventional tall phone keeps its original four-tab bar. Once a
   // roomy inner window opens, keep Duo active even in narrow split views.
@@ -179,9 +179,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const shortPhone = matchMedia('(min-width: 400px) and (min-height: 500px) and (min-aspect-ratio: 2/3) and (orientation: portrait)');
   // Keep the existing tablet/desktop portrait startup. A phone may cold-start
   // on either display. Geometry alone drives every subsequent transition.
-  if (/iPhone/.test(navigator.userAgent) && shortPhone.matches) return startDuo();
+  if (shortPhone.matches) return startDuo();
   if (!roomy.matches) {
-    if (/iPhone/.test(navigator.userAgent)) shortPhone.addEventListener('change',startDuo,{once:true});
+    shortPhone.addEventListener('change',startDuo,{once:true});
     roomy.addEventListener('change', startDuo, {once:true});
     return;
   }
@@ -218,6 +218,7 @@ function startDuo() {
     return button;
   }
   const labels = control('duoLabels','plan');
+  labels.querySelector('svg').innerHTML = '<path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/>';
   const shortcut = control('duoAction','calendar');
   function label(button, value) {
     button.title = value;
@@ -374,7 +375,7 @@ function startDuo() {
     drag = null;
     if (!state.tasks.some(t=>String(t.id)===id)) return;
     openModal('task',id);
-    const field = document.querySelector('input[name="scheduledDate"]');
+    const field = document.querySelector('#modalFields input[name="scheduledDate"]');
     if (field) { field.value = day.dataset.weekEventDate; field.focus(); }
   });
 }

@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
-const folded={width:440,height:590}, wide={width:890,height:626}, portrait={width:626,height:890};
+const {submitSheet}=require('./sheet-helper.cjs');
+const folded={width:466,height:678}, wide={width:890,height:626}, portrait={width:626,height:890};
 test.use({viewport:folded,hasTouch:true,isMobile:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148'});
 test.beforeEach(async({page})=>{
   await page.goto('/');
@@ -52,8 +53,34 @@ test('context and immersive chrome survive resize under reduced motion',async({p
   await expect(page.locator('#myplan')).toHaveClass(/active/);
   await page.locator('[data-tab=brainstorm]').click();
   await expect(page.locator('#duoAction')).toHaveAccessibleName('New project');
-  await page.evaluate(()=>document.body.classList.add('v928-notes-focus'));
+  await page.locator('#newProject').click();
+  await submitSheet(page,'Fold notebook');
+  await page.locator('[data-v919-project-open="notes"]').click();
+  await page.locator('#v928Focus').click();
+  const before=await page.evaluate(()=>JSON.stringify(BlueprintNotesBridge.current().page));
+  await page.setViewportSize(folded);
+  await page.setViewportSize(wide);
+  expect(await page.evaluate(()=>JSON.stringify(BlueprintNotesBridge.current().page))).toBe(before);
   await expect(page.locator('.bottom-nav')).toBeHidden();
-  await page.evaluate(()=>document.body.classList.remove('v928-notes-focus'));
+  await page.locator('#v928FocusExit').click();
   await expect(page.locator('.bottom-nav')).toBeVisible();
+});
+test('completions survive repeated expansion and an unfinished event',async({page})=>{
+  await page.evaluate(()=>{
+    const today=localToday();
+    state.tasks=[{id:'lab',title:'Lab report',priority:true,done:false,dueDate:today}];
+    state.habits=[{id:'music',title:'Music',days:{},createdOn:today,schedule:[0,1,2,3,4,5,6]}];
+    render();
+  });
+  const habit=page.locator('#todayHabits [data-habit-check="music"]');
+  await habit.check();
+  await page.locator('#v77TodayPriorities [data-task-check="lab"]').check();
+  await page.setViewportSize(wide);
+  await page.locator('#duoAction').click();
+  await page.locator('#v87EventName').fill('Meeting draft');
+  await page.setViewportSize(folded);
+  await expect(page.locator('#v87EventName')).toHaveValue('Meeting draft');
+  await page.locator('#v87EventClose').click();
+  await expect(habit).toBeChecked();
+  expect(await page.evaluate(()=>state.tasks[0].done)).toBe(true);
 });
