@@ -196,9 +196,9 @@
     function mountQuick(){
       const mode=document.documentElement.dataset.duo;
       const inRail=mode ? mode==='rail' : railMode.matches && !document.documentElement.classList.contains('bp-glass-tabs');
-      if(mode==='compact'||mode==='portrait'){
-        rail.append(quickTrigger);
-        quickTrigger.classList.remove('bp-quick-in-rail');
+      if(mode){
+        if(quickTrigger.parentElement!==rail)rail.append(quickTrigger);
+        quickTrigger.classList.toggle('bp-quick-in-rail',inRail);
         return;
       }
       const destination=inRail?rail:appHeader;
@@ -231,17 +231,26 @@
       quickTrigger.setAttribute('aria-expanded','false');
       if(focus)quickTrigger.focus({preventScroll:true});
     };
-    const showQuick=()=>{
-      quick.hidden=false;
-      quickTrigger.setAttribute('aria-expanded','true');
+    const positionQuick=()=>{
+      if(quick.hidden)return;
       const r=quickTrigger.getBoundingClientRect(),width=Math.min(240,innerWidth-24);
       quick.style.width=width+'px';
       const inRail=quickTrigger.classList.contains('bp-quick-in-rail');
       quick.style.transformOrigin=inRail?'left 22px':'calc(100% - 22px) top';
-      const preferred=document.documentElement.dataset.duo==='rail'?r.left-width-8:inRail?r.right+8:r.right-width;
+      const dock=document.documentElement.dataset.duo ? rail.getBoundingClientRect() : null;
+      const preferred=dock && inRail ? dock.left-width-8 : inRail?r.right+8:r.right-width;
+      if(dock){
+        quick.style.maxHeight=Math.max(44,(inRail?innerHeight-12:dock.top-8)-12)+'px';
+        quick.style.overflowY='auto';
+      }
       quick.style.left=Math.max(12,Math.min(preferred,innerWidth-width-12))+'px';
-      const top=inRail?r.top:rail.contains(quickTrigger)?r.top-quick.offsetHeight-8:r.bottom+7;
+      const top=inRail?r.top:rail.contains(quickTrigger)?(dock?.top??r.top)-quick.offsetHeight-8:r.bottom+7;
       quick.style.top=Math.max(12,Math.min(top,innerHeight-quick.offsetHeight-12))+'px';
+    };
+    const showQuick=()=>{
+      quick.hidden=false;
+      quickTrigger.setAttribute('aria-expanded','true');
+      positionQuick();
       quick.querySelector('[data-bp-quick-kind]')?.focus({preventScroll:true});
     };
     quickTrigger.setAttribute('aria-keyshortcuts','Meta+k Control+k');
@@ -272,7 +281,17 @@
       event.preventDefault();
       quickTrigger.click();
     },true);
-    window.addEventListener('resize',()=>hideQuick(),{passive:true});
+    let positionFrame=0;
+    function resizeQuick(){
+      if(quick.hidden)return;
+      if(!document.documentElement.dataset.duo){hideQuick();return;}
+      if(!positionFrame)positionFrame=requestAnimationFrame(()=>{
+        positionFrame=0;
+        positionQuick();
+      });
+    }
+    window.addEventListener('resize',resizeQuick,{passive:true});
+    document.addEventListener('blueprint-layout',resizeQuick);
   }
 
   function projectPulse(p){

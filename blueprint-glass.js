@@ -254,9 +254,11 @@ function startDuo() {
     detail.querySelector('button').onclick = () => selected.click();
     const {events,scheduled,due} = weekDayItems(selectedDay);
     const rows = [];
+    let projects;
     function row(item,caption) {
       const li = document.createElement('li');
-      const project = item.projectId && state.projects.find(p=>String(p.id)===String(item.projectId));
+      if (item.projectId && !projects) projects = new Map(state.projects.map(p=>[String(p.id),p]));
+      const project = item.projectId && projects.get(String(item.projectId));
       li.textContent = [caption,item.title,project?.title].filter(Boolean).join(' · ');
       rows.push(li);
     }
@@ -282,7 +284,12 @@ function startDuo() {
     if (!pending && active() !== target()) tab(target());
   }
   picker.onchange = () => { remember(viewKey(),picker.value); adapt(); };
+  let lastContext;
   function refresh() {
+    const context = [active(),target(),document.getElementById('projectWorkspace').hidden,
+      document.getElementById('projectNotes').hidden].join('/');
+    if (context === lastContext) return;
+    lastContext = context;
     picker.hidden = !planner();
     if (!planner()) pending = false;
     const current = planner()?active():target();
@@ -292,8 +299,8 @@ function startDuo() {
     }
     const notes = active()==='brainstorm' && !document.getElementById('projectWorkspace').hidden &&
       !document.getElementById('projectNotes').hidden;
-    const [title,icon,id] = notes ? ['New page','plus','v76NewPage'] :
-      active()==='brainstorm' ? ['New project','plus','newProject'] :
+    const [title,icon,id] = notes ? ['New page','plan','v76NewPage'] :
+      active()==='brainstorm' ? ['New project','brainstorm','newProject'] :
       active()==='myplan' ? ['Design week','calendar','wbWeekLaunch'] :
       ['Add event','clock','addWeekEvent'];
     label(shortcut,title);
@@ -319,13 +326,20 @@ function startDuo() {
   const observer = new MutationObserver(refresh);
   document.querySelectorAll('.view,#projectWorkspace,#projectNotes').forEach(el =>
     observer.observe(el,{attributes:true,attributeFilter:['class','hidden']}));
-  const resume = () => { if (pending) requestAnimationFrame(adapt); };
+  let scheduled = false;
+  function resume() {
+    if (!pending || scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(()=>{ scheduled = false; if (pending) adapt(); });
+  }
   const dialogs = new MutationObserver(resume);
   document.querySelectorAll('.modal-back,.wb-back,#v87EventBack,#bpDayBack').forEach(el =>
     dialogs.observe(el,{attributes:true,attributeFilter:['class','hidden']}));
   document.addEventListener('focusout',resume);
   document.addEventListener('close',resume,true);
   document.addEventListener('click',resume);
+  let transition;
+  function stopTransition() { transition?.cancel(); }
   function layout() {
     const mode = expanded.matches ? (landscape.matches?'rail':'portrait') : 'compact';
     if (root.dataset.duo===mode) return;
@@ -338,9 +352,15 @@ function startDuo() {
     document.dispatchEvent(new Event('blueprint-layout'));
     if (!oldMode || (oldMode==='compact') !== (mode==='compact')) adapt();
     refresh();
-    if (oldMode && nav.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      nav.animate([{transform:mode==='rail'?'translate(-14px,24px)':'translate(24px,-14px)'},{transform:'none'}],
-        {duration:210,easing:'ease-out'});
+    transition?.cancel();
+    if (oldMode && (oldMode==='rail') !== (mode==='rail') && document.getElementById('bpQuickAddMenu').hidden && nav.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // Keep the thumb end anchored. Animate only the composited dock.
+      transition = nav.animate([
+        {transform:mode==='rail'?'translate(-20px,32px) scaleY(.76)':'translate(30px,-20px) scaleX(.76)',opacity:.76},
+        {transform:'none',opacity:1}
+      ],{duration:230,easing:'cubic-bezier(.2,.8,.24,1)'});
+      nav.addEventListener('pointerdown',stopTransition,{once:true});
+
     }
   }
   expanded.addEventListener('change',layout);

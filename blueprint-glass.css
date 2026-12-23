@@ -419,7 +419,7 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 @keyframes duo-light {from{filter:brightness(1.35)}}
 @media (min-width:800px) {
   :root[data-duo=rail] #projectNotes #v76Editor:not(.v93-notes-expanded) .v811-note-body {
-    display:grid;grid-template-columns:136px minmax(0,1fr);gap:10px;
+    display:grid;grid-template-columns:clamp(158px,20vw,202px) minmax(0,1fr);gap:10px;
   }
   :root[data-duo=rail] #projectNotes #v76Editor:not(.v93-notes-expanded) .v811-page-rail {
     display:block;max-height:60dvh;overflow:auto;
@@ -437,5 +437,40 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 :root[data-duo] .bottom-nav #duoLabels svg {fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.8}
 :root[data-duo=rail] .bottom-nav #bpQuickAdd .icon {stroke:currentColor!important}
 :root[data-duo=rail] #week .v4-week-calendar .card-heading {flex-wrap:wrap;gap:8px}
-:root[data-duo=rail] #week .week-grid {grid-template-columns:repeat(3,minmax(0,1fr))}
+:root[data-duo=rail] #week .week-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 :root[data-duo=rail] #week .week-grid .day-card {min-width:0;overflow-wrap:anywhere}
+
+/* Preserve the readable width of the day text even with dock labels open. */
+:root[data-duo] .bottom-nav {transform-origin:bottom right}
+:root[data-duo] .shell > .app-header {justify-content:flex-start}
+:root[data-duo] .bottom-nav #bpQuickAdd.bp-quick-add {
+  background:var(--primary-ui);color:var(--surface);
+  box-shadow:inset 0 1px 1px #fff5,0 2px 6px #0002;
+}
+:root[data-duo] .bottom-nav #bpQuickAdd.bp-quick-add .icon {stroke:currentColor!important}
+:root[data-duo=rail] .bottom-nav #duoAction[hidden] {display:none!important}
+:root[data-duo=rail] #week .day-card:not(.weekend) {min-height:100px;padding:10px}
+:root[data-duo=rail] #week :is(.bp-cal-due,.bp-cal-task) {
+  display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 4px;margin:3px 0;
+}
+:root[data-duo=rail] #week .bp-cal-task-check {grid-row:1/3}
+:root[data-duo=rail] #week :is(.due-mark,.bp-cal-task-title,.bp-cal-task .when) {grid-column:2}
+:root[data-duo=rail] #week .bp-cal-task-title {line-height:1.35;font-size:.8rem}
+:root[data-duo=rail] #week :is(.v94-week-arrow,#prevWeek,#nextWeek) {min-width:44px;min-height:44px}
+:root[data-duo=rail] #week .v4-week-calendar {padding:12px}
+:root[data-duo=rail] #week .week-v4 {row-gap:12px;align-content:start}
+:root[data-duo=rail] #week .duo-day li {font-size:.9rem;line-height:1.4}
+:root[data-duo=rail] #week .duo-day ul {max-height:15rem}
+:root[data-duo=portrait] #week .v4-week-calendar {order:-1}
+:root[data-duo=rail] #projectNotes .v811-page-icon {display:none}
+:root[data-duo=rail] #projectNotes .v811-page-labels strong {white-space:normal;overflow-wrap:anywhere}
+:root[data-duo=rail] #projectNotes .v811-page-link {min-height:44px}
+@media(min-width:820px) {
+  :root[data-duo=rail] #wbMain:has(#wbCheckins) {
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
+    align-items:start;align-content:start;
+  }
+  :root[data-duo=rail] #wbMain:has(#wbCheckins) > :not(.wb-block) {grid-column:1/-1;margin:0}
+  :root[data-duo=rail] #wbMain:has(#wbCheckins) > .wb-block {min-width:0;margin:0;padding:12px}
+  :root[data-duo=rail] #wbMain:has(#wbCheckins) .wb-habit-row {grid-template-columns:minmax(72px,1fr) repeat(7,minmax(30px,1fr));gap:2px}
+}
