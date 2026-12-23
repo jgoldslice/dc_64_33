@@ -31,7 +31,7 @@
   function track(from, to) {
     const source = dockButton(from);
     const target = dockButton(to);
-    if (!root.classList.contains('bp-glass-tabs') || reduced.matches || solid.matches ||
+    if (root.hasAttribute("data-duo") || !root.classList.contains('bp-glass-tabs') || reduced.matches || solid.matches ||
         !source || !target || !target.animate) {
       resetMotion();
       return;
@@ -113,7 +113,7 @@
   window.addEventListener('pagehide', resetMotion);
 
   function updateNavigationLayout() {
-    root.classList.toggle('bp-glass-tabs', isIPad || !wide.matches);
+    root.classList.toggle('bp-glass-tabs', isIPad || !wide.matches || root.hasAttribute("data-duo"));
   }
 
   function applyOpacity(value) {
@@ -166,3 +166,159 @@
     });
   });
 })();
+
+// Keep the same navigation, forms and notebook mounted across window changes.
+document.addEventListener('DOMContentLoaded', () => {
+  const root = document.documentElement;
+  if (root.classList.contains('bp-ipad-workspace') ||
+      !matchMedia('(any-pointer: coarse)').matches) return;
+
+  // A conventional tall phone keeps its original four-tab bar. Once a
+  // roomy inner window opens, keep Duo active even in narrow split views.
+  const roomy = matchMedia('(min-width: 740px) and (min-height: 500px), (min-width: 400px) and (min-height: 500px) and (min-aspect-ratio: 2/3) and (max-aspect-ratio: 1/1)');
+  if (!roomy.matches) {
+    roomy.addEventListener('change', startDuo, {once:true});
+    return;
+  }
+  startDuo();
+});
+
+function startDuo() {
+  const root = document.documentElement;
+  const nav = document.querySelector('.bottom-nav');
+  const expanded = matchMedia('(min-width: 590px) and (min-height: 500px)');
+  const landscape = matchMedia('(min-width: 740px) and (orientation: landscape)');
+  const active = () => document.querySelector('.view.active')?.id;
+  const planner = () => ['today','week'].includes(active());
+  const key = name => 'blueprint-duo-' + name;
+  function read(name) {
+    try { return localStorage.getItem(key(name)); } catch { return null; }
+  }
+  function remember(name, value) {
+    try { localStorage.setItem(key(name), value); } catch {}
+  }
+  const picker = document.createElement('select');
+  picker.id = 'duoView';
+  picker.setAttribute('aria-label','Planner view for this window size');
+  picker.innerHTML = '<option value="auto">Auto</option><option value="today">Today</option><option value="week">Week</option>';
+  document.querySelector('.app-header').append(picker);
+
+  function control(id, icon) {
+    const button = document.createElement('button');
+    button.id = id;
+    button.type = 'button';
+    button.innerHTML = '<svg aria-hidden="true" class="icon"><use href="#i-'+icon+'"/></svg><span></span>';
+    nav.append(button);
+    return button;
+  }
+  const labels = control('duoLabels','plan');
+  const shortcut = control('duoAction','calendar');
+  function label(button, value) {
+    button.title = value;
+    button.setAttribute('aria-label',value);
+    button.querySelector('span').textContent = value;
+  }
+  function setLabels(on) {
+    root.toggleAttribute('data-duo-labels',on);
+    labels.setAttribute('aria-pressed',String(on));
+    label(labels,on?'Hide labels':'Show labels');
+  }
+  setLabels(read('labels')==='true');
+  labels.onclick = () => {
+    setLabels(!root.hasAttribute('data-duo-labels'));
+    remember('labels',labels.getAttribute('aria-pressed'));
+  };
+  const viewKey = () => expanded.matches ? 'wide' : 'small';
+  const target = () => picker.value === 'auto' ? (expanded.matches?'week':'today') : picker.value;
+  let pending = false;
+  function adapt() {
+    if (!planner()) { pending = false; return; }
+    pending = [...document.querySelectorAll('dialog[open],.modal-back.open,[aria-modal="true"]')]
+      .some(el => el.getClientRects().length) ||
+      document.activeElement.matches('input,textarea,[contenteditable="true"]');
+    if (!pending && active() !== target()) tab(target());
+  }
+  picker.onchange = () => { remember(viewKey(),picker.value); adapt(); };
+  function refresh() {
+    picker.hidden = !planner();
+    if (!planner()) pending = false;
+    const current = planner()?active():target();
+    for (const name of ['today','week']) {
+      const button = nav.querySelector('[data-tab="'+name+'"]');
+      button.hidden = name!==current;
+    }
+    const notes = active()==='brainstorm' && !document.getElementById('projectWorkspace').hidden &&
+      !document.getElementById('projectNotes').hidden;
+    const [title,icon,id] = notes ? ['New page','plus','v76NewPage'] :
+      active()==='brainstorm' ? ['New project','plus','newProject'] :
+      active()==='myplan' ? ['Design week','calendar','wbWeekLaunch'] :
+      ['Add event','clock','addWeekEvent'];
+    label(shortcut,title);
+    shortcut.querySelector('use').setAttribute('href','#i-'+icon);
+    shortcut.onclick = () => document.getElementById(id)?.click();
+    shortcut.hidden = active()==='customize';
+  }
+  for (const button of nav.querySelectorAll('[data-tab]'))
+    button.setAttribute('aria-label',button.textContent.trim());
+  const observer = new MutationObserver(refresh);
+  document.querySelectorAll('.view,#projectWorkspace,#projectNotes').forEach(el =>
+    observer.observe(el,{attributes:true,attributeFilter:['class','hidden']}));
+  const resume = () => { if (pending) requestAnimationFrame(adapt); };
+  const dialogs = new MutationObserver(resume);
+  document.querySelectorAll('.modal-back,.wb-back,#v87EventBack').forEach(el =>
+    dialogs.observe(el,{attributes:true,attributeFilter:['class','hidden']}));
+  document.addEventListener('focusout',resume);
+  document.addEventListener('close',resume,true);
+  document.addEventListener('click',resume);
+  function layout() {
+    const mode = expanded.matches ? (landscape.matches?'rail':'portrait') : 'compact';
+    if (root.dataset.duo===mode) return;
+    const oldMode = root.dataset.duo;
+    root.dataset.duo = mode;
+    root.classList.add('bp-glass-tabs');
+    const saved = read(viewKey());
+    picker.value = ['today','week'].includes(saved)?saved:'auto';
+    document.dispatchEvent(new Event('blueprint-layout'));
+    if (!oldMode || (oldMode==='compact') !== (mode==='compact')) adapt();
+    refresh();
+    if (oldMode && nav.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      nav.animate([{transform:mode==='rail'?'translate(-14px,24px)':'translate(24px,-14px)'},{transform:'none'}],
+        {duration:210,easing:'ease-out'});
+    }
+  }
+  expanded.addEventListener('change',layout);
+  landscape.addEventListener('change',layout);
+  layout();
+
+  // Drag only a task title. The normal task editor previews the change and
+  // requires Save, just like keyboard/touch editing through Plan.
+  const priorities = document.getElementById('priorities');
+  function markTasks() {
+    priorities.querySelectorAll('[data-bp-jump-task],[data-edit-task]').forEach(el=>el.draggable=true);
+  }
+  new MutationObserver(markTasks).observe(priorities,{childList:true,subtree:true});
+  markTasks();
+  let drag;
+  priorities.addEventListener('dragstart',event=>{
+    const el = event.target.closest('[data-bp-jump-task],[data-edit-task]');
+    if (!el || !expanded.matches) return;
+    drag = el.dataset.bpJumpTask || el.dataset.editTask;
+    event.dataTransfer.setData('application/x-blueprint-task',drag);
+  });
+  document.addEventListener('dragend',()=>{drag=null;});
+  const week = document.getElementById('week');
+  week.addEventListener('dragover',event=>{
+    if (drag && event.target.closest('[data-week-event-date]')) event.preventDefault();
+  });
+  week.addEventListener('drop',event=>{
+    const day = event.target.closest('[data-week-event-date]');
+    if (!day || !drag || !expanded.matches || event.dataTransfer.getData('application/x-blueprint-task')!==drag) return;
+    event.preventDefault();
+    const id = drag;
+    drag = null;
+    if (!state.tasks.some(t=>String(t.id)===id)) return;
+    openModal('task',id);
+    const field = document.querySelector('input[name="scheduledDate"]');
+    if (field) { field.value = day.dataset.weekEventDate; field.focus(); }
+  });
+}
