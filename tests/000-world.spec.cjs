@@ -43,10 +43,59 @@ test('review',async({page})=>{
   await page.evaluate(()=>{state.appStyle={environment:'forest',seasons:true,intensity:'living'};BlueprintAppStyle.apply()});
   await snap(name);
  };
+ await snap('fold');await page.setViewportSize(wide);await snap('wide');
+ for(const environment of ['ocean','mountain','solar','forest']){
+  await page.evaluate(environment=>{state.appStyle={environment};BlueprintAppStyle.apply()},environment);
+  await page.waitForTimeout(380);
+ }
+ await metrics(page);
+});
+test('seasons',async({page})=>{
+ await seed(page);
+ const snap=async name=>{await page.waitForTimeout(380);emit(name,await page.screenshot({type:'jpeg',quality:75}))};
+ const season=async (month,hour,name)=>{
+  await page.clock.setFixedTime(new Date(2026,month,23,hour));
+  await page.evaluate(()=>{state.appStyle={environment:'forest',seasons:true,intensity:'living'};BlueprintAppStyle.apply()});
+  await snap(name);
+ };
  await season(5,8,'morning');await page.setViewportSize(wide);await snap('week');
  await season(9,17,'gold');await season(11,23,'night');
  await page.setViewportSize(folded);await season(3,6,'spring');
- await page.setViewportSize(wide);
- await page.evaluate(()=>{state.appStyle={environment:'forest'};BlueprintAppStyle.apply()});
- await metrics(page);
+
+ await season(11,23,'moon');await season(9,17,'fall');await season(5,14,'summer');
+});
+test('walk',async({browser},info)=>{
+ test.setTimeout(90000);
+ const ctx=await browser.newContext({viewport:folded,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',recordVideo:{dir:info.outputDir,size:{width:900,height:700}}});
+ const page=await ctx.newPage();page.setDefaultTimeout(4600);
+ try{
+ await seed(page);
+ const snap=async name=>{await page.waitForTimeout(380);emit(name,await page.screenshot({type:'jpeg',quality:75}))};
+ const tap=async s=>{await page.locator(s).first().click({timeout:3500});await page.waitForTimeout(560)};
+ await page.clock.setFixedTime(new Date(2026,11,23,9));
+ await page.evaluate(()=>{state.appStyle={environment:'forest',intensity:'living'};save(true);BlueprintAppStyle.apply()});
+ await page.reload();await expect(page.locator('#openingOverlay')).toBeHidden();
+ await snap('folded');
+ await tap('#today [data-habit-check=h0]');
+ for(let i=0;i<3;i++)await tap('#today [data-task-check=t'+i+']');
+ await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
+ await tap('#bpQuickAdd');await snap('quick');await tap('[data-bp-quick-kind=task]');
+ await page.locator('#modalFields [name=title]').fill('Prepare slide deck');
+ await tap('#modalForm [type=submit]');
+ await page.setViewportSize(wide);await page.waitForTimeout(700);await snap('unfolded');
+ await tap('#duoLabels');await snap('labels');await tap('#duoLabels');
+ await tap('[data-tab=myplan]');await tap('[data-plan-tab=tasks]');await snap('plan');
+ await tap('#duoAction');await snap('design');await page.evaluate(()=>BlueprintWeekly.close());
+ await tap('[data-tab=brainstorm]');await snap('projects');await tap('[data-v6-project=lab]');await snap('project');
+ await tap('[data-v919-project-open=notes]');await snap('notes');await tap('#v928Focus');await snap('focus');await tap('#v928FocusExit');
+ await page.evaluate(()=>tab('customize'));await tap('#bpWorldSettings summary');
+ await page.locator('#bpWorldSettings').evaluate(el=>el.scrollIntoView({block:'center'}));
+ for(const level of ['still','ambient','living','immersive']){
+   await page.selectOption('#bpIntensity',level);await page.waitForTimeout(410);
+ }
+ await snap('settings');
+
+ }finally{
+ await ctx.close();emit('video',require('fs').readFileSync(await page.video().path()));
+ }
 });
