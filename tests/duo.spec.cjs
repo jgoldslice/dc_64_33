@@ -96,8 +96,8 @@ test('Quick Add stays anchored and keyboard focus survives rotation',async({page
     await expect.poll(()=>page.evaluate(()=>{
       const menu=document.querySelector('#bpQuickAddMenu').getBoundingClientRect();
       const nav=document.querySelector('.bottom-nav').getBoundingClientRect();
-      return menu.left>=0 && menu.top>=0 && menu.right<=innerWidth && menu.bottom<=innerHeight &&
-        (menu.right<=nav.left || menu.bottom<=nav.top);
+      if (!(menu.right<=nav.left || menu.bottom<=nav.top)) return [innerWidth,innerHeight,menu.toJSON(),nav.toJSON()];
+      return menu.left>=0 && menu.top>=0 && menu.right<=innerWidth && menu.bottom<=innerHeight;
     })).toBe(true);
   }
   await page.keyboard.press('Escape');
@@ -115,4 +115,30 @@ test('a folded swipe skips the hidden Week destination',async({page})=>{
     }
   });
   await expect(page.locator('#myplan')).toHaveClass(/active/);
+});
+
+test('offline edits survive a fold, cached launch and reconnect exactly once',async({page,context})=>{
+  // The production bootstrap registers only on HTTPS. Loopback supports
+  // service workers, so exercise the same worker explicitly in this context.
+  await page.evaluate(async()=>{
+    await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+  });
+  await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
+  await page.setViewportSize(wide);
+  await context.setOffline(true);
+  await page.evaluate(()=>{
+    state.tasks.push({id:'offline-duo',title:'Offline check',priority:true,done:false,dueDate:localToday()});
+    save(true);
+    render();
+  });
+  await page.setViewportSize(folded);
+  await page.locator('#v77TodayPriorities [data-task-check="offline-duo"]').check();
+  for(const offline of [true,false]){
+    await context.setOffline(offline);
+    await page.reload({waitUntil:'domcontentloaded'});
+    await expect(page.locator('#openingOverlay')).toBeHidden();
+    await expect(page.locator('#bpQuickAdd')).toBeVisible();
+    expect(await page.evaluate(()=>state.tasks.filter(t=>t.id==='offline-duo').map(t=>t.done))).toEqual([true]);
+  }
 });

@@ -237,9 +237,14 @@
       quick.style.width=width+'px';
       const inRail=quickTrigger.classList.contains('bp-quick-in-rail');
       quick.style.transformOrigin=inRail?'left 22px':'calc(100% - 22px) top';
-      const preferred=document.documentElement.dataset.duo==='rail'?rail.getBoundingClientRect().left-width-8:inRail?r.right+8:r.right-width;
+      const dock=document.documentElement.dataset.duo ? rail.getBoundingClientRect() : null;
+      const preferred=dock && inRail ? dock.left-width-8 : inRail?r.right+8:r.right-width;
+      if(dock){
+        quick.style.maxHeight=Math.max(44,(inRail?innerHeight-12:dock.top-8)-12)+'px';
+        quick.style.overflowY='auto';
+      }
       quick.style.left=Math.max(12,Math.min(preferred,innerWidth-width-12))+'px';
-      const top=inRail?r.top:rail.contains(quickTrigger)?r.top-quick.offsetHeight-8:r.bottom+7;
+      const top=inRail?r.top:rail.contains(quickTrigger)?(dock?.top??r.top)-quick.offsetHeight-8:r.bottom+7;
       quick.style.top=Math.max(12,Math.min(top,innerHeight-quick.offsetHeight-12))+'px';
     };
     const showQuick=()=>{
