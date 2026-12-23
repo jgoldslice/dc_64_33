@@ -186,9 +186,13 @@
       }
       if(Math.abs(dx)<10||Math.abs(dx)<Math.abs(dy)*1.3)return;
       const direction=dx<0?-1:1;
-      const next=tabs.indexOf(g.from)+(direction<0?1:-1);
-      if(next<0||next>=tabs.length){gesture=null;return;}
-      g.locked=true;g.direction=direction;g.to=tabs[next];
+      // Follow the same live destinations as the dock, including manual overrides.
+      const order=document.documentElement.dataset.duo
+        ? tabs.filter(id=>!document.querySelector('.bottom-nav [data-tab="'+id+'"]')?.hidden)
+        : tabs;
+      const next=order.indexOf(g.from)+(direction<0?1:-1);
+      if(next<0||next>=order.length){gesture=null;return;}
+      g.locked=true;g.direction=direction;g.to=order[next];
       debug.owner='tabs';
       if(!reducedMotion.matches)prepare(g.from,g.to,direction);
     }

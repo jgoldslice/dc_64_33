@@ -84,3 +84,35 @@ test('completions survive repeated expansion and an unfinished event',async({pag
   await expect(habit).toBeChecked();
   expect(await page.evaluate(()=>state.tasks[0].done)).toBe(true);
 });
+
+test('Quick Add stays anchored and keyboard focus survives rotation',async({page})=>{
+  await page.locator('#bpQuickAdd').click();
+  const choice=page.locator('[data-bp-quick-kind=habit]');
+  await choice.focus();
+  for(const viewport of [wide,portrait,folded,wide]){
+    await page.setViewportSize(viewport);
+    await expect(page.locator('#bpQuickAddMenu')).toBeVisible();
+    await expect(choice).toBeFocused();
+    await expect.poll(()=>page.evaluate(()=>{
+      const menu=document.querySelector('#bpQuickAddMenu').getBoundingClientRect();
+      const nav=document.querySelector('.bottom-nav').getBoundingClientRect();
+      return menu.left>=0 && menu.top>=0 && menu.right<=innerWidth && menu.bottom<=innerHeight &&
+        (menu.right<=nav.left || menu.bottom<=nav.top);
+    })).toBe(true);
+  }
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#bpQuickAdd')).toBeFocused();
+  await expect(page.locator('#bpQuickAdd')).toHaveCount(1);
+});
+
+test('a folded swipe skips the hidden Week destination',async({page})=>{
+  await page.locator('#today h1').first().evaluate(el=>{
+    const point=clientX=>({identifier:1,clientX,clientY:145});
+    for(const [name,x] of [['touchstart',350],['touchmove',160],['touchend',80]]){
+      const event=new Event(name,{bubbles:true,cancelable:true});
+      Object.defineProperties(event,{touches:{value:name==='touchend'?[]:[point(x)]},changedTouches:{value:[point(x)]}});
+      el.dispatchEvent(event);
+    }
+  });
+  await expect(page.locator('#myplan')).toHaveClass(/active/);
+});
