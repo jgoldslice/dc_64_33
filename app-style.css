@@ -369,3 +369,32 @@
 @media(max-width:380px){
   #week .week-controls #weekLabel{min-width:0;flex:1}
 }
+
+/* Forest uses the existing masthead footprint, even on the Week spread. */
+#bpWorldSettings{margin-block:8px;border-top:1px solid var(--line)}
+#bpWorldSettings summary,#bpWorldSettings label{min-height:44px;align-content:center;cursor:pointer}
+#bpWorldSettings summary{font-weight:650}
+#bpWorldSettings label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#bpWorldSettings select{width:auto;min-height:44px;color:var(--ink);background:var(--surface)}
+#bpWorldSettings input{width:22px;height:22px;accent-color:var(--primary-ui)}
+:root[data-world-art] body{isolation:isolate}
+#bpWorld{position:absolute;inset:0 0 auto;z-index:-1;pointer-events:none;overflow:hidden;height:calc(182px + env(safe-area-inset-top));background:#123c39}
+#bpWorld svg{display:block;width:100%;height:100%}
+#bpWorld::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#062f30cb,transparent 46%),linear-gradient(transparent 36%,#092d30aa 88%,var(--bg))}
+:root[data-world-art] .shell>.app-header .brand-home{color:white!important;text-shadow:0 1px 4px #001e28}
+:root[data-world-art][data-landscape=forest] #today .v99-today-heading{background:linear-gradient(90deg,#052e32b8,transparent 45%,#052e32b8);box-shadow:none}
+:root[data-world-art] #today #bpHorizon{display:none}
+:root[data-world-art] :is(#week,#myplan,#customize,#brainstorm)>.view-header{background:var(--surface);border-radius:20px 7px;padding-inline:10px}
+:root[data-landscape=forest] :is(.wb-block,.v951-project-pulse,.v919-summary-card,#week .day-card){border-radius:19px 6px}
+:root[data-landscape=forest] #bpTodayArc{stroke-linecap:round;stroke-dasharray:100;stroke:#ffdf86}
+:root[data-landscape=forest] #today .habit-today:has(:checked){box-shadow:inset 3px 0 var(--primary-ui)}
+:root[data-landscape=forest] .bp-check-burst i{background:linear-gradient(52deg,#387450 44%,#f7df89 46% 51%,#94b95d 54%)}
+:root[data-world-motion=still] :is(#bpQuickAdd,#bpQuickAddMenu p::after){animation:none!important}
+:root[data-landscape=forest] .bottom-nav button[aria-current=page]{border-radius:19px 7px}
+@media(prefers-reduced-motion:no-preference){
+  :root:is([data-world-motion=living],[data-world-motion=immersive]) #bpWorld:not([data-offscreen]) .bp-mist{animation:bp-drift 18s ease-in-out alternate 2}
+  :root[data-world-motion=immersive] #bpWorld:not([data-offscreen]) .bp-lights{animation:bp-glints 5s ease-in-out alternate 3}
+}
+@keyframes bp-drift{to{transform:translateX(26px);opacity:.26}}
+@keyframes bp-glints{to{transform:translateY(-7px)}}
+@media(forced-colors:active){#bpWorld{display:none}}

@@ -891,6 +891,7 @@
         localStorage.removeItem(UNDO_KEY);
         throw Error('Unable to save the plan. Your draft is still available.');
       }
+      window.BlueprintWorlds?.signal('planned');
       selectedWeek=dateObject(draft.weekStart);
       localStorage.removeItem(DRAFT_KEY);
       draft=null;

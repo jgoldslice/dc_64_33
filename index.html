@@ -1454,6 +1454,7 @@ function tab(name,{swiped=false}={}){
   });
   if(changing){
     window.BlueprintCheckoff?.cancel();
+    window.BlueprintWorlds?.signal('navigate');
     window.BlueprintGlass?.select(previous,name,swiped);
     // Wait for the newly visible view to establish its own scroll height.
     requestAnimationFrame(()=>window.scrollTo({top:canvasScrollPositions.get(name)||0,behavior:'instant'}));
@@ -1646,8 +1647,10 @@ function handleSave(event){
   else if(modalMode==='weeklyGoal')state.weeklyGoals.push({id:uid(),title,done:false});
   else if(modalMode==='action'){const g=state.goals.find(x=>String(x.id)===String(modalParent));if(g){g.actions.push({id:'a-'+uid(),title,done:false});expandedGoals.add(String(g.id));}}
   else if(modalMode==='todayFocus'||modalMode==='weeklyFocus')state[modalMode]=title;
+  const createdTask=modalMode==='task'&&modalId===null;
   const saved=save(modalMode==='task'||modalMode==='habit');
   closeModal();render();
+  if(saved&&createdTask)window.BlueprintWorlds?.signal('created');
   if(saved&&enabledReminder)window.BlueprintReminders?.enabledReminder();
 }
 document.addEventListener('click',(e)=>{
@@ -2061,6 +2064,7 @@ function v6OpenProject(id){
   // Moving the entire document after opening a project can fight iPad Notes
   // and the keyboard. Jump to the workspace; its own small entry transition
   // supplies context without animating the whole scroll viewport.
+  window.BlueprintWorlds?.signal('project');
   $('projectWorkspace').scrollIntoView({behavior:'instant',block:'start'});
 }
 function v6Render(){

@@ -205,6 +205,7 @@
       ['bg','surface','ink','muted'].forEach((key,i)=>set('env-'+key,env[mode][i]));
       document.querySelector('meta[name="theme-color"]').content=env[mode][0];
     }else delete root.dataset.landscape;
+    refreshWorld();
     window.BlueprintTodayLayout?.sync();
     for(const [name,color] of [['primary',primary],['secondary',secondary]]){
       set(name,color);
@@ -280,7 +281,7 @@
   reduce.addEventListener?.('change',()=>response?.cancel());
   document.addEventListener('click',event=>{
     const button=event.target.closest?.('button');
-    if(!button||reduce.matches||!button.matches('#wbWeekLaunch,.v94-week-arrow,#addWeekEvent,[data-bpa-new],.plan-tabs button,#bpQuickAdd,#bpTodayProgress,#bpEnvironments button,.v77-project-folder,.bp-plan-heading-link,.primary-button,.wb-primary,.wb-progress-nav button,#today .text-button,#week .text-button,.bp-quick-menu button,.segmented button'))return;
+    if(!button||root.dataset.worldMotion==='still'||reduce.matches||!button.matches('#wbWeekLaunch,.v94-week-arrow,#addWeekEvent,[data-bpa-new],.plan-tabs button,#bpQuickAdd,#bpTodayProgress,#bpEnvironments button,.v77-project-folder,.bp-plan-heading-link,.primary-button,.wb-primary,.wb-progress-nav button,#today .text-button,#week .text-button,.bp-quick-menu button,.segmented button'))return;
     const id=button.dataset.environment||root.dataset.landscape;
     const frames=taps[id];
     if(!frames)return;
@@ -290,6 +291,172 @@
       {transform,boxShadow:i===1?glow:'0 0 0 0 transparent'}:{transform}),
       {duration:id==='mountain'?210:320,easing:'ease-out'});
   },true);
+  // The central gorge survives a narrow crop. Outer headlands, a lookout
+  // and a cascade enter the frame as Duo gains width. All units are SVG units.
+  const lightBands=[
+    [5,'night','10213f 407088 587192 2d526d 16364b 0b2536 c6f9ee',35],
+    [7,'dawn','857dac ffd4ae c48d91 7e808f 42616a 183d46 fff0c4',63],
+    [12,'morning','7fc5cb ffe7ac e1b390 859f94 427b73 103f40 fff8d5',40],
+    [16,'afternoon','60adce fff2bc abb7b0 709a9b 307468 103f38 fffff0',26],
+    [19,'golden','ed8465 ffda82 df8860 a65f53 573e48 24293a fff8bb',52],
+    [21,'evening','584785 f0a796 ac7890 63527c 2d4262 122942 fff3d2',65]
+  ];
+  function valley([,phase,colors,y],season){
+    const [sky,haze,far,hill,wood,deep,light]=colors.split(' ').map(c=>'#'+c);
+    const night=phase==='night',snow=season==='winter';
+    const leaves={winter:'#deeff0',spring:'#ffccc2',autumn:'#f49c42',summer:'#adc85d'}[season];
+    const repeat=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+    const path=(fill,d)=>'<path fill="'+fill+'" d="'+d+'"/>';
+    // Combine the distant tree lines into single paths, with uneven crowns.
+    function ridge(color,start,count,step,floor,size){
+      return path(color,repeat(count,i=>{
+        const x=start+i*step,b=Math.round(floor(x)),h=Math.round(size*(.76+.31*Math.sin(i*17)+.22*Math.cos(i*3)));
+        const w=Math.max(step,Math.round(h*.21));
+        return 'M'+x+' '+(b-h)+'l-'+w+' '+h+'h'+2*w+'Z';
+      }));
+    }
+    function fir(x,b,h,color){
+      return '<g transform="translate('+x+' '+b+') scale('+h/100+')" fill="'+color+'">'+
+        '<path d="M-1 0v-16l-19 5 6-6-11 1 12-10-6 1 12-12-14 4 7-6-4 1 11-12-9 2 9-10-4 1 7-11-7 3 7-14-3 2 5-12 2-11 4 18 5 8-4-1 8 13-7-2 11 15-5-1 7 8-12-4 15 17-8-2 12 12-10-2 8 9-21-6L2 0Z"/>'+
+        path(snow?'#dce9ec':wood,'M0-96l-8 23 5-4-8 12 9-5-12 20 8-5-13 19 13-7-15 24 14-12-4 1 12-20-5 1 6-15-4 2 4-12Z')+'</g>';
+    }
+    const near=repeat(15,i=>fir([38,87,141,185,226,282,330,366,399,713,749,793,851,923,1030][i],
+      152,[166,128,193,104,145,117,170,103,79,84,121,98,169,139,200][i],deep));
+    const spray=repeat(28,i=>'<path transform="translate('+(i%2?680+i*6:435-i*6)+' '+(126+Math.round(9*Math.sin(i)))+') rotate('+(i*53)+')" d="M0 0Q4-10 14-6Q11 2 0 0"/>');
+    const stars=repeat(36,i=>'<path transform="translate('+(i*137%1100)+' '+(i*31%60)+') scale('+(i%4?.45:1)+')" d="M0-3L.8-1 3 0 1 1 0 3-1 1-3 0-1-1Z"/>');
+    return `<svg viewBox="0 0 1100 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="bpSky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".52" stop-color="${haze}"/></linearGradient>
+        <radialGradient id="bpHalo"><stop stop-color="${light}"/><stop offset="1" stop-color="${light}" stop-opacity="0"/></radialGradient>
+        <linearGradient id="bpRiver" x2=".1" y2="1"><stop stop-color="${light}"/><stop offset="1" stop-color="${hill}"/></linearGradient>
+      </defs>
+      <path fill="url(#bpSky)" d="M0 0h1100v180H0z"/>
+      <g fill="${light}">${night?stars:''}<circle cx="586" cy="${y}" r="83" fill="url(#bpHalo)" opacity=".67"/>
+        <circle cx="586" cy="${y}" r="${night?16:22}"/></g>
+      <path opacity=".49" fill="${light}" d="M260 39l110-6 33-7 39 2 20 6 86 3ZM598 48l70-5 43-11 18 3 50 2 61 11Z"/>
+      ${path(far,'M0 60L150 30 225 50 312 12 356 46 398 38 425 18 447 28 463 27 495 55 510 51 554 77 599 67 641 35 662 39 735 4 778 34 802 30 890 53 942 18 1100 56V180H0Z')}
+      <g fill="${light}" opacity=".62"><path d="M373 42l25-4 27-20 22 10 16-1 32 28-36-21-14 3-20-13-14 16 4-10ZM599 67l42-32 21 4 73-35-36 28 7-10-44 26-19-8Z"/></g>
+      ${path(hill,'M0 5L181 63 267 19 312 66 346 60 377 73 445 56 491 76 520 75 566 93 664 64 687 68 780 36 879 79 1100 16V180H0Z')}
+      ${ridge(hill,0,220,5,x=>99-45*Math.abs(Math.sin((x-563)/135)),16)}
+      <g class="bp-mist" opacity=".46" fill="${haze}"><path d="M280 79Q440 74 554 93L760 70Q658 112 516 107ZM360 66Q414 63 461 77Z"/></g>
+      ${ridge(wood,0,185,6,x=>114-45*Math.abs(Math.sin((x-547)/162)),28)}
+      ${path(wood,'M0 82L312 67Q461 82 543 105Q610 98 793 65L1100 90V180H0Z')}
+      <path fill="url(#bpRiver)" d="M495 103h125q-75 6-38 13t-19 20q-42 8 98 44H408q13-34 114-47t-5-17q-47-5 16-9Z"/>
+      <path fill="${light}" d="M529 112h45l-35 2ZM559 122h33l-21 2ZM522 141h38l-30 2ZM185 75h17l-4 43h-15z"/>
+      <g class="bp-rays" fill="${light}" opacity=".16"><path d="M568 30L370 145H260ZM577 34L420 144H396ZM593 38l-4 104h-39Z"/></g>
+      ${path(deep,'M0 89Q281 79 373 114L465 134 405 180H0ZM1100 71Q842 92 745 112L639 124 710 180H1100Z')}
+      ${near}
+      <g fill="${leaves}" opacity="${night?.36:.85}">${spray}</g>
+      <path fill="${deep}" d="M0 130Q370 104 474 146L400 180H0ZM1100 118Q739 101 610 143L677 180H1100Z"/>
+      <path class="bp-trail" d="M819 175Q624 147 719 136T704 117" fill="none" stroke="${light}" stroke-width="3" stroke-linecap="round" pathLength="1"/>
+      <g class="bp-lights" fill="#fff5a2" opacity="${night?.83:0}">${repeat(12,i=>'<circle cx="'+(352+i*36)+'" cy="'+(85+i*29%52)+'" r="'+(1+i%3*.55)+'"/>')}</g>
+      ${snow?'<g fill="white" opacity=".8">'+stars+'</g>':''}
+    </svg>`;
+  }
+  // Only explicit UI commits publish reactions. Rendering, sync and restore
+  // can refresh the scene but never infer an accomplishment.
+  const worlds={forest:{draw:valley,react:forestReaction}};
+  const stage=document.createElement('div');
+  stage.id='bpWorld';stage.setAttribute('aria-hidden','true');
+  document.body.prepend(stage);
+  const controls=document.createElement('details');
+  controls.id='bpWorldSettings';
+  controls.innerHTML=`<summary>Landscape & motion</summary>
+    <label>Intensity<select id="bpIntensity">
+      <option value="still">Still</option><option value="ambient">Ambient</option>
+      <option value="living">Living</option><option value="immersive">Immersive</option>
+    </select></label>
+    <label>Show artwork<input id="bpArtwork" type="checkbox"></label>
+    <label>Follow local time<input id="bpClock" type="checkbox"></label>
+    <label>Seasonal foliage<input id="bpSeasons" type="checkbox"></label>`;
+  $id('bpAppStyleStatus').before(controls);
+  const fields={bpArtwork:'artwork',bpClock:'daylight',bpSeasons:'seasons'};
+  controls.addEventListener('change',({target})=>{
+    if(target.id==='bpIntensity')update({intensity:target.value});
+    else if(own(fields,target.id))update({[fields[target.id]]:target.checked});
+  });
+  let key='',timer,world,visible=true,away=false,mode='still',layout=root.dataset.duo;
+  const effects=new Map();
+  const levels=['still','ambient','living','immersive'];
+  function stop(){
+    for(const effect of effects.values())effect.cancel();
+    effects.clear();
+  }
+  function play(target,frames,duration){
+    if(!target?.animate)return;
+    effects.get(target)?.cancel();
+    const effect=target.animate(frames,{duration,easing:'ease-out'});
+    effects.set(target,effect);
+    effect.onfinish=()=>{if(effects.get(target)===effect)effects.delete(target)};
+  }
+  function forestReaction(event){
+    const layer=name=>stage.querySelector('.bp-'+name);
+    if(event==='created'){
+      play($id('bpQuickAdd'),[{transform:'scale(.9) rotate(-14deg)'},{transform:'scale(1.14) rotate(6deg)'},{transform:'none'}],460);
+    }
+    if(!visible||!key)return;
+    if(event==='priorities'||event==='milestone'){
+      play(layer('lights'),[{opacity:0},{opacity:1,transform:'translateY(-7px)',offset:.32},{opacity:0,transform:'translateY(-18px)'}],1600);
+    }else if(['project','planned'].includes(event)){
+      play(layer('trail'),[{strokeDasharray:'1',strokeDashoffset:1},{strokeDasharray:'1',strokeDashoffset:0}],820);
+    }else if(['expand','collapse','plannedView'].includes(event)){
+      play(stage.firstElementChild,[{transform:'scale(1.11)'},{transform:'none'}],520);
+    }else if(event!=='navigate'||mode==='immersive'){
+      play(layer('rays'),[{opacity:.03},{opacity:mode==='ambient'?.22:.41,offset:.42},{opacity:.16}],event==='open'?1100:620);
+    }
+  }
+  function signal(event){
+    if(!world)return;
+    document.dispatchEvent(new CustomEvent('blueprint-world',{detail:event}));
+    if(mode!=='still')world.react(event);
+  }
+  function refreshWorld(){
+    const raw=state.appStyle||{},id=root.dataset.landscape;
+    world=own(worlds,id)?worlds[id]:null;
+    controls.hidden=!world;
+    const chosen=levels.includes(raw.intensity)?raw.intensity:'ambient';
+    $id('bpIntensity').value=chosen;
+    for(const [field,pref] of Object.entries(fields))$id(field).checked=raw[pref]!==false;
+    const paused=away||document.hidden||document.body.classList.contains('v928-notes-focus')||
+      ($id('brainstorm').classList.contains('active')&&!$id('projectWorkspace').hidden&&!$id('projectNotes').hidden);
+    mode=!world||paused||reduce.matches?'still':navigator.connection?.saveData&&chosen!=='still'?'ambient':chosen;
+    if(world)root.dataset.worldMotion=mode;else delete root.dataset.worldMotion;
+    if(mode==='still'||!visible)stop();
+    clearTimeout(timer);
+    const now=new Date(),hour=raw.daylight===false?9:now.getHours();
+    const band=lightBands.find(([end])=>hour<end)||lightBands[0];
+    const season=raw.seasons===false?'summer':['winter','spring','summer','autumn'][Math.floor((now.getMonth()+1)%12/3)];
+    const next=world&&raw.artwork!==false?[id,band[1],season].join('-'):'';
+    stage.hidden=!next;
+    root.toggleAttribute('data-world-art',!!next);
+    if(next!==key){
+      stop();key=next;
+      stage.innerHTML=next?world.draw(band,season):'';
+      stage.dataset.phase=band[1];stage.dataset.season=season;
+    }
+    if(next&&!paused&&(raw.daylight!==false||raw.seasons!==false)){
+      timer=setTimeout(refreshWorld,3600000-now.getTime()%3600000+60);
+    }
+  }
+  // One observer per surface, never per card or render.
+  if(window.IntersectionObserver)new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;stage.toggleAttribute('data-offscreen',!visible);
+    if(!visible)stop();
+  }).observe(stage);
+  const observe=new MutationObserver(refreshWorld);
+  observe.observe(document.body,{attributes:true,attributeFilter:['class']});
+  for(const name of ['projectNotes','projectWorkspace'])observe.observe($id(name),{attributes:true,attributeFilter:['hidden']});
+  reduce.addEventListener('change',refreshWorld);
+  document.addEventListener('visibilitychange',refreshWorld);
+  window.addEventListener('pagehide',()=>{away=true;refreshWorld()});
+  window.addEventListener('pageshow',()=>{away=false;refreshWorld()});
+  document.addEventListener('blueprint-layout',()=>{
+    const next=root.dataset.duo;
+    if(layout&&layout!==next)signal(next==='compact'?'collapse':'expand');
+    layout=next;
+  });
+  window.BlueprintWorlds={signal};
   window.BlueprintAppStyle={apply,setColor};
   apply();
+  signal('open');
 })();
