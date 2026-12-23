@@ -171,12 +171,17 @@
 document.addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement;
   if (root.classList.contains('bp-ipad-workspace') ||
-      !matchMedia('(any-pointer: coarse)').matches) return;
+      !navigator.maxTouchPoints || !matchMedia('(any-pointer: coarse)').matches) return;
 
   // A conventional tall phone keeps its original four-tab bar. Once a
   // roomy inner window opens, keep Duo active even in narrow split views.
-  const roomy = matchMedia('(min-width: 740px) and (min-height: 500px), (min-width: 400px) and (min-height: 500px) and (min-aspect-ratio: 2/3) and (max-aspect-ratio: 1/1)');
+  const roomy = matchMedia('(min-width: 740px) and (min-height: 500px) and (orientation: landscape)');
+  const shortPhone = matchMedia('(min-width: 400px) and (min-height: 500px) and (min-aspect-ratio: 2/3) and (orientation: portrait)');
+  // Keep the existing tablet/desktop portrait startup. A phone may cold-start
+  // on either display. Geometry alone drives every subsequent transition.
+  if (/iPhone/.test(navigator.userAgent) && shortPhone.matches) return startDuo();
   if (!roomy.matches) {
+    if (/iPhone/.test(navigator.userAgent)) shortPhone.addEventListener('change',startDuo,{once:true});
     roomy.addEventListener('change', startDuo, {once:true});
     return;
   }
@@ -185,6 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 function startDuo() {
   const root = document.documentElement;
+  if (root.dataset.duo) return;
   const nav = document.querySelector('.bottom-nav');
   const expanded = matchMedia('(min-width: 590px) and (min-height: 500px)');
   const landscape = matchMedia('(min-width: 740px) and (orientation: landscape)');
@@ -228,6 +234,42 @@ function startDuo() {
     setLabels(!root.hasAttribute('data-duo-labels'));
     remember('labels',labels.getAttribute('aria-pressed'));
   };
+  // Follow the existing week grid. Keep its day sheet as the editor.
+  const grid = document.getElementById('weekGrid');
+  const detail = document.createElement('section');
+  detail.className = 'card duo-day';
+  detail.innerHTML = '<div class="card-heading"><h2></h2><button type="button" class="text-button">Open day</button></div><ul></ul>';
+  grid.closest('.week-layout').append(detail);
+  let selectedDay;
+  function updateDay() {
+    if (root.dataset.duo!=='rail') return;
+    const days = [...grid.querySelectorAll('[data-week-event-date]')];
+    if (!days.length) return;
+    const selected = days.find(el=>el.dataset.weekEventDate===selectedDay) ||
+      days.find(el=>el.dataset.weekEventDate===localToday()) || days[0];
+    selectedDay = selected.dataset.weekEventDate;
+    detail.querySelector('h2').textContent = new Date(selectedDay+'T12:00:00')
+      .toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+    detail.querySelector('button').onclick = () => selected.click();
+    const {events,scheduled,due} = weekDayItems(selectedDay);
+    const rows = [];
+    function row(item,caption) {
+      const li = document.createElement('li');
+      const project = item.projectId && state.projects.find(p=>String(p.id)===String(item.projectId));
+      li.textContent = [caption,item.title,project?.title].filter(Boolean).join(' · ');
+      rows.push(li);
+    }
+    events.forEach(item=>row(item,item.time || 'Event'));
+    scheduled.forEach(item=>row(item,item.done?'Done':item.dueDate===selectedDay?'Due':item.scheduledTime || 'Scheduled'));
+    due.forEach(item=>row(item,item.done?'Done':'Due'));
+    if (!rows.length) row({title:'No events or tasks'});
+    detail.querySelector('ul').replaceChildren(...rows);
+  }
+  new MutationObserver(updateDay).observe(grid,{childList:true});
+  grid.addEventListener('click',event=>{
+    const cell = event.target.closest('[data-week-event-date]');
+    if (cell) { selectedDay = cell.dataset.weekEventDate; updateDay(); }
+  },true);
   const viewKey = () => expanded.matches ? 'wide' : 'small';
   const target = () => picker.value === 'auto' ? (expanded.matches?'week':'today') : picker.value;
   let pending = false;
@@ -257,15 +299,28 @@ function startDuo() {
     shortcut.querySelector('use').setAttribute('href','#i-'+icon);
     shortcut.onclick = () => document.getElementById(id)?.click();
     shortcut.hidden = active()==='customize';
+    const capture = document.getElementById('duoCapture');
+    if (capture) capture.hidden = active()!=='brainstorm' || document.getElementById('projectWorkspace').hidden;
   }
   for (const button of nav.querySelectorAll('[data-tab]'))
     button.setAttribute('aria-label',button.textContent.trim());
+  const capture = document.createElement('button');
+  capture.type = 'button';
+  capture.id = 'duoCapture';
+  capture.textContent = 'New note page';
+  capture.onclick = () => {
+    document.getElementById('bpQuickAdd').click();
+    if (document.getElementById('projectNotes').hidden)
+      document.querySelector('[data-project-tab="notes"]').click();
+    if (!document.getElementById('projectNotes').hidden) document.getElementById('v76NewPage').click();
+  };
+  document.getElementById('bpQuickAddMenu').append(capture);
   const observer = new MutationObserver(refresh);
   document.querySelectorAll('.view,#projectWorkspace,#projectNotes').forEach(el =>
     observer.observe(el,{attributes:true,attributeFilter:['class','hidden']}));
   const resume = () => { if (pending) requestAnimationFrame(adapt); };
   const dialogs = new MutationObserver(resume);
-  document.querySelectorAll('.modal-back,.wb-back,#v87EventBack').forEach(el =>
+  document.querySelectorAll('.modal-back,.wb-back,#v87EventBack,#bpDayBack').forEach(el =>
     dialogs.observe(el,{attributes:true,attributeFilter:['class','hidden']}));
   document.addEventListener('focusout',resume);
   document.addEventListener('close',resume,true);
@@ -275,6 +330,7 @@ function startDuo() {
     if (root.dataset.duo===mode) return;
     const oldMode = root.dataset.duo;
     root.dataset.duo = mode;
+    updateDay();
     root.classList.add('bp-glass-tabs');
     const saved = read(viewKey());
     picker.value = ['today','week'].includes(saved)?saved:'auto';

@@ -426,3 +426,12 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   }
   :root[data-duo=rail] #projectNotes #v93TogglePageRail {display:grid}
 }
+:root[data-duo] #duoCapture[hidden], :root:not([data-duo=rail]) .duo-day {display:none!important}
+:root[data-duo=rail] #week .week-v4 {
+  grid-template-areas:"calendar day" "calendar priorities" "focus focus" "habits habits";
+}
+.duo-day {grid-area:day}
+.duo-day ul {list-style:none;margin:0;padding:0;max-height:12rem;overflow:auto}
+.duo-day li {padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.duo-day button {min-height:44px}
+:root[data-duo=rail] #projectNotes .v93-layout-tools {display:flex}
