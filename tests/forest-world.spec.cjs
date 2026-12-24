@@ -70,3 +70,24 @@ test('the active notebook and focus mode suspend the valley until returning',asy
   await page.locator('[data-tab=myplan]').click();
   await expect(page.locator('html')).toHaveAttribute('data-world-motion','living');
 });
+test('Quick Add reacts to creation, never to cancel, and clock changes preserve tasks',async({page})=>{
+  await page.evaluate(()=>{
+    window.eventsSeen=[];
+    document.addEventListener('blueprint-world',e=>eventsSeen.push(e.detail));
+  });
+  for(const action of ['#cancelModal','#modalForm [type=submit]']){
+    await page.locator('#bpQuickAdd').click();
+    await page.locator('[data-bp-quick-kind=task]').click();
+    await page.locator('#modalFields [name=title]').fill('Lookout');
+    await page.locator(action).click();
+  }
+  expect(await page.evaluate(()=>eventsSeen.filter(x=>x==='created').length)).toBe(1);
+  const tasks=await page.evaluate(()=>JSON.stringify(state.tasks));
+  for(const [month,hour,phase,season] of [[3,8,'morning','spring'],[9,17,'golden','autumn'],[11,23,'night','winter']]){
+    await page.clock.setFixedTime(new Date(2026,month,14,hour));
+    await page.evaluate(()=>BlueprintAppStyle.apply());
+    await expect(page.locator('#bpWorld')).toHaveAttribute('data-phase',phase);
+    await expect(page.locator('#bpWorld')).toHaveAttribute('data-season',season);
+  }
+  expect(await page.evaluate(()=>JSON.stringify(state.tasks))).toBe(tasks);
+});
