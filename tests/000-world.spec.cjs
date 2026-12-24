@@ -68,11 +68,11 @@ test('walk',async({browser},info)=>{
  test.setTimeout(90000);
  const ctx=await browser.newContext({viewport:folded,isMobile:true,hasTouch:true,userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148',recordVideo:{dir:info.outputDir,size:{width:900,height:700}}});
  const page=await ctx.newPage();page.setDefaultTimeout(4600);
+ await page.clock.setFixedTime(new Date(2026,11,23,9));
  try{
  await seed(page);
  const snap=async name=>{await page.waitForTimeout(380);emit(name,await page.screenshot({type:'jpeg',quality:75}))};
  const tap=async s=>{await page.locator(s).first().click({timeout:3500});await page.waitForTimeout(560)};
- await page.clock.setFixedTime(new Date(2026,11,23,9));
  await page.evaluate(()=>{state.appStyle={environment:'forest',intensity:'living'};save(true);BlueprintAppStyle.apply()});
  await page.reload();await expect(page.locator('#openingOverlay')).toBeHidden();
  await snap('folded');
