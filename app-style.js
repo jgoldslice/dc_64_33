@@ -329,6 +329,13 @@
       repeat(32,j=>'<g transform="translate('+Math.round(12+32*Math.sin(j*12))+' '+Math.round(-26+11*Math.cos(j*7))+') rotate('+(j*51)+')">'+
         path(j%4?leaves:light,season==='spring'?'M0 0Q-9-3-4-6Q-1-8 0-3Q4-9 6-4Q7 0 0 0Q3 6-2 5Z':'M0 0Q-2-8 9-6Q8 2 0 0')+'</g>')+'</g>');
     const stars=repeat(36,i=>'<path transform="translate('+((i*137+i*i*43)%1099)+' '+((i*31+i*i*13)%61)+') scale('+(i%4 ? .45 : 1)+')" d="M0-3L.8-1 3 0 1 1 0 3-1 1-3 0-1-1Z"/>');
+    // Rasterize the static tree line as a single SVG image. Keep only
+    // independently moving layers in the planner's live layout tree.
+    const foreground=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 180">
+      ${near}
+      <g fill="${leaves}" opacity="${night ? .37 : .85}">${spray}${branches}</g>
+      <path fill="${deep}" d="M0 130Q370 104 474 146L400 180H0ZM1100 118Q739 101 610 143L677 180H1100Z"/>
+    </svg>`;
     return `<svg viewBox="0 0 1100 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       <defs>
         <linearGradient id="bpSky" x2="0" y2="1"><stop stop-color="${sky}"/><stop offset=".52" stop-color="${haze}"/></linearGradient>
@@ -350,9 +357,7 @@
       <path fill="${light}" d="M529 112h45l-35 2ZM559 122h33l-21 2ZM522 141h38l-30 2ZM185 75h17l-4 43h-15z"/>
       <g class="bp-rays" fill="${light}" opacity=".16"><path d="M568 30L370 145H260ZM577 34L420 144H396ZM593 38l-4 104h-39Z"/></g>
       ${path(deep,'M0 89Q281 79 373 114L465 134 405 180H0ZM1100 71Q842 92 745 112L639 124 710 180H1100Z')}
-      ${near}
-      <g fill="${leaves}" opacity="${night ? .37 : .85}">${spray}${branches}</g>
-      <path fill="${deep}" d="M0 130Q370 104 474 146L400 180H0ZM1100 118Q739 101 610 143L677 180H1100Z"/>
+      <image width="1100" height="180" href="data:image/svg+xml,${encodeURIComponent(foreground)}"/>
       <path class="bp-trail" d="M819 175Q624 147 719 136T704 117" fill="none" stroke="${light}" stroke-width="3" stroke-linecap="round" pathLength="1"/>
       <g class="bp-lights" fill="#fff5a2" opacity="${night ? .83 : 0}">${repeat(12,i=>'<circle cx="'+(352+i*36)+'" cy="'+(85+i*29%52)+'" r="'+(1+i%3*.55)+'"/>')}</g>
       ${snow?'<g fill="white" opacity=".8">'+stars+'</g>':''}
@@ -416,7 +421,7 @@
   }
   function signal(event){
     if(!world)return;
-    if(event==='navigate'&&mode==='still')refreshWorld();
+    if(event==='navigate'&&(mode==='still'||$id('brainstorm').classList.contains('active')))refreshWorld();
     document.dispatchEvent(new CustomEvent('blueprint-world',{detail:event}));
     if(mode!=='still')world.react(event);
   }
@@ -424,7 +429,7 @@
     const raw=state.appStyle||{},id=root.dataset.landscape;
     if(!world&&!own(worlds,id)&&controls.hidden)return;
     world=own(worlds,id)?worlds[id]:null;
-    controls.hidden=!world;
+    if(controls.hidden===!!world)controls.hidden=!world;
     const chosen=levels.includes(raw.intensity)?raw.intensity:'ambient';
     $id('bpIntensity').value=chosen;
     for(const [field,pref] of Object.entries(fields))$id(field).checked=raw[pref]!==false;
@@ -433,14 +438,15 @@
       ($id('brainstorm').classList.contains('active')&&!$id('projectWorkspace').hidden&&!$id('projectNotes').hidden);
     mode=!world||paused||reduce.matches?'still':navigator.connection?.saveData&&chosen!=='still'?'ambient':chosen;
     if(!wasStill&&mode==='still')window.BlueprintCheckoff?.cancel();
-    if(world)root.dataset.worldMotion=mode;else delete root.dataset.worldMotion;
+    if(!world)delete root.dataset.worldMotion;
+    else if(root.dataset.worldMotion!==mode)root.dataset.worldMotion=mode;
     if(mode==='still'||!visible)stop();
     clearTimeout(timer);
     const now=new Date(),hour=raw.daylight===false?9:now.getHours();
     const band=lightBands.find(([end])=>hour<end)||lightBands[0];
     const season=raw.seasons===false?'summer':['winter','spring','summer','autumn'][Math.floor((now.getMonth()+1)%12/3)];
     const next=world&&raw.artwork!==false?[id,band[1],season].join('-'):'';
-    stage.hidden=!next;
+    if(stage.hidden===!!next)stage.hidden=!next;
     root.toggleAttribute('data-world-art',!!next);
     if(next!==key){
       stop();key=next;

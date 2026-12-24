@@ -106,3 +106,20 @@ test('additional windows',async({page})=>{
   emit(name,await page.screenshot({type:'jpeg',quality:75}));
  }
 });
+test('matched artwork samples',async({page})=>{
+ await seed(page);
+ await page.setViewportSize(wide);
+ await page.evaluate(()=>{
+   state.tasks.push(...Array.from({length:600},(_,i)=>({id:'q'+i,title:'Task '+i,done:false})));
+   state.projects[0].notePages.push(...Array.from({length:100},(_,i)=>({id:'p'+i,title:'Page '+i,objects:[],strokes:[]})));
+   render();
+ });
+ for(const artwork of [false,true,true,false]){
+  await page.evaluate(artwork=>{state.appStyle={environment:'forest',artwork};BlueprintAppStyle.apply()},artwork);
+  await page.waitForTimeout(400);
+  console.log('WORLD pair',JSON.stringify(await page.evaluate(()=>{
+   const median=(n,f)=>Array.from({length:n},(_,i)=>{const t=performance.now();f(i);document.body.offsetHeight;return performance.now()-t}).sort((a,b)=>a-b)[n>>1];
+   return [state.appStyle.artwork,document.querySelectorAll('#bpWorld *').length,median(7,()=>render()),median(24,i=>tab(i%2?'week':'today')),median(7,()=>v6OpenProject('lab'))];
+  })));
+ }
+});
