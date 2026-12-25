@@ -170,8 +170,10 @@
 // Keep the same navigation, forms and notebook mounted across window changes.
 document.addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement;
-  if (root.classList.contains('bp-ipad-workspace') ||
-      !/iPhone/.test(navigator.userAgent) || !navigator.maxTouchPoints || !matchMedia('(any-pointer: coarse)').matches) return;
+  // Some mobile WebKit views expose touch events without a coarse pointer.
+  // Keep the phone and geometry checks independent of attached pointing devices.
+  const touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+  if (root.classList.contains('bp-ipad-workspace') || !/iPhone/.test(navigator.userAgent) || !touch) return;
 
   // A conventional tall phone keeps its original four-tab bar. Once a
   // roomy inner window opens, keep Duo active even in narrow split views.

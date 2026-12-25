@@ -11,6 +11,12 @@ for(const engine of ['chromium','webkit']){
       const page=await browser.newPage({...mobile,baseURL});
       await page.goto('/');
       await expect(page.locator('#openingOverlay')).toBeHidden();
+      const signals=await page.evaluate(()=>({
+        points:navigator.maxTouchPoints,touch:'ontouchstart' in window,
+        coarse:matchMedia('(any-pointer: coarse)').matches,ua:navigator.userAgent,
+        width:innerWidth,height:innerHeight
+      }));
+      console.log(engine,'Duo inputs',JSON.stringify(signals));
       await expect(page.locator('html')).toHaveAttribute('data-duo','compact');
       await page.evaluate(()=>{
         const dock=document.querySelector('.bottom-nav');
