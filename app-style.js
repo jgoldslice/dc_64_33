@@ -365,7 +365,183 @@
   }
   // Only explicit UI commits publish reactions. Rendering, sync and restore
   // can refresh the scene but never infer an accomplishment.
-  const worlds={forest:{draw:valley,react:forestReaction}};
+  // Compose each landscape for a central 350-unit crop. Use compound paths
+  // for distant details so hundreds of individual marks cost a single node.
+  const marks=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('');
+  function skyFor([,phase,colors,y]){
+    const [sky,haze,far,hill,wood,deep,light]=colors.split(' ').map(hex=>'#'+hex);
+    return {phase,sky,haze,far,hill,wood,deep,light,y,night:phase==='night'};
+  }
+  function panorama(defs,art){
+    return `<svg viewBox="0 0 1100 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>${defs}</defs>${art}</svg>`;
+  }
+  function gradient(id,colors,radial=false){
+    const tag=radial?'radialGradient':'linearGradient';
+    return '<'+tag+' id="'+id+'" '+(radial?'cx=".32" cy=".22" r=".84"':'x2="0" y2="1"')+'>'+
+      colors.map((c,i)=>'<stop offset="'+i/(colors.length-1)+'" stop-color="'+c+'"/>').join('')+'</'+tag+'>';
+  }
+  function stars(n,height){
+    return '<path fill="#fffcde" d="'+marks(n,i=>{
+      const x=(i*617+i*i*23)%1099,y=(i*47+i*i*31)%height;
+      return 'M'+x+' '+y+(i%11?'h1.4v1.4h-1.4Z':'l.7 2.5 2.5.7-2.5.7-.7 2.5-.7-2.5-2.5-.7 2.5-.7Z');
+    })+'"/>';
+  }
+
+  function coast(band,season){
+    const {sky,haze,hill,deep,light,y,night,phase}=skyFor(band);
+    const winter=season==='winter',sunset=['golden','evening'].includes(phase);
+    const water=night?'#26628a':sunset?'#906282':winter?'#4196bb':'#18aeb4';
+    const surf=winter?'#edfaff':night?'#82dce9':'#a2ffea';
+    const glints=marks(49,i=>{
+      const width=4+(i*13%34);
+      return 'M'+(620+Math.round(Math.sin(i*4)*i*.88)-width/2)+' '+(83+i*1.85)+'h'+width;
+    });
+    const boat=(x,b,size)=>`<g transform="translate(${x} ${b}) scale(${size})">
+      <path fill="${deep}" d="M-18-4h37l-8 5H-11Z"/><path fill="${light}" d="M-1-37V-7H-15ZM2-30Q8-23 15-8H2Z"/>
+      <path stroke="${light}" d="M-10 4H9M-6 7H5"/></g>`;
+    return panorama(gradient('bpCoast',[night?sky:'#328fb6',sky,haze])+gradient('bpTide',[water,night?'#143967':'#116589','#062f50']),`
+      <path fill="url(#bpCoast)" d="M0 0H1100V85H0Z"/>
+      ${night?stars(65,69):''}
+      <circle cx="620" cy="${y}" r="38" fill="${light}" opacity=".18"/>
+      <circle cx="620" cy="${y}" r="22" fill="${light}"/>
+      <path class="bp-mist" fill="${light}" opacity=".55" d="M183 31q86-3 110-14t47 4l80 5 74 7ZM536 48l61-3 10 3 88 2ZM693 25q56-3 81-14t63 3l70 5 110 7Z"/>
+      <path fill="${hill}" d="M0 70l110-29 48 8 37-4 100 32 65-18 70 17 105 6 45-9 15 4 55 3 73-24 33 2 63-27 124 40 157-16v42H0Z"/>
+      <path fill="url(#bpTide)" d="M0 81H1100V180H0Z"/>
+      <path stroke="${light}" opacity=".74" stroke-width="1.6" d="${glints}"/>
+      <path fill="${deep}" d="M1100 22L945 39 884 68 848 57 797 62 773 80 705 91 843 95 1100 112Z"/>
+      <path fill="${water}" d="M945 39l-61 29 14 21 8-27 31-9ZM797 62l-24 18 33-9 48 9-6-23Z"/>
+      <g class="bp-swell" fill="none" stroke="${surf}" opacity=".79">
+        <path d="${marks(82,i=>'M'+(i*73%1100)+' '+(85+i*23%80)+'q12-2 24 0t20 0')}"/>
+        <path stroke-width="2" d="M28 126q77-10 110 0t130-5M399 116q85 6 143-4l37-1M661 126q39-4 62 1t89-1M721 92l111 5 66-2"/>
+      </g>
+      ${boat(557,96,.56)}${boat(864,122,1.04)}${boat(241,97,.65)}
+      <path fill="${deep}" d="M0 14L122 37 197 29 257 52 271 84 315 91 374 73 430 83 457 69 504 69 519 90 539 101 406 115 0 132Z"/>
+      <path fill="#31778a" d="M457 69l47 0 15 21 20 11-42-5-19-18-15 12-33-7ZM197 29l60 23 14 32-36-29-11 28Z"/>
+      <path fill="${winter?'#f2f7f4':season==='autumn'?'#e6a157':'#7daf75'}" d="M344 84l30-14 52 9 33-14h41l7 8-42 1-34 13-48-9Z"/>
+      <g transform="translate(480 68)">
+        <path class="bp-beam" fill="${light}" opacity="${night ? .65 : .17}" d="M0-48L216-72 201-31Z"/>
+        <path fill="#fff2d7" d="M-6-42H6L12 0H-12Z"/>
+        <path fill="#d55036" d="M-7-34H7l2 11H-9ZM-10-14h20l2 10h-24Z"/>
+        <path fill="#132c48" opacity=".42" d="M-6-42H0L-2 0H-12Z"/>
+        <path fill="#152c45" d="M-12-44H12L8-40H-8ZM-9-54l9-7 9 7ZM-3 0v-9h6v9Z"/>
+        <path fill="#ffd369" stroke="#213048" stroke-width="2" d="M-6-53H6v9H-6Z"/>
+        <circle class="bp-flare" fill="#fffea2" cy="-49" r="9" opacity=".36"/>
+      </g>
+      <path stroke="${deep}" stroke-width="1.5" fill="none" d="M521 36q6-2 10 3 2-6 9-7M543 25q5-1 8 2 1-4 7-5"/>
+      <path class="bp-route" pathLength="1" fill="none" stroke="${light}" stroke-dasharray=".017 .024" opacity=".7" d="M190 166Q350 115 511 134T789 116"/>
+      <path fill="#092d45" d="M0 121l60-10 125 18 13 17 166 12 42 22H0ZM1100 92l-74 15-69 24-83-2-51 38-100 13h377Z"/>
+    `);
+  }
+
+  function alpine(band,season){
+    const {sky,haze,far,hill,deep,light,y,night}=skyFor(band);
+    const ice=night?'#9dc8ea':season==='winter'?'#f6fcff':light;
+    const shadow=night?'#253e6b':'#42597c';
+    const rock=season==='autumn'?'#c76d44':season==='summer'?'#467573':'#587994';
+    const firs=marks(137,i=>{
+      const x=i*8,h=8+(i*47%19),base=155-Math.round(48*Math.abs(Math.sin((x-563)/182)));
+      return 'M'+x+' '+(base-h)+'l-6 '+h+'h12Z';
+    });
+    return panorama(gradient('bpAir',[sky,haze,light]),`
+      <path fill="url(#bpAir)" d="M0 0H1100V166H0Z"/>${night?stars(77,80):''}
+      <circle cx="479" cy="${y+5}" r="30" fill="${light}"/>
+      <path fill="${far}" d="M0 63L143 24 209 63 293 12 387 80 459 49 546 90 707 20 744 54 803 31 917 69 991 15 1100 59V180H0Z"/>
+      <path fill="${hill}" d="M0 23L114 81 212 52 294 105 362 44 439 99 540 79 689 109 758 65 815 88 901 27 1100 93V180H0Z"/>
+      <path fill="${shadow}" d="M224 135L322 72 360 79 416 36 461 70 491 61 520 43 537 40 568 5 594 31 607 34 649 73 681 53 704 70 731 55 822 124V180H224Z"/>
+      <path fill="${night?hill:far}" d="M373 121L416 36 410 77 396 88 398 96ZM428 112L520 43 537 40 568 5 553 47 537 52 534 71 503 98 510 81 469 116ZM568 5L594 31 607 34 649 73 604 50 612 67 591 48ZM640 99L681 53 667 92Z"/>
+      <path fill="${ice}" d="M472 76L520 43 537 40 568 5 594 31 607 34 631 56 600 40 586 40 576 25 568 19 557 43 542 44 530 59 526 51 505 63 511 55ZM372 70L416 36 461 70 423 53 414 47 399 66 401 57ZM650 79L681 53 704 70 682 63 669 76 671 67ZM258 40L293 12 326 37 292 23 283 34 284 27ZM867 50L901 27 936 50 897 36Z"/>
+      <path fill="${deep}" opacity=".75" d="M569 29l10 50 28 27-22-54 35 38-18-10 24 37-67-6ZM416 58l5 28-16 17Z"/>
+      <g class="bp-mist" fill="${ice}" opacity=".76">
+        <path d="M120 99Q204 79 300 88T479 83L438 97 536 104Q408 128 120 99M580 82Q669 95 719 82T924 90L835 111 621 103 720 97Z"/>
+      </g>
+      <path fill="${rock}" d="M0 62L168 73 287 102 411 116 527 138 597 108 680 119 770 92 828 107 950 60 1100 90V180H0Z"/>
+      <path fill="${deep}" d="${firs}M0 78Q194 70 390 125L510 144 615 126 667 135 820 91 946 108 1100 40V180H0Z"/>
+      <path class="bp-route" pathLength="1" d="M392 182C450 139 618 159 566 136S572 119 580 104L564 81 570 68 559 56 568 15" fill="none" stroke="#ffcd74" stroke-width="2" stroke-dasharray=".016 .014"/>
+      <g class="bp-flag" opacity=".88"><path stroke="${deep}" d="M568 12V0"/><path fill="#ff6139" d="M568 0l19 3-19 5Z"/></g>
+      <path class="bp-flare" fill="${light}" opacity=".14" d="M568 5L710 32 608 26 648 74 568 19 521 54Z"/>
+      <g transform="translate(731 99)">
+        <path fill="#b45c36" d="M-20 0v-20l15-12 26 11V0Z"/><path fill="${deep}" d="M-26-17l20-20h21l14 19H8L-6-30-19-17Z"/>
+        <path fill="${ice}" d="M-26-17l20-20h21l14 19-15-14H-6Z"/>
+        <path fill="#ffe384" d="M-13-16h8v8h-8ZM9-15h8v7H9Z"/>
+      </g>
+      ${season==='winter'?stars(52,132):''}
+    `);
+  }
+
+  function observatory(band,season){
+    const {phase,light,haze,sky,night}=skyFor(band);
+    const tint={night:'#6e8fbf',dawn:'#c8a1f4',morning:'#ffc57b',afternoon:'#f1ad76',golden:'#ff7952',evening:'#ce729b'}[phase];
+    const orbit={winter:-18,spring:-9,summer:9,autumn:18}[season];
+    const belt=marks(9,i=>'M460 '+(17+i*8)+'q91 29 174-8');
+    return panorama(gradient('bpSpace',['#090e29',night?'#292856':'#493868','#b56067'])+
+      gradient('bpGas',[light,tint,'#9c4966','#332652','#161b3d'],true)+
+      gradient('bpMoon',[light,sky,'#273053','#10142c'],true)+
+      '<clipPath id="bpDisc"><circle cx="551" cy="63" r="53"/></clipPath>',`
+      <path fill="url(#bpSpace)" d="M0 0H1100V180H0Z"/>
+      <path fill="${tint}" opacity=".19" d="M0 18Q294 92 466 51T1100 6Q890 6 755 41T260 110Z"/>
+      ${stars(220,134)}
+      <g fill="none" stroke="#fff2c8" opacity=".46">
+        <ellipse cx="540" cy="106" rx="316" ry="70" transform="rotate(-8 540 106)"/>
+        <ellipse cx="543" cy="92" rx="473" ry="108" transform="rotate(7 543 92)"/>
+      </g>
+      <circle cx="252" cy="57" r="31" fill="url(#bpMoon)"/>
+      <circle cx="831" cy="37" r="17" fill="url(#bpGas)"/>
+      <circle cx="443" cy="44" r="11" fill="url(#bpMoon)"/>
+      <circle cx="686" cy="25" r="6" fill="url(#bpMoon)"/>
+      <g transform="rotate(${orbit} 551 63)">
+        <ellipse cx="551" cy="63" rx="104" ry="16" fill="none" stroke="${haze}" stroke-width="10" opacity=".57"/>
+        <circle cx="551" cy="63" r="53" fill="url(#bpGas)"/>
+        <g clip-path="url(#bpDisc)" fill="none">
+          <path d="${belt}" stroke="#ffe8bc" opacity=".2" stroke-width="2"/>
+          <path d="M489 30q57 27 134-10M481 62q75 17 154-12" stroke="#692b54" opacity=".22" stroke-width="6"/>
+        </g>
+        <path d="M447 63a104 16 0 0 0 208 0" stroke="${light}" stroke-width="8" fill="none" opacity=".86"/>
+        <path d="M441 63a110 21 0 0 0 220 0M453 63a98 12 0 0 0 196 0" stroke="${tint}" stroke-width="2" fill="none"/>
+      </g>
+      <g class="bp-cluster" transform="translate(${season==='winter'?0:22} 0)">
+        <path class="bp-route" pathLength="1" fill="none" stroke="#ffe9af" opacity=".46" d="M329 28L356 46 399 19 412 43 391 69 355 46"/>
+        <path fill="#fff4d4" d="M326 28l3-3 3 3-3 3ZM353 46l3-3 3 3-3 3ZM396 19l3-3 3 3-3 3ZM409 43l3-3 3 3-3 3ZM388 69l3-3 3 3-3 3Z"/>
+      </g>
+      <path class="bp-flare" opacity=".48" fill="#ffedb6" d="M651 39l2 13 22 2-22 2-2 13-2-13-22-2 22-2Z"/>
+      <path class="bp-comet" opacity=".7" fill="#ffe8b1" d="M756 12l-55 29 5-5Z"/>
+      <path fill="#292349" stroke="${tint}" stroke-width="4" d="M-5 178Q553 65 1105 178V195H-5Z"/>
+      <path fill="#6a4c73" d="M0 103L149 56 182 84 215 82 247 115 304 86 376 123 438 116 487 141 565 144 659 113 702 116 752 84 814 112 920 73 1050 94 1100 67V180H0Z"/>
+      <path fill="${tint}" d="M149 56l33 28 33-2 32 33-52-19-15 6ZM304 86l72 37-51-15ZM659 113l43 3 50-32-12 34-45 5ZM920 73l-45 44-61-5Z"/>
+      <path fill="#141630" d="M0 97l176 13 88 30 121-14 93 33 125-7 87-21 44 11 118-37 72 7 176-49v117H0Z"/>
+      <g fill="none" stroke="${haze}" opacity=".4"><ellipse cx="536" cy="156" rx="44" ry="5"/><ellipse cx="607" cy="170" rx="29" ry="4"/></g>
+    `);
+  }
+
+  function landscapeReaction(event){
+    const layer=name=>stage.querySelector('.bp-'+name);
+    if(event==='created'&&state.appStyle?.feedback!==false){
+      play($id('bpQuickAdd'),world.add.map(transform=>({transform})),430);
+    }
+    if(!visible||!key)return;
+    if(['expand','collapse','planned'].includes(event)){
+      play(stage.firstElementChild,[{transform:world.reveal},{transform:'none'}],540);
+    }
+    if(['planned','project','milestone','priorities'].includes(event)){
+      play(layer('route'),[{strokeDasharray:'1',strokeDashoffset:1,opacity:.4},{strokeDasharray:'1',strokeDashoffset:0,opacity:1}],970);
+    }
+    if(event==='navigate'&&mode!=='immersive')return;
+    const peak=['milestone','priorities','planned'].includes(event);
+    play(layer('flare'),[{opacity:0},{opacity:peak?1:.62,offset:.32},{}],peak?1400:640);
+    if(peak||event==='habit'||mode==='immersive'){
+      play(layer(world.detail),[{transform:world.from,opacity:.12},{transform:'none',opacity:1,offset:.62},{}],peak?1560:850);
+    }
+  }
+  const worlds={
+    forest:{draw:valley,react:forestReaction},
+    ocean:{draw:coast,react:landscapeReaction,detail:'beam',from:'rotate(15deg)',reveal:'translateX(-3%) scale(1.08)',
+      add:['translateY(6px) scaleX(1.1)','translateY(-4px)','none']},
+    mountain:{draw:alpine,react:landscapeReaction,detail:'flag',from:'translateY(9px)',reveal:'translateY(6%) scale(1.15)',
+      add:['translateY(5px)','translateY(-6px)','none']},
+    solar:{draw:observatory,react:landscapeReaction,detail:'comet',from:'translate(65px,-28px)',reveal:'scale(1.17) rotate(-3deg)',
+      add:['rotate(-45deg) scale(.8)','rotate(12deg) scale(1.12)','none']}
+  };
+
   const stage=document.createElement('div');
   stage.id='bpWorld';stage.setAttribute('aria-hidden','true');
   document.body.prepend(stage);
@@ -378,7 +554,7 @@
     </select></label>
     <label>Show artwork<input id="bpArtwork" type="checkbox"></label>
     <label>Follow local time<input id="bpClock" type="checkbox"></label>
-    <label>Seasonal foliage<input id="bpSeasons" type="checkbox"></label>`;
+    <label>Seasonal details<input id="bpSeasons" type="checkbox"></label>`;
   $id('bpAppStyleStatus').before(controls);
   const fields={bpArtwork:'artwork',bpClock:'daylight',bpSeasons:'seasons'};
   controls.addEventListener('change',({target})=>{

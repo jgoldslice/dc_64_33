@@ -54,6 +54,8 @@ test('background and switching away release decorative work',async({page})=>{
       state.appStyle={environment};BlueprintAppStyle.apply();
     }
   });
+  await expect(page.locator('#bpWorld svg')).toHaveCount(1);
+  await page.evaluate(()=>{state.appStyle={environment:'blueprint'};BlueprintAppStyle.apply()});
   await expect(page.locator('#bpWorld svg')).toHaveCount(0);
   await expect(page.locator('#bpWorldSettings')).toBeHidden();
 });

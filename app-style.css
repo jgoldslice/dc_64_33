@@ -382,8 +382,8 @@
 #bpWorld svg{display:block;width:100%;height:100%}
 #bpWorld::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#062f30e0,transparent 42%),linear-gradient(transparent 39%,#092d3077 84%,var(--bg))}
 :root[data-world-art] .shell>.app-header .brand-home{color:white!important;text-shadow:0 1px 4px #001e28}
-:root[data-world-art][data-landscape=forest] #today .v99-today-heading{background:linear-gradient(90deg,#052e32b8,transparent 45%,#052e32b8);box-shadow:none}
-:root[data-landscape=forest] #today #bpHorizon{display:none}
+:root[data-world-art][data-landscape] #today .v99-today-heading{background:linear-gradient(90deg,#052e32b8,transparent 45%,#052e32b8);box-shadow:none}
+:root[data-world-motion] #today #bpHorizon{display:none}
 :root[data-world-art] :is(#customize,#brainstorm)>.view-header{background:var(--surface);border-radius:20px 7px;padding-inline:10px}
 :root[data-landscape=forest] :is(.wb-block,.v951-project-pulse,.v919-summary-card,#week .day-card){border-radius:19px 6px}
 :root[data-landscape=forest] #bpTodayArc{stroke-linecap:round;stroke-dasharray:100;stroke:#ffdf86}
@@ -410,16 +410,47 @@
 :root[data-landscape=forest]{
   --bp-sprig:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 44'%3E%3Cpath d='M18 41Q14 23 26 11' fill='none' stroke='%23277351' stroke-width='2'/%3E%3Cpath fill='%23348158' d='M18 31Q1 32 2 14Q19 15 18 31'/%3E%3Cpath fill='%2399be56' d='M20 21Q16 5 34 2Q35 20 20 21'/%3E%3Cpath d='M6 18L17 30M21 20L30 7' stroke='%23ffecab'/%3E%3C/svg%3E")
 }
-:root[data-world-art] #bpTodayProgress.is-complete::before{content:"";width:21px;height:25px;background:var(--bp-sprig) center/contain no-repeat}
-:root[data-world-art] .wb-progress-nav button.wb-done::before{border-radius:100% 3px}
-:root[data-world-art] .v951-project-pulse::after{
+:root[data-world-art][data-landscape=forest] #bpTodayProgress.is-complete::before{content:"";width:21px;height:25px;background:var(--bp-sprig) center/contain no-repeat}
+:root[data-world-art][data-landscape=forest] .wb-progress-nav button.wb-done::before{border-radius:100% 3px}
+:root[data-world-art][data-landscape=forest] .v951-project-pulse::after{
   content:"";display:block;height:8px;background:radial-gradient(ellipse,var(--secondary-ui) 1px,transparent 2px) left center/12px 6px repeat-x;opacity:.48
 }
 :root[data-world-art] .bottom-nav{box-shadow:0 6px 22px #082f2e22,inset 0 1px 1px #fff9}
-:root[data-world-art] .bottom-nav #bpQuickAdd::after{content:"";position:absolute;right:3px;top:2px;width:12px;height:15px;background:var(--bp-sprig) center/contain no-repeat;pointer-events:none}
+:root[data-world-art][data-landscape=forest] .bottom-nav #bpQuickAdd::after{content:"";position:absolute;right:3px;top:2px;width:12px;height:15px;background:var(--bp-sprig) center/contain no-repeat;pointer-events:none}
 :root[data-world-art] .bottom-nav #bpQuickAdd{position:relative}
 :root[data-world-art] #projectWorkspace #projectTitle{
   background:var(--surface);border-radius:6px 15px;width:fit-content;max-width:100%;padding-inline:10px
 }
 :root[data-world-art] #projectWorkspace #backProjects{background:var(--surface);border-radius:14px}
 #bpWorldSettings select{border:1px solid var(--line);border-radius:14px;padding-inline:12px}
+
+/* Match the header scrim, navigation material and progress to the scene. */
+:root[data-landscape=ocean]{--shade:#032c4b;--route:#82f8ed;--corner:26px;--glass:#3189b5}
+:root[data-landscape=mountain]{--shade:#172841;--route:#ffd27c;--corner:6px;--glass:#475776}
+:root[data-landscape=solar]{--shade:#100f31;--route:#ffddab;--corner:17px;--glass:#765584}
+:root[data-world-art]:not([data-landscape=forest]) #bpWorld::after{
+  background:linear-gradient(90deg,color-mix(in srgb,var(--shade) 92%,transparent),transparent 44%),
+    linear-gradient(transparent 37%,color-mix(in srgb,var(--shade) 54%,transparent) 85%,var(--bg))
+}
+:root[data-world-art]:not([data-landscape=forest]) #today .v99-today-heading{
+  background:linear-gradient(90deg,var(--shade),transparent 43% 57%,var(--shade));border-radius:var(--corner)
+}
+:root[data-world-art]:not([data-landscape=forest]) #bpTodayArc{stroke:var(--route);stroke-linecap:round}
+:root[data-world-art]:not([data-landscape=forest]) :is(.wb-block,.v919-summary-card,#week .day-card,.bottom-nav button[aria-current=page]){
+  border-radius:var(--corner)
+}
+:root[data-world-art]:not([data-landscape=forest]) .bottom-nav{
+  box-shadow:0 7px 22px color-mix(in srgb,var(--glass) 21%,transparent),inset 0 1px 1px #fff9
+}
+:root[data-landscape=ocean] #today .habit-today{border-radius:32px}
+:root[data-landscape=ocean] :is(.goal .progress,.wb-mini-track)>:first-child{border-radius:12px 60% 60% 12px}
+:root[data-landscape=mountain] :is(.goal .progress,.wb-mini-track)>:first-child{clip-path:polygon(0 0,100% 0,calc(100% - 4px) 100%,0 100%)}
+:root[data-landscape=mountain] #today .habit-today{border-radius:6px}
+:root[data-landscape=solar] #bpTodayProgress svg{outline:1px solid #ffe2ac75;outline-offset:2px;border-radius:50%}
+:root[data-landscape=solar] .wb-progress-nav button.wb-done::before{border-radius:50%;box-shadow:0 0 0 2px var(--surface),0 0 0 3px var(--secondary-ui)}
+@media(prefers-reduced-motion:no-preference){
+  :root:is([data-world-motion=living],[data-world-motion=immersive]) #bpWorld:not([data-offscreen]) .bp-swell{animation:bp-swell 6s ease-in-out alternate 4}
+  :root:is([data-world-motion=living],[data-world-motion=immersive]) #bpWorld:not([data-offscreen]) .bp-cluster{animation:bp-stars 7s ease-in-out alternate 4}
+}
+@keyframes bp-swell{to{transform:translate(-13px,2px);opacity:.5}}
+@keyframes bp-stars{to{opacity:.42}}
