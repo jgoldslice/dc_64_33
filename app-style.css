@@ -433,7 +433,7 @@
     linear-gradient(transparent 37%,color-mix(in srgb,var(--shade) 54%,transparent) 85%,var(--bg))
 }
 :root[data-world-art]:not([data-landscape=forest]) #today .v99-today-heading{
-  background:linear-gradient(90deg,var(--shade),transparent 43% 57%,var(--shade));border-radius:var(--corner)
+  background:linear-gradient(90deg,var(--shade) 6%,transparent 45% 53%,var(--shade) 94%);border-radius:var(--corner)
 }
 :root[data-world-art]:not([data-landscape=forest]) #bpTodayArc{stroke:var(--route);stroke-linecap:round}
 :root[data-world-art]:not([data-landscape=forest]) :is(.wb-block,.v919-summary-card,#week .day-card,.bottom-nav button[aria-current=page]){
