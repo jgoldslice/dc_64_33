@@ -338,8 +338,19 @@ function startDuo() {
   document.addEventListener('focusout',resume);
   document.addEventListener('close',resume,true);
   document.addEventListener('click',resume);
+  const reduceDock = matchMedia('(prefers-reduced-motion: reduce)');
   let transition;
-  function stopTransition() { transition?.cancel(); }
+  function stopTransition() {
+    transition?.cancel();
+    transition = null;
+  }
+  reduceDock.addEventListener('change',stopTransition);
+  nav.addEventListener('pointerdown',stopTransition,{passive:true});
+  // Keyboard shortcuts can open Quick Add mid-fold. Measure the settled dock.
+  document.getElementById('bpQuickAdd').addEventListener('click',stopTransition,true);
+  new MutationObserver(()=>{
+    if (root.dataset.worldMotion==='still') stopTransition();
+  }).observe(root,{attributes:true,attributeFilter:['data-world-motion']});
   function layout() {
     const mode = expanded.matches ? (landscape.matches?'rail':'portrait') : 'compact';
     if (root.dataset.duo===mode) return;
@@ -352,15 +363,13 @@ function startDuo() {
     document.dispatchEvent(new Event('blueprint-layout'));
     if (!oldMode || (oldMode==='compact') !== (mode==='compact')) adapt();
     refresh();
-    transition?.cancel();
-    if (oldMode && (oldMode==='rail') !== (mode==='rail') && document.getElementById('bpQuickAddMenu').hidden && nav.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    stopTransition();
+    if (oldMode && (oldMode==='rail') !== (mode==='rail') && document.getElementById('bpQuickAddMenu').hidden && nav.animate && !reduceDock.matches && root.dataset.worldMotion!=='still') {
       // Keep the thumb end anchored. Animate only the composited dock.
       transition = nav.animate([
-        {transform:mode==='rail'?'translate(-20px,32px) scaleY(.76)':'translate(30px,-20px) scaleX(.76)',opacity:.76},
+        {transform:mode==='rail'?'translateX(6px)':'translateY(6px)',opacity:.86},
         {transform:'none',opacity:1}
-      ],{duration:230,easing:'cubic-bezier(.2,.8,.24,1)'});
-      nav.addEventListener('pointerdown',stopTransition,{once:true});
-
+      ],{duration:180,easing:'cubic-bezier(.2,.8,.24,1)'});
     }
   }
   expanded.addEventListener('change',layout);
