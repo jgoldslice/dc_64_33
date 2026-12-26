@@ -1,5 +1,11 @@
 # Blueprint — Development Status
 
+## 2026-12-25 — Duo workspace and keyboard · PR #129
+
+- Branch `duo/header-free-navigation` from `c54ea45faec7`. `e699753e6962` removes the Duo masthead, relocates Customize to the dock and planner preferences into Customize, and limits the lower dock inset while retaining upper status clearance. `da04561957f8` removes the duplicate Projects column and adapts shared entry dialogs to the visible viewport. `b43e1fe121ab` replaces the project selector with existing page controls in Duo Notes. No data migration, drawing format, Firebase rules or native changes. Cache `canvas-v996-duo-pages`.
+- [CI](https://github.com/jgoldslice/dc_64_33/actions/runs/51897667832) passed 86 Node, 505 browser and 53 additional WebKit cases with one skipped. Simulated viewport checks include project naming, library title, Quick Add, weekly event entry, dock insets, page selection, folding and return to overview. Disposable staging matched changed web assets. Physical keyboard, exact status alignment, Apple Pencil and live sync remain unverified.
+- Pending release. Stage from a checkout containing `b43e1fe121ab2342bf70706901e43a903ed0ee5a` with `python3 scripts/stage-ios-web.py "$wrapper/www" --ref b43e1fe121ab2342bf70706901e43a903ed0ee5a` on a copy of the existing wrapper. Run `./node_modules/.bin/cap copy ios` there and verify both web directories, Firebase configuration and share hooks before building App with existing signing and bundle identifier. No native installation in this session.
+
 ## 2026-12-25 — Duo device feedback · PR #128
 
 - Branch `duo/device-layout-refinements` builds on Worlds #127 at `b2e4a9e24f62`. `2aa8d70774b5` moves Show side dock labels into Customize → Environment with the existing local preference, removes the contextual shortcut, keeps Quick Add, uses the right safe inset with a 4px minimum and protects the weekly close control. Week omits the event total on all sizes. Plan shows Tasks and Habits independently. Cache `canvas-v995-duo-dock`. No changes to sync, planner formats or native plugins.
