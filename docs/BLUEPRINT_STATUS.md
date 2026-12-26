@@ -1,5 +1,11 @@
 # Blueprint — Development Status
 
+## 2026-12-25 — Folded Duo status clearance · PR #130
+
+- Stacked on #129 at `a56ebfdcbe46`. Branch `duo/folded-status-clearance`. `1a91cb4a1a64` narrows the compact Plan selector and adjusts top controls. `708881ca6fd9` removes redundant Brainstorm and Customize headings on Duo, retains date headings and protects project creation and nearby actions. Card widths, storage, native code and sync are unchanged. Cache `canvas-v997-folded-corner`.
+- [CI](https://github.com/jgoldslice/dc_64_33/actions/runs/51900203571) passed 86 Node, 506 browser, 53 additional WebKit tests with one skipped. Compact tests use a screenshot-derived 76 × 156 CSS pixel corner, 320–466px Plan widths, 44px button heights, Habit card width and other tab actions. Disposable staging matched CSS and service worker. Actual icon bounds and dynamic type on hardware remain unverified.
+- Pending merge and installation. Stage from the full checkout with `python3 scripts/stage-ios-web.py "$wrapper/www" --ref 708881ca6fd96376eccf30078dcc2863fe1fbcf8` in a wrapper copy. Run `./node_modules/.bin/cap copy ios`, check Firebase and share hooks, then build App with existing signing and install in place.
+
 ## 2026-12-25 — Duo workspace and keyboard · PR #129
 
 - Branch `duo/header-free-navigation` from `c54ea45faec7`. `e699753e6962` removes the Duo masthead, relocates Customize to the dock and planner preferences into Customize, and limits the lower dock inset while retaining upper status clearance. `da04561957f8` removes the duplicate Projects column and adapts shared entry dialogs to the visible viewport. `b43e1fe121ab` replaces the project selector with existing page controls in Duo Notes. No data migration, drawing format, Firebase rules or native changes. Cache `canvas-v996-duo-pages`.
