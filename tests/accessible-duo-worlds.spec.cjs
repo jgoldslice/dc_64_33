@@ -49,3 +49,52 @@ for(const engine of ['chromium','webkit']){
     }finally{await browser.close()}
   });
 }
+
+for(const engine of ['chromium','webkit']){
+  test(engine+' applies each glass preset on unfolded Duo and hides tab captions independently',async({playwright,baseURL})=>{
+    test.setTimeout(90000);
+    const browser=await playwright[engine].launch();
+    try{
+      const page=await browser.newPage({...mobile,baseURL,viewport:{width:948,height:667}});
+      await page.goto('/');
+      await expect(page.locator('#openingOverlay')).toBeHidden();
+      await page.evaluate(()=>{
+        state.appStyle={environment:'solar',intensity:'still'};
+        state.appearance='light';applyTheme();
+      });
+      const nav=page.locator('.bottom-nav');
+      await nav.locator('#paletteLauncher').click();
+      await page.locator('#bpCardGlass summary').click();
+      const alpha=selector=>page.locator(selector).first().evaluate(el=>{
+        const ctx=document.createElement('canvas').getContext('2d');
+        ctx.fillStyle=getComputedStyle(el).backgroundColor;
+        ctx.fillRect(0,0,1,1);
+        return ctx.getImageData(0,0,1,1).data[3]/255;
+      });
+      expect(await alpha('#customize > .view-header')).toBe(0);
+      for(const opacity of [100,55,30]){
+        await page.locator('#bpCardGlass [data-opacity="'+opacity+'"]').click();
+        await expect.poll(()=>alpha('#bpAppStylePanel')).toBeCloseTo(opacity/100,2);
+        await page.locator('#closeCustomize').click();
+        await expect(page.locator('#week')).toBeVisible();
+        for(const selector of ['.v4-week-calendar','.duo-day','.v4-week-priorities']){
+          await expect.poll(()=>alpha('#week '+selector)).toBeCloseTo(opacity/100,2);
+        }
+        for(const selector of ['#weekGrid .day-card:not(.today)','.week-controls','#prevWeek','#nextWeek','#wbWeekLaunch']){
+          expect(await alpha(selector),selector).toBe(0);
+        }
+        await nav.locator('#paletteLauncher').click();
+      }
+      await page.locator('#bpTabLabels').click();
+      await page.locator('#duoLabels').click();
+      await expect(nav.locator('[data-tab=week] span')).toBeVisible();
+      await page.setViewportSize(folded);
+      await expect(nav.locator('[data-tab=plan] span')).toBeHidden();
+      await expect(nav.locator('#paletteLauncher span')).toBeHidden();
+      await expect(nav.getByRole('button',{name:'Plan',exact:true})).toBeVisible();
+      await page.reload();
+      await expect(page.locator('#bpTabLabels')).toHaveAttribute('aria-checked','false');
+      await expect(nav.locator('[data-tab=plan] span')).toBeHidden();
+    }finally{await browser.close()}
+  });
+}

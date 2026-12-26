@@ -1,5 +1,11 @@
 # Blueprint — Development Status
 
+## 2026-12-26 — Duo glass and compact controls · PR #133
+
+- Branch `duo/visible-glass` on #132. Runtime `98eced393df0` updates app-style.css, blueprint-glass.css/js and sw.js (canvas-v1000-duo-glass). Card fill no longer depends on positive blur or forced-colors:none support. Uses dock accessibility preferences. Nested calendar tiles no longer obscure the scene. Week actions and Done lose opaque containers. Project title remains accessible outside layout. Customize → Environment → Show tab bar labels controls bottom captions independently of side dock labels. Device-only blueprint-tab-labels defaults to visible, reversible with the switch. No planner storage or sync changes.
+- [CI](https://github.com/jgoldslice/dc_64_33/actions/runs/51994576854) at `6d992319b8a71132fe35443ab6af3d0433d4fe86` passed 86 Node, 512 browser, 53 additional WebKit tests with one skipped. Updated tests/accessible-duo-worlds, app-style, duo and worlds specs. Checks include unfolded 948×667 Chromium and WebKit card fill alpha, clear headers, label preferences and project heading layout. Scratch iOS staging matched all four changed assets. Physical Duo rendering still needs confirmation. No merge, deploy or install.
+- From a full checkout containing PR #133, stage with `python3 scripts/stage-ios-web.py "$wrapper/www" --ref 6d992319b8a71132fe35443ab6af3d0433d4fe86`, then run `npx cap copy ios` inside the wrapper and run the App scheme in Xcode using the existing signing configuration.
+
 ## 2026-12-25 — Adjustable Liquid Glass · PR #132
 
 - Branch `worlds/glass-controls` on #131. Commit `b3bf9711211f4e0d56768714ab595ea0740ccc52` updates app-style.js, app-style.css, sw.js (canvas-v999-glass-controls) and tests/worlds.spec.cjs. Customize → Appearance → Liquid Glass provides 30/55/100% presets and live opacity (55% default), blur (12px), brightness (85%) and edge highlights. Preferences stay on device, independent of the tab bar slider. Select an illustrated environment with artwork enabled. System transparency protections still apply.

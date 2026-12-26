@@ -108,14 +108,18 @@ test('glass controls preview, persist and keep tab opacity independent',async({p
   const card=page.locator('#bpAppStylePanel');
   const opacity=panel.getByRole('slider',{name:'Card opacity'});
   await expect(opacity).toHaveValue('55');
-  const frosted=await card.evaluate(el=>getComputedStyle(el).backgroundColor);
-  await panel.getByRole('button',{name:'Clear',exact:true}).click();
-  await expect(opacity).toHaveValue('30');
-  expect(await card.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toEqual(frosted);
-  await panel.getByRole('button',{name:'Solid'}).click();
-  await expect(opacity).toHaveValue('100');
-  await panel.getByRole('button',{name:'Frosted'}).click();
-  await expect(card).toHaveCSS('background-color',frosted);
+  const fill=()=>card.evaluate(el=>{
+    const ctx=document.createElement('canvas').getContext('2d');
+    ctx.fillStyle=getComputedStyle(el).backgroundColor;
+    ctx.fillRect(0,0,1,1);
+    return ctx.getImageData(0,0,1,1).data[3]/255;
+  });
+  await expect.poll(fill).toBeCloseTo(.55,2);
+  for(const [name,value] of [['Clear',30],['Solid',100],['Frosted',55]]){
+    await panel.getByRole('button',{name,exact:true}).click();
+    await expect(opacity).toHaveValue(String(value));
+    await expect.poll(fill).toBeCloseTo(value/100,2);
+  }
   await opacity.press('ArrowLeft');
   await panel.getByRole('slider',{name:'Background blur'}).press('Home');
   await panel.getByRole('slider',{name:'Environment brightness'}).press('End');

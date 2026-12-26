@@ -401,7 +401,7 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 :root[data-duo=compact] #week .v94-week-tools,
 :root[data-duo=compact] #today [data-bp-today-card]:nth-child(1 of [data-bp-today-card]) > .card-heading,
 :root[data-duo=compact] #goalsList > :first-child summary,
-:root[data-duo=compact] #customize .stack > :first-child .segmented {
+:root[data-duo=compact] #customize .stack > :first-child > .segmented {
   margin-inline-end:calc(var(--duo-corner) - 16px);
 }
 :root[data-duo=compact] #week .v4-week-calendar > .card-heading {flex-wrap:wrap}
@@ -459,6 +459,7 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   border-radius:18px; font-size:.75rem; line-height:1.15; text-align:center;
 }
 :root[data-duo=rail] .bottom-nav button:active {filter:brightness(.91)}
+:root[data-icons-only]:not([data-duo=rail]) .bottom-nav > :is(button[data-tab],#paletteLauncher) > span,
 :root[data-duo=rail]:not([data-duo-labels]) .bottom-nav > button span {display:none!important}
 :root[data-duo=rail][data-duo-labels] body .bottom-nav > button:not(#bpQuickAdd) span {display:block}
 :root[data-duo=rail] #week .week-v4 {
