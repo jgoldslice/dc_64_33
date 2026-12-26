@@ -10,6 +10,7 @@
     '<button type="button" id="v76NewPage" class="secondary-button">+ Page</button>'+
     '<button type="button" id="v76PageMore" class="v76-icon" aria-label="Page options" aria-expanded="false" aria-controls="v76PageMenu" title="Page options">•••</button>'+
     '<div id="v76PageMenu" class="v76-page-menu" hidden><button type="button" id="v76RenamePage">Rename page</button>'+
+    '<button type="button" id="v76PaperAppearance">Paper appearance</button>'+
     '<button type="button" id="v76DeletePage">Delete page</button>'+ 
     '<button type="button" id="v947SavePageImage">Save image to Library</button></div></div>'+
     '<p id="v76BrowserInkNotice" class="muted small" role="status" hidden>iPad handwriting is preserved in this backup. Open in the iOS app to view or edit it.</p>'+
@@ -46,6 +47,40 @@
     '<input type="file" id="v76ImageInput" accept="image/*" hidden></div>';
   pane.insertAdjacentHTML('beforeend',editorHtml);
   const root=document.getElementById('v76Editor'),surface=document.getElementById('v76Surface'),ink=document.getElementById('v76Ink');
+  // The paper's appearance is independent of surrounding world/card colors.
+  // Only an explicit override is persisted; switching device appearance never saves a note.
+  const noteSystemMode=window.matchMedia('(prefers-color-scheme: dark)');
+  const paperModes=['auto','light','dark','custom'];
+  const noteMode=page=>paperModes.includes(page?.paperAppearance)?page.paperAppearance:'auto';
+  const validPaperColor=value=>typeof value==='string'&&/^#[0-9a-f]{6}$/i.test(value);
+  const isDarkPaper=color=>{
+    const components=color.slice(1).match(/../g).map(hex=>{
+      const v=parseInt(hex,16)/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+    });
+    return .2126*components[0]+.7152*components[1]+.0722*components[2]<.179;
+  };
+  let nativePaperSupported=null;
+  function applyNoteAppearance(page=current()?.page){
+    let mode=noteMode(page);
+    // Old native builds already adapt ink to iOS but cannot override their trait.
+    if(nativePaperSupported===false)mode='auto';
+    // Legacy raster handwriting previews have no editable ink colors. Keep
+    // their paper light instead of applying a destructive/unreliable inversion.
+    if(page?.blueprintBrowserInk)mode='light';
+    const color=mode==='custom'&&validPaperColor(page?.paperColor)?page.paperColor:
+      (mode==='dark'||((mode==='auto'||mode==='custom')&&noteSystemMode.matches)?'#171b22':'#ffffff');
+    const appearance=isDarkPaper(color)?'dark':'light';
+    if(root.dataset.noteAppearance===appearance&&root.dataset.noteMode===mode&&root.style.getPropertyValue('--note-paper')===color)return;
+    root.dataset.noteAppearance=appearance;root.dataset.noteMode=mode;
+    root.style.setProperty('--note-paper',color);
+    refreshInkColor();
+    window.dispatchEvent(new Event('blueprint:notes-appearance-change'));
+  }
+  function noteAppearance(){
+    return {paperAppearance:root.dataset.noteAppearance||'light',paperMode:root.dataset.noteMode||'auto',
+      paperColor:root.style.getPropertyValue('--note-paper')||'#ffffff'};
+  }
+  const neutralInk=color=>!color||/^(#111111|#000000|#000|black|#ffffff|#fff|white)$/i.test(color);
   const pageList=document.getElementById('v811PageList');
   const pageRows=new Map();
   const zoomViewport=document.getElementById('v815ZoomViewport');
@@ -148,8 +183,7 @@
   document.addEventListener('scroll',()=>hideTextSizeMenu(),true);
   const validSizes=new Set(['small','medium','large']);
   const sizeName=value=>validSizes.has(value)?value:'medium';
-  // Colors belong to the drawing tool, not the app theme; existing stroke
-  // colors remain untouched. A remembered choice only affects NEW strokes.
+  // Retain original stored stroke colors. Neutral ink adapts only at render time.
   const inkColors=[
     {name:'White',hex:'#ffffff'}, {name:'Black',hex:'#111111'},
     {name:'Red',hex:'#d73537'}, {name:'Yellow',hex:'#e5b900'},
@@ -177,7 +211,7 @@
   }catch(_){}
   function refreshInkColor(){
     const current=inkColors.find(item=>item.hex===selectedInkColor)||inkColors[1];
-    colorPreview.style.background=current.hex;
+    colorPreview.style.background=neutralInk(current.hex)&&root.dataset.noteAppearance==='dark'?'#f4f5f7':neutralInk(current.hex)?'#111111':current.hex;
     colorButton.setAttribute('aria-label','Pen color: '+current.name);
     colorButton.title='Pen color: '+current.name;
     colorPalette.querySelectorAll('[data-ink-color]').forEach(button=>
@@ -651,6 +685,7 @@
   function makeInkElement(stroke){
     const el=document.createElementNS('http://www.w3.org/2000/svg','path');
     el.classList.add('v818-ink-stroke');
+    if(neutralInk(stroke.color))el.classList.add('v1001-neutral-ink');
     el.setAttribute('d',strokePath(stroke));
     el.setAttribute('fill',pressureStroke(stroke)?(stroke.color||'#111111'):'none');
     el.setAttribute('stroke',pressureStroke(stroke)?'none':(stroke.color||'#111111'));
@@ -883,6 +918,7 @@
   function renderPage(p,force=false,{selectionOnly=false}={}){
     initializePages(p);
     const page=p.notePages.find(pg=>String(pg.id)===String(p.activeNotePageId))||p.notePages[0];
+    applyNoteAppearance(page);
     const key=String(p.id)+':'+String(page.id);
     // After a full backup import, ids may be identical even though the
     // underlying page objects (including attachment keys) have changed.
@@ -1074,6 +1110,32 @@
   });
   document.addEventListener('scroll',()=>{if(!pageMenu.hidden)closePageMenu();},true);
   window.addEventListener('resize',()=>{if(!pageMenu.hidden)closePageMenu();});
+  document.getElementById('v76PaperAppearance').addEventListener('click',async()=>{
+    const target=pageMenuTarget,trigger=pageMenuTrigger;closePageMenu();
+    const ctx=current();if(!ctx)return;
+    const pg=ctx.p.notePages.find(p=>String(p.id)===target)||ctx.page;
+    const content=document.createElement('div');
+    const label=document.createElement('label');label.textContent='Paper';
+    const select=document.createElement('select');select.setAttribute('aria-label','Paper appearance');
+    for(const [value,name] of [['auto','Automatic (device)'],['light','Light'],['dark','Dark'],['custom','Custom color']]){
+      const option=document.createElement('option');option.value=value;option.textContent=name;select.append(option);
+    }
+    select.value=noteMode(pg);
+    const colorLabel=document.createElement('label');colorLabel.className='v1001-paper-color';colorLabel.textContent='Paper color';
+    const color=document.createElement('input');color.type='color';color.value=validPaperColor(pg.paperColor)?pg.paperColor:'#f5eddc';
+    color.setAttribute('aria-label','Paper color');colorLabel.append(color);
+    const sync=()=>{colorLabel.hidden=select.value!=='custom';};select.addEventListener('change',sync);sync();
+    label.append(select);content.append(label,colorLabel);
+    const unavailable=nativePaperSupported===false||!!pg.blueprintBrowserInk;
+    select.disabled=unavailable;color.disabled=unavailable;
+    const result=await BlueprintSheet.open({title:'Paper appearance',content,anchor:trigger,
+      message:pg.blueprintBrowserInk?'Read-only handwriting previews use light paper.':nativePaperSupported===false?
+        'Update the native PencilKit plugin to enable manual paper colors. Automatic follows your device.':undefined});
+    if(!result||unavailable||current()?.p!==ctx.p||!ctx.p.notePages.includes(pg))return;
+    if(select.value==='auto'){delete pg.paperAppearance;delete pg.paperColor;}
+    else{pg.paperAppearance=select.value;if(select.value==='custom')pg.paperColor=color.value;else delete pg.paperColor;}
+    persist();if(current()?.page===pg)applyNoteAppearance(pg);
+  });
   document.getElementById('v76RenamePage').addEventListener('click',async()=>{
     const target=pageMenuTarget,trigger=pageMenuTrigger;closePageMenu();
     const ctx=current();if(!ctx)return;
@@ -1134,9 +1196,8 @@
     const ctx=canvas.getContext('2d');
     if(!ctx)throw Error('Image export is unavailable in this browser');
     ctx.scale(canvas.width/width,canvas.height/height);
-    const paperColor=surface.dataset.paper==='graph'?'#fff':
-      getComputedStyle(surface).backgroundColor;
-    ctx.fillStyle=paperColor&&paperColor!=='rgba(0, 0, 0, 0)'?paperColor:'#fff';
+    // A saved PNG is a fixed light-paper document, not a theme-dependent screenshot.
+    ctx.fillStyle='#ffffff';
     ctx.fillRect(0,0,width,height);
     if(surface.dataset.paper==='graph'){
       for(const [step,color] of [[24,'#dce6f1'],[120,'#b5c8e1']]){
@@ -1180,7 +1241,7 @@
         const value=node.textContent||'';
         const style=getComputedStyle(node.parentElement);
         ctx.font=style.fontStyle+' '+style.fontWeight+' '+style.fontSize+' '+style.fontFamily;
-        ctx.fillStyle=style.color||'#222';
+        ctx.fillStyle=style.color===getComputedStyle(rich).color?'#111111':(style.color||'#111111');
         for(let i=0;i<value.length;){
           const character=String.fromCodePoint(value.codePointAt(i));
           const length=character.length;
@@ -1196,6 +1257,9 @@
     // Include legacy web ink. Native PKCanvasView is a separate UIKit view,
     // so a web screenshot would omit its strokes unless requested explicitly.
     const clone=ink.cloneNode(true);
+    for(const path of clone.querySelectorAll('.v1001-neutral-ink')){
+      for(const attr of ['stroke','fill'])if(path.getAttribute(attr)!=='none')path.setAttribute(attr,'#111111');
+    }
     clone.setAttribute('xmlns','http://www.w3.org/2000/svg');
     clone.setAttribute('width',String(width));
     clone.setAttribute('height',String(height));
@@ -1848,7 +1912,11 @@
   window.BlueprintNotesBridge={current,persist,strokesView,growPage,growPageWidth,
     setMode:applyMode,getMode:()=>mode,inkPosition,getZoom:()=>noteZoom,
     handlePencilViewportGesture,setNativeInkExtent,pushInkUndo,
-    root,surface,ink,zoomViewport};
+    root,surface,ink,zoomViewport,noteAppearance,
+    setNativePaperSupported(value){nativePaperSupported=value;applyNoteAppearance();}};
+  if(noteSystemMode.addEventListener)noteSystemMode.addEventListener('change',()=>applyNoteAppearance());
+  else noteSystemMode.addListener(()=>applyNoteAppearance());
+  applyNoteAppearance();
   applyMode('select');
   if(v6Project())renderPage(v6Project(),true);
 })();

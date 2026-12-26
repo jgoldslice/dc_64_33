@@ -23,7 +23,7 @@ public class BlueprintPencilPlugin: CAPPlugin, CAPBridgedPlugin {
     private var fullEditorActive = false
 
     @objc public func capabilities(_ call: CAPPluginCall) {
-        call.resolve(["available": true, "schemaVersion": 1, "embeddedAvailable": true, "drawingArchiveVersion": 1, "imageExportVersion": 1, "syncDrawingEventsVersion": 1, "fullEditorActive": fullEditorActive])
+        call.resolve(["available": true, "schemaVersion": 1, "embeddedAvailable": true, "drawingArchiveVersion": 1, "imageExportVersion": 1, "paperAppearanceVersion": 1, "syncDrawingEventsVersion": 1, "fullEditorActive": fullEditorActive])
     }
 
     private func drawingDidChange() {
@@ -53,8 +53,11 @@ public class BlueprintPencilPlugin: CAPPlugin, CAPBridgedPlugin {
                     if w.isFinite, h.isFinite, w <= 20000, h <= 20000,
                        bounds.maxX > 0, bounds.maxY > 0 {
                         let scale = min(1.0, sqrt(1_800_000.0 / (w * h)), 3000.0 / max(w, h))
-                        let image = drawing.image(from: CGRect(x: 0, y: 0, width: w, height: h), scale: scale)
-                        if let png = image.pngData(), !png.isEmpty, png.count <= 1_800_000 {
+                        var image: UIImage?
+                        UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+                            image = drawing.image(from: CGRect(x: 0, y: 0, width: w, height: h), scale: scale)
+                        }
+                        if let png = image?.pngData(), !png.isEmpty, png.count <= 1_800_000 {
                             result["preview"] = ["base64": png.base64EncodedString(),
                                                  "width": Int(w), "height": Int(h)]
                         }
@@ -97,10 +100,11 @@ public class BlueprintPencilPlugin: CAPPlugin, CAPBridgedPlugin {
                     return
                 }
                 let scale = min(2.0, sqrt(12_000_000 / (w * h)))
-                let image = drawing.image(
-                    from: CGRect(x: 0, y: 0, width: w, height: h),
-                    scale: CGFloat(scale))
-                guard let png = image.pngData(), !png.isEmpty else {
+                var image: UIImage?
+                UITraitCollection(userInterfaceStyle: .light).performAsCurrent {
+                    image = drawing.image(from: CGRect(x: 0, y: 0, width: w, height: h), scale: CGFloat(scale))
+                }
+                guard let png = image?.pngData(), !png.isEmpty else {
                     call.reject("PencilKit image encoding failed")
                     return
                 }
@@ -167,6 +171,7 @@ public class BlueprintPencilPlugin: CAPPlugin, CAPBridgedPlugin {
                     )
                     self.inlineSession = session
                 }
+                self.inlineSession?.setAppearance(call.getString("paperAppearance"))
                 self.inlineSession?.update(surface: surface, clip: clip,
                     logicalSize: CGSize(width: logicalWidth, height: logicalHeight),
                     from: webView)
@@ -220,6 +225,8 @@ public class BlueprintPencilPlugin: CAPPlugin, CAPBridgedPlugin {
                     return
                 }
                 let editor = BlueprintPencilViewController(drawing: drawing, pageId: pageId,
+                    paperAppearance: call.getString("paperMode") == "auto" ? nil : call.getString("paperAppearance"),
+                    paperColor: call.getString("paperMode") == "auto" ? nil : call.getString("paperColor"),
                     onChange: { [weak self] in self?.drawingDidChange() },
                     save: { updated in
                         try BlueprintPencilStore.save(updated, projectId: projectId, pageId: pageId)
@@ -367,6 +374,15 @@ private final class BlueprintPencilInlineSession: NSObject, PKCanvasViewDelegate
         canvas.center = CGPoint(
             x: surface.rect.minX - visible.minX + surface.rect.width / 2,
             y: surface.rect.minY - visible.minY + surface.rect.height / 2)
+    }
+
+    // PencilKit adapts neutral ink at render time. A trait change does not
+    // assign a new drawing, modify strokes, or affect undo/sidecar identity.
+    func setAppearance(_ appearance: String?) {
+        let style: UIUserInterfaceStyle = appearance == "dark" ? .dark : appearance == "light" ? .light : .unspecified
+        guard overlay.overrideUserInterfaceStyle != style else { return }
+        overlay.overrideUserInterfaceStyle = style
+        picker.colorUserInterfaceStyle = style
     }
 
     func contentExtent() -> CGSize {

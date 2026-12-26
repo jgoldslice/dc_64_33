@@ -80,7 +80,7 @@
       projectId:String(ctx.p.id),pageId:String(ctx.page.id),
       surface:rect(box),clip:rect({left,top,width:right-left,height:bottom-top}),
       logicalWidth:surface.clientWidth,logicalHeight:surface.clientHeight,
-      editing:active,focused:inFocus
+      editing:active,focused:inFocus,...(notes.noteAppearance?.()||{})
     };
   }
   async function sync(){
@@ -186,6 +186,7 @@
   function watch(){
     window.addEventListener('scroll',schedule,true);
     window.addEventListener('blueprint:notes-viewport-change',schedule);
+    window.addEventListener('blueprint:notes-appearance-change',schedule);
     window.addEventListener('blueprint:pencil-dirty',()=>{lastPayload='';schedule();});
     // The native PKCanvasView receives finger gestures above the WKWebView;
     // forward them to the existing Notes zoom/scroll engine. Ignore stale
@@ -243,6 +244,7 @@
   invoke('capabilities').then(capabilities=>{
     if(capabilities?.available!==true||capabilities?.schemaVersion!==1||
        capabilities?.embeddedAvailable!==true)return;
+    notes.setNativePaperSupported?.(capabilities.paperAppearanceVersion===1);
     withArchive=capabilities.drawingArchiveVersion===1;
     supported=true;
     const group=oldButton.parentElement;

@@ -30,8 +30,9 @@ function element(id,bounds={}){
     }
   };
 }
-function makeApp(embeddedAvailable=true){
-  const calls=[],frames=[],alerts=[],modeCalls=[];
+function makeApp(embeddedAvailable=true,paperAppearanceVersion=1){
+  const calls=[],frames=[],alerts=[],modeCalls=[],appearanceCapabilities=[],events={};
+  const appearance={paperAppearance:"light",paperColor:"#ffffff",paperMode:"auto"};
   const old=element('v92PencilKit'),group=element('group');
   const buttons=[];group.insertBefore=child=>buttons.push(child);old.parentElement=group;
   const surface=element('v76Surface',{left:450,top:150,width:800,height:1000});
@@ -54,14 +55,15 @@ function makeApp(embeddedAvailable=true){
       nativePromise:(plugin,method,args)=>{
         calls.push({plugin,method,args});
         if(method==='capabilities')return Promise.resolve({
-          available:true,schemaVersion:1,embeddedAvailable
+          available:true,schemaVersion:1,embeddedAvailable,paperAppearanceVersion
         });
         if(method==='showInline')return Promise.resolve({visible:true,embedded:true});
         return Promise.resolve({hidden:true});
       }
     },
-    BlueprintNotesBridge:{root,current:()=>context,setMode:mode=>modeCalls.push(mode)},
-    addEventListener(){},
+    BlueprintNotesBridge:{root,current:()=>context,setMode:mode=>modeCalls.push(mode),
+      noteAppearance:()=>({...appearance}),setNativePaperSupported:value=>appearanceCapabilities.push(value)},
+    addEventListener(name,fn){events[name]=fn;},
     requestAnimationFrame:fn=>frames.push(fn)
   };
   const document={body:element('body'),getElementById:id=>nodes[id]||null,
@@ -76,7 +78,7 @@ function makeApp(embeddedAvailable=true){
       for(let i=0;i<20;i++)await Promise.resolve();
     }
   }
-  return {old,buttons,nodes,calls,modeCalls,alerts,context,pageA,pageB,settle};
+  return {old,buttons,nodes,calls,modeCalls,alerts,context,pageA,pageB,settle,appearance,appearanceCapabilities,events};
 }
 test('renders native ink over the current Notes page, not a modal',async()=>{
   const x=makeApp(true);await x.settle();
@@ -113,4 +115,21 @@ test('older installed Swift plugin keeps full-screen editor available',async()=>
   assert.equal(x.old.hidden,false);
   assert.equal(x.buttons.length,0);
   assert.equal(x.calls.filter(c=>c.method==='showInline').length,0);
+});
+
+test('appearance change updates the mounted native canvas in place without a page switch',async()=>{
+  const x=makeApp();await x.settle();
+  assert.deepEqual(x.appearanceCapabilities,[true]);
+  assert.equal(x.calls.at(-1).args.paperAppearance,'light');
+  x.appearance.paperAppearance='dark';x.appearance.paperColor='#171b22';
+  x.events['blueprint:notes-appearance-change']();await x.settle();
+  assert.equal(x.calls.at(-1).method,'showInline');
+  assert.equal(x.calls.at(-1).args.pageId,'pageA');
+  assert.equal(x.calls.at(-1).args.paperAppearance,'dark');
+  assert.equal(x.calls.at(-1).args.paperColor,'#171b22');
+  assert.ok(!x.calls.some(c=>c.method==='hideInline'));
+});
+test('legacy inline native capability is reported to the paper menu',async()=>{
+  const x=makeApp(true,0);await x.settle();
+  assert.deepEqual(x.appearanceCapabilities,[false]);
 });

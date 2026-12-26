@@ -93,7 +93,8 @@
       }
       const result=await timedInvoke('openEditor',{
         projectId:String(project.id),pageId:String(page.id),
-        pageIds:project.notePages.map(p=>String(p.id))
+        pageIds:project.notePages.map(p=>String(p.id)),
+        ...(window.BlueprintNotesBridge?.noteAppearance?.()||{})
       },12000);
       if(result?.opened!==true){
         throw Error('Native editor did not confirm its presentation. Update both Swift files in Xcode.');

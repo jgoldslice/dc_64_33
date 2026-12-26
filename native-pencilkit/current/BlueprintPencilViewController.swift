@@ -6,6 +6,8 @@ final class BlueprintPencilViewController: UIViewController, PKCanvasViewDelegat
     private let toolPicker = PKToolPicker()
     private let startingDrawing: PKDrawing
     private let pageId: String
+    private let paperAppearance: String?
+    private let paperColor: String?
     private let saveDrawing: (PKDrawing) throws -> Void
     private let onClose: () -> Void
     private let onChange: () -> Void
@@ -13,11 +15,14 @@ final class BlueprintPencilViewController: UIViewController, PKCanvasViewDelegat
     private var observers: [NSObjectProtocol] = []
 
     init(drawing: PKDrawing, pageId: String,
+         paperAppearance: String? = nil, paperColor: String? = nil,
          onChange: @escaping () -> Void,
          save: @escaping (PKDrawing) throws -> Void,
          onClose: @escaping () -> Void) {
         self.startingDrawing = drawing
         self.pageId = pageId
+        self.paperAppearance = paperAppearance
+        self.paperColor = paperColor
         self.saveDrawing = save
         self.onClose = onClose
         self.onChange = onChange
@@ -33,7 +38,16 @@ final class BlueprintPencilViewController: UIViewController, PKCanvasViewDelegat
         navigationItem.leftBarButtonItem = UIBarButtonItem(
             title: "Done", style: .done, target: self, action: #selector(closeCanvas))
         canvasView.translatesAutoresizingMaskIntoConstraints = false
-        canvasView.backgroundColor = .white
+        let style: UIUserInterfaceStyle = paperAppearance == "dark" ? .dark : paperAppearance == "light" ? .light : .unspecified
+        canvasView.overrideUserInterfaceStyle = style
+        toolPicker.colorUserInterfaceStyle = style
+        if let hex = paperColor, hex.count == 7, hex.hasPrefix("#"),
+           let rgb = UInt32(hex.dropFirst(), radix: 16) {
+            canvasView.backgroundColor = UIColor(red: CGFloat((rgb >> 16) & 255) / 255,
+                green: CGFloat((rgb >> 8) & 255) / 255, blue: CGFloat(rgb & 255) / 255, alpha: 1)
+        } else {
+            canvasView.backgroundColor = .systemBackground
+        }
         canvasView.isOpaque = true
         canvasView.drawingPolicy = .pencilOnly
         canvasView.tool = PKInkingTool(.pen, color: .black, width: 3)

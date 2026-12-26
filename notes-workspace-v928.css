@@ -17,12 +17,12 @@
 #v76Surface.v928-lasso-mode .v76-item{pointer-events:none!important}
 #v76Surface.v928-lasso-mode #v76Ink{cursor:crosshair}
 #v76Surface[data-paper="graph"]{
-  background-color:#fff!important;
+  background-color:var(--note-paper,#fff)!important;
   background-image:
-    linear-gradient(to right,rgba(50,104,175,.17) 1px,transparent 1px),
-    linear-gradient(to bottom,rgba(50,104,175,.17) 1px,transparent 1px),
-    linear-gradient(to right,rgba(50,104,175,.075) 1px,transparent 1px),
-    linear-gradient(to bottom,rgba(50,104,175,.075) 1px,transparent 1px)!important;
+    linear-gradient(to right,var(--note-grid-major,rgba(50,104,175,.17)) 1px,transparent 1px),
+    linear-gradient(to bottom,var(--note-grid-major,rgba(50,104,175,.17)) 1px,transparent 1px),
+    linear-gradient(to right,var(--note-grid-minor,rgba(50,104,175,.075)) 1px,transparent 1px),
+    linear-gradient(to bottom,var(--note-grid-minor,rgba(50,104,175,.075)) 1px,transparent 1px)!important;
   background-size:120px 120px,120px 120px,24px 24px,24px 24px!important;
   background-position:0 0!important;
 }
@@ -92,7 +92,7 @@ body.v928-notes-focus{overflow:hidden!important}
   width:100%!important;height:100%!important;max-height:none!important;
   min-height:0!important;margin:0!important;padding:0!important;
   overflow:auto!important;border:0!important;border-radius:0!important;
-  background:#fff!important;
+  background:var(--note-paper,#fff)!important;
 }
 #v76Editor #v928FocusBar[hidden],#v928FocusMenu[hidden]{display:none!important}
 #v76Editor #v928FocusBar{
@@ -202,3 +202,24 @@ body.v937-pencilkit-native #v76Editor #v928FocusMenu {
 #v76Editor #v928FocusBar #v937FocusNativeInk[hidden]{
   display:none!important;
 }
+
+/* Adaptive paper stays opaque, including in Focus and glass Worlds. */
+#v76Editor{
+  --note-ink:#111111;--note-muted:#565e68;
+  --note-grid-major:rgba(50,104,175,.19);
+  --note-grid-minor:rgba(50,104,175,.09);
+}
+#v76Editor[data-note-appearance="dark"]{
+  --note-ink:#f4f5f7;--note-muted:#b7bfca;
+  --note-grid-major:rgba(156,190,232,.25);
+  --note-grid-minor:rgba(156,190,232,.12);
+}
+#v76Editor #v76Surface{
+  background-color:var(--note-paper,#fff)!important;
+}
+#v76Editor #v76Surface .v76-rich{color:var(--note-ink)}
+#v76Editor #v76Surface .v76-rich:empty:before{color:var(--note-muted)}
+#v76Ink .v1001-neutral-ink:not([stroke="none"]){stroke:var(--note-ink)}
+#v76Ink .v1001-neutral-ink:not([fill="none"]){fill:var(--note-ink)}
+
+#bpSheet .v1001-paper-color[hidden]{display:none!important}
