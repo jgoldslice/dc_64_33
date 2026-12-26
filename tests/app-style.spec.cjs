@@ -267,8 +267,12 @@ test('illustrations follow the active environment across planner views and Quick
     await page.evaluate(environment=>{state.appStyle={environment};state.appearance='dark';applyTheme();tab('week');},environment);
     const launch=page.locator('#wbWeekLaunch');
     if(environment!=='blueprint'){
-      const ink=await page.evaluate(()=>document.documentElement.style.getPropertyValue('--bp-primary-on-color'));
-      await expect(launch.locator('span')).toHaveCSS('color',ink==='#ffffff'?'rgb(255, 255, 255)':'rgb(0, 0, 0)');
+      const ink=await page.locator('#weekTitle').evaluate(el=>getComputedStyle(el).color);
+      await expect(launch.locator('span')).toHaveCSS('color',ink);
+      for(const selector of ['#wbWeekLaunch','#prevWeek','#nextWeek']){
+        await expect(page.locator(selector)).toHaveCSS('color',ink);
+        await expect(page.locator(selector)).toHaveCSS('background-color','rgba(0, 0, 0, 0)');
+      }
     }
     const images=await page.evaluate(()=>{
       const read=(selector,pseudo='::before')=>getComputedStyle(document.querySelector(selector),pseudo).backgroundImage;
