@@ -223,6 +223,12 @@ function startDuo() {
   palette.title = 'Customize';
   nav.append(palette);
 
+  // Move the original controls once. The select keeps the notebook's
+  // existing selection, save, page menu and native drawing listeners.
+  const pageControls = document.querySelector('#v76Editor .v76-page-controls');
+  const projectTools = document.querySelector('#projectWorkspace .v814-project-tools');
+  if (pageControls && projectTools) projectTools.append(pageControls);
+
   const labels = document.getElementById('duoLabels');
   labels.hidden = false;
   function setLabels(on) {

@@ -272,3 +272,30 @@ test('Quick Add and Week event title fields stay above a simulated keyboard',asy
   await aboveKeyboard(page.locator('#v87EventName'),280);
   await aboveKeyboard(page.locator('#v87EventForm [type=submit]'),280);
 });
+
+test('Notes uses the project header to switch pages and restores projects on exit',async({page})=>{
+  await page.setViewportSize(wide);
+  await page.locator('[data-tab=brainstorm]').click();
+  await page.locator('#newProject').click();
+  await submitSheet(page,'Page switching');
+  await page.locator('[data-v919-project-open="notes"]').click();
+  const picker=page.locator('.v814-project-tools #v76PageSelect');
+  const project=page.locator('#v814ProjectSelect');
+  await expect(picker).toBeVisible();
+  await expect(project).toBeHidden();
+  const first=await picker.inputValue();
+  await page.locator('#v76NewPage').click();
+  await expect(picker).not.toHaveValue(first);
+  await picker.selectOption(first);
+  for(const size of [wide,portrait,folded,{width:350,height:630},wide]){
+    await page.setViewportSize(size);
+    await expect(page.locator('.v811-page-rail')).toBeHidden();
+    await expect(picker).toBeVisible();
+    await expect(picker).toHaveValue(first);
+    expect(await page.evaluate(()=>String(BlueprintNotesBridge.current().page.id))).toBe(first);
+    await expect(page.locator('#v76PageMore')).toBeVisible();
+  }
+  await page.locator('#v919BackOverview').click();
+  await expect(project).toBeVisible();
+  await expect(picker).toBeHidden();
+});

@@ -427,14 +427,27 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 @keyframes duo-ripple {from{box-shadow:0 0 0 1px var(--secondary-ui)}to{box-shadow:0 0 0 8px transparent}}
 @keyframes duo-rise {from{transform:translateY(7px)}}
 @keyframes duo-light {from{filter:brightness(1.35)}}
-@media (min-width:800px) {
-  :root[data-duo=rail] #projectNotes #v76Editor:not(.v93-notes-expanded) .v811-note-body {
-    display:grid;grid-template-columns:clamp(158px,20vw,202px) minmax(0,1fr);gap:10px;
+/* The project header switches to the live page picker in Notes. */
+:root[data-duo] #projectWorkspace .v814-project-tools > .v76-page-controls,
+:root[data-duo] #projectWorkspace:has(#projectNotes:not([hidden])) .v814-project-switch,
+:root[data-duo] #projectNotes .v811-page-rail,
+:root[data-duo] #projectNotes .v93-layout-tools {display:none}
+:root[data-duo] #projectWorkspace:has(#projectNotes:not([hidden])) .v814-project-tools > .v76-page-controls {
+  display:flex; flex:1 1 0; min-width:0; align-items:center; gap:6px; flex-wrap:nowrap;
+}
+:root[data-duo] #projectWorkspace .v814-project-tools #v76PageSelect {
+  display:block; flex:1 1 0; min-width:0; max-width:none; min-height:44px;
+  font-size:16px; text-overflow:ellipsis;
+}
+:root[data-duo] #projectWorkspace .v76-page-controls > button {
+  display:block; flex:none; min-height:44px; min-width:44px;
+}
+:root[data-duo] #projectNotes .v811-note-body {grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px) {
+  :root[data-duo] #projectWorkspace:has(#projectNotes:not([hidden])) .v6-project-head {flex-wrap:wrap}
+  :root[data-duo] #projectWorkspace:has(#projectNotes:not([hidden])) .v814-project-tools {
+    order:3; flex:0 0 100%; width:100%;
   }
-  :root[data-duo=rail] #projectNotes #v76Editor:not(.v93-notes-expanded) .v811-page-rail {
-    display:block;max-height:60dvh;overflow:auto;
-  }
-  :root[data-duo=rail] #projectNotes #v93TogglePageRail {display:grid}
 }
 :root[data-duo] #duoCapture[hidden], :root:not([data-duo=rail]) .duo-day {display:none!important}
 
@@ -442,7 +455,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 .duo-day ul {list-style:none;margin:0;padding:0;max-height:12rem;overflow:auto}
 .duo-day li {padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .duo-day button {min-height:44px}
-:root[data-duo=rail] #projectNotes .v93-layout-tools {display:flex}
 
 :root[data-duo=rail] .bottom-nav #bpQuickAdd .icon {stroke:currentColor!important}
 :root[data-duo=rail] #week .v4-week-calendar .card-heading {flex-wrap:wrap;gap:8px}
@@ -469,9 +481,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 :root[data-duo=rail] #week .duo-day li {font-size:.9rem;line-height:1.4}
 :root[data-duo=rail] #week .duo-day ul {max-height:15rem}
 :root[data-duo=portrait] #week .v4-week-calendar {order:-1}
-:root[data-duo=rail] #projectNotes .v811-page-icon {display:none}
-:root[data-duo=rail] #projectNotes .v811-page-labels strong {white-space:normal;overflow-wrap:anywhere}
-:root[data-duo=rail] #projectNotes .v811-page-link {min-height:44px}
 @media(min-width:820px) {
   :root[data-duo=rail] #wbMain:has(#wbCheckins) {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
