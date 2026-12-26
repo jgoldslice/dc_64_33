@@ -14,13 +14,18 @@ test('one dock, remembered labels and independent view choices',async({page})=>{
   await expect(nav).toHaveCSS('flex-direction','column');
   await expect(nav.locator('[data-tab]:visible')).toHaveCount(3);
   await expect(nav.locator('#duoLabels,#duoAction')).toHaveCount(0);
-  await page.locator('#paletteLauncher').click();
+  await expect(page.locator('.app-header')).toBeHidden();
+  await nav.locator('#paletteLauncher').click();
+  await expect(page.locator('#customize #duoView')).toBeVisible();
   await page.locator('#customize #duoLabels').click();
   await page.locator('#closeCustomize').click();
   await expect(nav.locator('[data-tab=week] span')).toBeVisible();
   await expect.poll(async()=> (await nav.boundingBox()).x >=
     await page.locator('main').evaluate(el=>el.getBoundingClientRect().right)).toBe(true);
+  await nav.locator('#paletteLauncher').click();
   await page.locator('#duoView').selectOption('today');
+  await page.locator('#closeCustomize').click();
+  await expect(page.locator('#today')).toBeVisible();
   await page.setViewportSize(portrait);
   await expect(nav).toHaveCSS('flex-direction','row');
   await page.setViewportSize({width:350,height:630});
@@ -160,10 +165,10 @@ test('Plan shows only the selected section across a fold',async({page})=>{
 
 test('side dock and weekly close respect system insets',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
-  await page.addStyleTag({content:':root[data-duo]{--duo-safe-top:54px;--duo-safe-right:24px}'});
+  await page.addStyleTag({content:':root[data-duo]{--duo-safe-top:54px;--duo-safe-right:83px}'});
   await page.setViewportSize(wide);
   await expect(page.locator('#week')).toBeVisible();
-  await expect.poll(()=>page.locator('.bottom-nav').evaluate(el=>innerWidth-el.getBoundingClientRect().right)).toBe(24);
+  await expect.poll(()=>page.locator('.bottom-nav').evaluate(el=>innerWidth-el.getBoundingClientRect().right)).toBe(16);
   await page.locator('#wbWeekLaunch').click();
   const close=page.locator('[data-wb-close]');
   for(const size of [wide,folded,portrait,{width:740,height:500}]){
@@ -171,9 +176,126 @@ test('side dock and weekly close respect system insets',async({page})=>{
     await expect(close).toBeVisible();
     const box=await close.boundingBox();
     expect(box.y).toBeGreaterThanOrEqual(54);
-    expect(box.x+box.width).toBeLessThanOrEqual(size.width-24);
+    expect(box.x+box.width).toBeLessThanOrEqual(size.width-83);
     await close.click({trial:true});
   }
   await close.click();
   await expect(page.locator('.wb-sheet')).toBeHidden();
+});
+
+test('Duo reclaims the header and keeps Customize reachable below the status cluster',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addStyleTag({content:':root[data-duo]{--duo-safe-right:83px}'});
+  const palette=page.locator('.bottom-nav #paletteLauncher');
+  for(const size of [{width:960,height:667},{width:740,height:500},portrait,folded,{width:350,height:630}]){
+    await page.setViewportSize(size);
+    await expect(page.locator('.app-header')).toBeHidden();
+    await expect(palette).toBeVisible();
+    await expect.poll(()=>page.evaluate(()=>{
+      const nav=document.querySelector('.bottom-nav').getBoundingClientRect();
+      const p=document.querySelector('#paletteLauncher').getBoundingClientRect();
+      const rail=document.documentElement.dataset.duo==='rail';
+      return p.width>=44 && p.height>=44 && p.right<=innerWidth+1 &&
+        (!rail || (nav.top>=111 && Math.abs(innerWidth-nav.right-16)<1 &&
+          document.querySelector('main').getBoundingClientRect().right<=nav.left+1));
+    })).toBe(true);
+    await palette.click();
+    await expect(palette).toHaveAttribute('aria-current','page');
+    await expect(page.locator('#customize #duoView')).toBeVisible();
+    await palette.click();
+    await expect(page.locator('#customize')).toBeHidden();
+  }
+});
+
+async function keyboard(page,height,top=0){
+  await page.evaluate(({height,top})=>{
+    Object.defineProperties(window.visualViewport,{
+      height:{configurable:true,value:height},offsetTop:{configurable:true,value:top}
+    });
+    visualViewport.dispatchEvent(new Event('resize'));
+    visualViewport.dispatchEvent(new Event('scroll'));
+  },{height,top});
+}
+async function aboveKeyboard(locator,height,top=0){
+  await expect.poll(async()=>{
+    const r=await locator.boundingBox();
+    return !!r && r.y>=top-1 && r.y+r.height<=top+height+1;
+  }).toBe(true);
+}
+test('project name and library fields follow the keyboard and the workspace uses the project column',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize(wide);
+  await page.locator('[data-tab=brainstorm]').click();
+  await page.locator('#newProject').click();
+  const name=page.locator('#bpSheet input');
+  await name.fill('Design study');
+  await keyboard(page,270,22);
+  await aboveKeyboard(name,270,22);
+  await aboveKeyboard(page.locator('#bpSheet [type=submit]'),270,22);
+  await page.setViewportSize(folded);
+  await expect(name).toHaveValue('Design study');
+  await aboveKeyboard(name,270,22);
+  await submitSheet(page);
+  await keyboard(page,wide.height);
+  await page.setViewportSize(wide);
+  await expect(page.locator('#projectHome')).toBeHidden();
+  await expect(page.locator('#v814ProjectSelect')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.querySelector('#projectWorkspace').clientWidth /
+    document.querySelector('#brainstorm').clientWidth)).toBeGreaterThan(.95);
+  await page.locator('[data-v919-capture-open]:visible').first().click();
+  await page.locator('#v919CaptureName').focus();
+  await keyboard(page,280);
+  await aboveKeyboard(page.locator('#v919CaptureName'),280);
+  await keyboard(page,wide.height);
+  await page.locator('#v919CaptureCancel').click();
+  await page.locator('#backProjects').click();
+  await expect(page.locator('#projectHome')).toBeVisible();
+});
+test('Quick Add and Week event title fields stay above a simulated keyboard',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for(const kind of ['task','habit','goal','event']){
+    await page.locator('#bpQuickAdd').click();
+    await page.locator('[data-bp-quick-kind="'+kind+'"]').click();
+    const title=page.locator('#modalFields [name=title]');
+    await title.fill('Keep my draft');
+    await keyboard(page,300,10);
+    await aboveKeyboard(title,300,10);
+    await aboveKeyboard(page.locator('#modalForm [type=submit]'),300,10);
+    await expect(title).toHaveValue('Keep my draft');
+    await keyboard(page,folded.height);
+    await page.locator('#cancelModal').click();
+  }
+  await page.setViewportSize(wide);
+  await page.locator('#addWeekEvent').click();
+  await page.locator('#v87EventName').focus();
+  await keyboard(page,280);
+  await aboveKeyboard(page.locator('#v87EventName'),280);
+  await aboveKeyboard(page.locator('#v87EventForm [type=submit]'),280);
+});
+
+test('Notes uses the project header to switch pages and restores projects on exit',async({page})=>{
+  await page.setViewportSize(wide);
+  await page.locator('[data-tab=brainstorm]').click();
+  await page.locator('#newProject').click();
+  await submitSheet(page,'Page switching');
+  await page.locator('[data-v919-project-open="notes"]').click();
+  const picker=page.locator('.v814-project-tools #v76PageSelect');
+  const project=page.locator('#v814ProjectSelect');
+  await expect(picker).toBeVisible();
+  await expect(project).toBeHidden();
+  const first=await picker.inputValue();
+  await page.locator('#v76NewPage').click();
+  await expect(picker).not.toHaveValue(first);
+  await picker.selectOption(first);
+  for(const size of [wide,portrait,folded,{width:350,height:630},wide]){
+    await page.setViewportSize(size);
+    await expect(page.locator('.v811-page-rail')).toBeHidden();
+    await expect(picker).toBeVisible();
+    await expect(picker).toHaveValue(first);
+    expect(await page.evaluate(()=>String(BlueprintNotesBridge.current().page.id))).toBe(first);
+    await expect(page.locator('#v76PageMore')).toBeVisible();
+  }
+  await page.locator('#v919BackOverview').click();
+  await expect(project).toBeVisible();
+  await expect(picker).toBeHidden();
 });

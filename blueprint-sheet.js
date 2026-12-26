@@ -65,7 +65,12 @@ window.BlueprintSheet = (() => {
         window.dispatchEvent(new Event('blueprint:sheet-change'));
         resolve(dialog.returnValue === 'accept' ? values : null);
       }, {once:true});
+      const entry = dialog.querySelector('input:not([type=hidden]),textarea');
       function place() {
+        if (entry && (navigator.maxTouchPoints || 'ontouchstart' in window)) {
+          dialog.classList.add('bp-entry');
+          return;
+        }
         dialog.classList.remove('bp-anchored');
         dialog.style.left = dialog.style.top = '';
         if (innerWidth <= 560 || !anchor?.getClientRects().length || anchor === document.body) return;
@@ -135,4 +140,49 @@ window.BlueprintSheet = (() => {
     return pendingNotice;
   }
   return {open, name, confirm, allowInk, menuKeyboard, toast};
+})();
+
+
+// WebKit can pan and shrink the visual viewport while the layout viewport
+// stays unchanged. Follow only the focused editor, never the notebook canvas.
+(() => {
+  const viewport = window.visualViewport;
+  if (!viewport) return;
+  let frame, current;
+  function sync() {
+    frame = 0;
+    const field = document.activeElement;
+    const host = field?.matches('input,textarea,[contenteditable="true"]') &&
+      field.closest('#bpSheet,.modal-back,.v87-event-back,.v919-capture-back,.wb-back');
+    const fit = host && viewport.scale === 1 &&
+      (innerHeight - viewport.height > 48 || innerHeight < 430 || host.classList.contains('bp-entry'));
+    if (current && (current !== host || !fit)) {
+      current.removeAttribute('data-bp-viewport');
+      current.style.removeProperty('--bp-visible-top');
+      current.style.removeProperty('--bp-visible-height');
+      current = null;
+    }
+    if (!fit) return;
+    current = host;
+    host.setAttribute('data-bp-viewport','');
+    host.style.setProperty('--bp-visible-top',viewport.offsetTop+'px');
+    host.style.setProperty('--bp-visible-height',viewport.height+'px');
+    // Only scroll the editor's own containers. Avoid shifting the planner
+    // behind the dialog when the keyboard slides in.
+    for (let el=field.parentElement; el; el=el.parentElement) {
+      if (el.scrollHeight>el.clientHeight && /auto|scroll/.test(getComputedStyle(el).overflowY)) {
+        const box=el.getBoundingClientRect(), input=field.getBoundingClientRect();
+        if (input.top<box.top) el.scrollTop+=input.top-box.top-4;
+        else if (input.bottom>box.bottom) el.scrollTop+=input.bottom-box.bottom+4;
+      }
+      if (el===host) break;
+    }
+  }
+  function schedule() {
+    if (!frame && (current || document.activeElement?.closest('#bpSheet,[role=dialog]'))) frame=requestAnimationFrame(sync);
+  }
+  document.addEventListener('focusin', schedule);
+  document.addEventListener('focusout', schedule);
+  viewport.addEventListener('resize',schedule);
+  viewport.addEventListener('scroll',schedule);
 })();

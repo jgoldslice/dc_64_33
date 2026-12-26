@@ -335,7 +335,7 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 
 /* Window classes apply to touch workspaces outside the dedicated iPad shell. */
 :root[data-duo] .bottom-nav > [hidden],
-:root[data-duo] #duoView[hidden],
+:root[data-duo] .shell > .app-header,
 :root[data-duo] body.v928-notes-focus .bottom-nav {
   display:none!important;
 }
@@ -344,8 +344,26 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   border:1px solid var(--line); border-radius:16px; padding:0 10px;
   background:var(--surface); color:var(--ink); margin-inline-start:auto;
 }
-:root[data-duo] .shell > .app-header {display:flex!important; align-items:center; gap:8px}
-:root[data-duo] .shell .app-header .brand-home {margin:0;min-width:0;overflow:hidden;text-overflow:ellipsis}
+:root[data-duo] .bp-style-fields .duo-view-setting {
+  grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap;
+  justify-content:space-between; font-size:.9rem;
+}
+:root[data-duo] .bottom-nav #paletteLauncher {
+  display:flex; flex-direction:column; justify-content:center; align-items:center;
+  flex:1 1 0; height:auto; width:auto; min-width:44px; min-height:54px;
+  color:var(--ink); background:transparent; border:0; border-radius:18px;
+  padding:5px 2px; gap:3px; font-size:.6875rem; overflow-wrap:anywhere;
+}
+:root[data-duo] #paletteLauncher .palette-logo {width:22px;height:22px}
+:root[data-duo] .bottom-nav #paletteLauncher.active {
+  background:var(--wash); box-shadow:inset 0 0 0 1px var(--line);
+}
+:root[data-duo=rail] body .bottom-nav #paletteLauncher {
+  flex:none; width:100%; min-height:48px; font-size:.75rem;
+}
+@media(max-width:380px) {
+  :root[data-duo] .bottom-nav #paletteLauncher span {display:none}
+}
 :root[data-duo] .bottom-nav #bpQuickAdd.bp-quick-add {
   width:48px; min-height:48px; align-self:center; padding:4px; justify-content:center;
   background:var(--wash); color:var(--primary-ui); border-radius:50%; order:5;
@@ -357,7 +375,10 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 }
 :root[data-duo=rail] {
   --dock-width:62px;
-  --dock-edge:max(4px,var(--duo-safe-right));
+  /* The status cluster occupies the upper corner only. Keep the lower
+     rail beneath it and reserve the full inset for the weekly sheet. */
+  --dock-edge:clamp(4px,var(--duo-safe-right),16px);
+  --status-height:max(var(--duo-safe-top),112px);
 }
 :root[data-duo=rail][data-duo-labels] {--dock-width:112px}
 :root[data-duo=rail] body .shell {
@@ -369,7 +390,7 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   display:flex; flex-direction:column; align-items:stretch; gap:4px;
   inset:auto var(--dock-edge) calc(env(safe-area-inset-bottom) + 8dvh) auto;
   width:var(--dock-width); margin:0; padding:6px;
-  max-height:calc(90dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  max-height:calc(92dvh - var(--status-height) - env(safe-area-inset-bottom));
   overflow:auto; overscroll-behavior:contain; z-index:6;
 }
 :root[data-duo=rail] body .bottom-nav > button[data-tab] {
@@ -386,14 +407,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   align-items:start; gap:12px;
 }
 :root[data-duo=rail] #week .week-v4 > .card {min-width:0;overflow:auto}
-:root[data-duo=rail] #brainstorm.active:has(#projectWorkspace:not([hidden])):has(#projectNotes[hidden]) {
-  display:grid;grid-template-columns:minmax(145px,24%) minmax(0,1fr);gap:12px;
-}
-:root[data-duo=rail] #brainstorm > :not(#projectHome,#projectWorkspace) {grid-column:1/-1}
-:root[data-duo=rail] #brainstorm.active:has(#projectWorkspace:not([hidden])):has(#projectNotes[hidden]) #projectHome[hidden] {
-  display:block!important; position:sticky; top:12px; align-self:start; max-height:85dvh; overflow:auto;
-}
-:root[data-duo=rail] #projectHome[hidden] :is(#projectGrid,.card-heading) {display:grid;grid-template-columns:1fr}
 :root[data-duo=rail] #projectWorkspace {min-width:0}
 :root[data-duo] .wb-back {
   padding:var(--duo-safe-top) var(--duo-safe-right) 0 env(safe-area-inset-left,0px);
@@ -414,14 +427,27 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 @keyframes duo-ripple {from{box-shadow:0 0 0 1px var(--secondary-ui)}to{box-shadow:0 0 0 8px transparent}}
 @keyframes duo-rise {from{transform:translateY(7px)}}
 @keyframes duo-light {from{filter:brightness(1.35)}}
-@media (min-width:800px) {
-  :root[data-duo=rail] #projectNotes #v76Editor:not(.v93-notes-expanded) .v811-note-body {
-    display:grid;grid-template-columns:clamp(158px,20vw,202px) minmax(0,1fr);gap:10px;
+/* The project header switches to the live page picker in Notes. */
+:root[data-duo] #projectWorkspace .v814-project-tools > .v76-page-controls,
+:root[data-duo] #projectWorkspace:has(#projectNotes:not([hidden])) .v814-project-switch,
+:root[data-duo] #projectNotes .v811-page-rail,
+:root[data-duo] #projectNotes .v93-layout-tools {display:none}
+:root[data-duo] #projectWorkspace:has(#projectNotes:not([hidden])) .v814-project-tools > .v76-page-controls {
+  display:flex; flex:1 1 0; min-width:0; align-items:center; gap:6px; flex-wrap:nowrap;
+}
+:root[data-duo] #projectWorkspace .v814-project-tools #v76PageSelect {
+  display:block; flex:1 1 0; min-width:0; max-width:none; min-height:44px;
+  font-size:16px; text-overflow:ellipsis;
+}
+:root[data-duo] #projectWorkspace .v76-page-controls > button {
+  display:block; flex:none; min-height:44px; min-width:44px;
+}
+:root[data-duo] #projectNotes .v811-note-body {grid-template-columns:minmax(0,1fr)}
+@media(max-width:700px) {
+  :root[data-duo] #projectWorkspace:has(#projectNotes:not([hidden])) .v6-project-head {flex-wrap:wrap}
+  :root[data-duo] #projectWorkspace:has(#projectNotes:not([hidden])) .v814-project-tools {
+    order:3; flex:0 0 100%; width:100%;
   }
-  :root[data-duo=rail] #projectNotes #v76Editor:not(.v93-notes-expanded) .v811-page-rail {
-    display:block;max-height:60dvh;overflow:auto;
-  }
-  :root[data-duo=rail] #projectNotes #v93TogglePageRail {display:grid}
 }
 :root[data-duo] #duoCapture[hidden], :root:not([data-duo=rail]) .duo-day {display:none!important}
 
@@ -429,7 +455,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 .duo-day ul {list-style:none;margin:0;padding:0;max-height:12rem;overflow:auto}
 .duo-day li {padding:8px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
 .duo-day button {min-height:44px}
-:root[data-duo=rail] #projectNotes .v93-layout-tools {display:flex}
 
 :root[data-duo=rail] .bottom-nav #bpQuickAdd .icon {stroke:currentColor!important}
 :root[data-duo=rail] #week .v4-week-calendar .card-heading {flex-wrap:wrap;gap:8px}
@@ -438,7 +463,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 
 /* Preserve the readable width of the day text even with dock labels open. */
 :root[data-duo] .bottom-nav {transform-origin:bottom right}
-:root[data-duo] .shell > .app-header {justify-content:flex-start}
 :root[data-duo] .bottom-nav #bpQuickAdd.bp-quick-add {
   background:var(--primary-ui);color:var(--surface);
   box-shadow:inset 0 1px 1px #fff5,0 2px 6px #0002;
@@ -457,9 +481,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 :root[data-duo=rail] #week .duo-day li {font-size:.9rem;line-height:1.4}
 :root[data-duo=rail] #week .duo-day ul {max-height:15rem}
 :root[data-duo=portrait] #week .v4-week-calendar {order:-1}
-:root[data-duo=rail] #projectNotes .v811-page-icon {display:none}
-:root[data-duo=rail] #projectNotes .v811-page-labels strong {white-space:normal;overflow-wrap:anywhere}
-:root[data-duo=rail] #projectNotes .v811-page-link {min-height:44px}
 @media(min-width:820px) {
   :root[data-duo=rail] #wbMain:has(#wbCheckins) {
     display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;
