@@ -373,6 +373,43 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   --duo-safe-top:env(safe-area-inset-top,0px);
   --duo-safe-right:env(safe-area-inset-right,0px);
 }
+/* The folded status cluster is local to the upper corner. Leave the
+   shell, card grids and notebook surface at their normal widths. */
+:root[data-duo=compact] {
+  --duo-corner:max(76px,var(--duo-safe-right));
+}
+:root[data-duo=compact] #myplan > .plan-tabs {
+  margin-inline-end:var(--duo-corner);
+  width:auto;
+}
+:root[data-duo=compact] #myplan > .plan-tabs button {
+  min-width:0; min-height:44px; padding-inline:2px;
+}
+:root[data-duo=compact] :is(#bpTodayProgress,#closeCustomize),
+:root[data-duo=compact] #projectWorkspace .v82-project-header-actions {
+  margin-inline-end:var(--duo-corner);
+}
+:root[data-duo=compact] #projectWorkspace:has(#projectNotes:not([hidden])) .v814-project-tools {
+  margin-top:10px;
+}
+:root[data-duo=compact] #v76Editor #v928FocusMenu {
+  max-width:calc(100vw - var(--duo-corner) - 20px);
+}
+:root[data-duo=compact] #week .week-top .week-controls {
+  max-width:calc(100% - var(--duo-corner));
+  margin-inline-end:var(--duo-corner);
+  flex-wrap:wrap;
+}
+:root[data-duo=compact] .wb-titlebar {
+  padding-inline-end:max(0px,calc(var(--duo-corner) - var(--duo-safe-right)));
+}
+:root[data-duo=compact] #v76Editor #v928FocusBar {
+  right:calc(var(--duo-corner) + 8px);
+  max-width:calc(100% - var(--duo-corner) - 16px);
+}
+:root[data-duo=compact] body.v937-pencilkit-native #v76Editor.v928-focus-mode #v928FocusBar {
+  margin-inline-end:calc(var(--duo-corner) + 8px);
+}
 :root[data-duo=rail] {
   --dock-width:62px;
   /* The status cluster occupies the upper corner only. Keep the lower
