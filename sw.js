@@ -1,7 +1,8 @@
 /* Canvas 8.2 — cache only our own app's assets, never another site's caches. */
-const CACHE='canvas-v997-folded-corner';
+const CACHE='canvas-v998-glass-worlds';
 const PREFIX='canvas-';
 const ASSETS=[
+  './world-forest.webp','./world-lunar.webp','./world-mountain.webp','./world-ocean.webp','./world-solar.webp','./world-woodland.webp',
   './','./index.html','./manifest.webmanifest','./icon.svg',
   './app-style.js','./app-style.css','./blueprint-glass.css','./blueprint-glass.js',
   './fonts/manrope-latin.woff2','./fonts/fraunces-latin.woff2','./fonts/space-grotesk-latin.woff2','./fonts/outfit-latin.woff2',

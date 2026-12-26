@@ -58,3 +58,40 @@ for(const [world,detail] of [['ocean','beam'],['mountain','flag'],['solar','come
     await expect(page.locator('#bpHorizon')).toBeHidden();
   });
 }
+
+test('Cosmos follows appearance without changing the saved Solar key',async({page})=>{
+  await page.emulateMedia({colorScheme:'light'});
+  await page.goto('/');
+  await expect(page.locator('#openingOverlay')).toBeHidden();
+  await page.evaluate(()=>{
+    state.appStyle={environment:'solar',intensity:'still'};
+    state.appearance='system';
+    applyTheme();
+  });
+  await expect(page.locator('[data-environment=solar]')).toHaveText('Cosmos');
+  const scene=page.locator('#bpWorld');
+  await expect(scene).toHaveCSS('background-image',/world-solar\.webp/);
+  await page.emulateMedia({colorScheme:'dark'});
+  await expect(scene).toHaveCSS('background-image',/world-lunar\.webp/);
+  await page.evaluate(()=>{state.appearance='light';applyTheme()});
+  await expect(scene).toHaveCSS('background-image',/world-solar\.webp/);
+  expect(await page.evaluate(()=>state.appStyle.environment)).toBe('solar');
+});
+
+test('art spans the viewport and glass leaves the scene when disabled',async({page})=>{
+  await page.goto('/');
+  await expect(page.locator('#openingOverlay')).toBeHidden();
+  await page.evaluate(()=>{state.appStyle={environment:'forest'};BlueprintAppStyle.apply()});
+  const scene=page.locator('#bpWorld');
+  for(const [width,height] of [[390,844],[860,700]]){
+    await page.setViewportSize({width,height});
+    await expect(scene).toHaveCSS('position','fixed');
+    await expect(scene).toHaveCSS('height',height+'px');
+  }
+  const card=page.locator('#today .card').first();
+  const blur=()=>card.evaluate(el=>getComputedStyle(el).backdropFilter||getComputedStyle(el).webkitBackdropFilter||'none');
+  expect(await blur()).toContain('blur');
+  await page.evaluate(()=>{state.appStyle.artwork=false;BlueprintAppStyle.apply()});
+  await expect(scene).toBeHidden();
+  expect(await blur()).toBe('none');
+});
