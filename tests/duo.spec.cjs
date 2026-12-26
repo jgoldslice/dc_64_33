@@ -307,7 +307,7 @@ test('folded status corner clears header controls without narrowing Plan cards',
     await expect(item).toBeVisible();
     await expect.poll(()=>item.evaluate(el=>{
       const r=el.getBoundingClientRect();
-      return r.top>=80 || r.right<=innerWidth-80;
+      return r.top>=156 || r.right<=innerWidth-76;
     }),{message:selector}).toBe(true);
   };
   await page.evaluate(()=>{state.tasks.push({id:'corner',title:'Corner',priority:true,done:false,dueDate:localToday()});render()});
@@ -327,6 +327,7 @@ test('folded status corner clears header controls without narrowing Plan cards',
   }
   await page.setViewportSize(folded);
   await page.locator('#paletteLauncher').click();
+  await expect(page.locator('#customTitle')).toBeHidden();
   await clear('#closeCustomize');
   await page.locator('#duoView').selectOption('week');
   await page.locator('.bottom-nav [data-tab=week]').click();
@@ -335,6 +336,7 @@ test('folded status corner clears header controls without narrowing Plan cards',
   await clear('[data-wb-close]');
   await page.locator('[data-wb-close]').click();
   await page.locator('[data-tab=brainstorm]').click();
+  await expect(page.locator('#brainstormTitle')).toBeHidden();
   await clear('#newProject');
   await page.locator('#newProject').click();
   await submitSheet(page,'Folded workspace');

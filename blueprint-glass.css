@@ -373,6 +373,12 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   --duo-safe-top:env(safe-area-inset-top,0px);
   --duo-safe-right:env(safe-area-inset-right,0px);
 }
+/* The dock already names these destinations. Keep the accessible names
+   on their sections, and retain the date headings on Today and Week. */
+:root[data-duo] #brainstorm > .view-header,
+:root[data-duo] #customize > .view-header > div {display:none}
+:root[data-duo] #customize > .view-header {justify-content:flex-end;margin-bottom:6px}
+
 /* The folded status cluster is local to the upper corner. Leave the
    shell, card grids and notebook surface at their normal widths. */
 :root[data-duo=compact] {
@@ -389,8 +395,25 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 :root[data-duo=compact] #projectWorkspace .v82-project-header-actions {
   margin-inline-end:var(--duo-corner);
 }
-:root[data-duo=compact] #projectWorkspace:has(#projectNotes:not([hidden])) .v814-project-tools {
-  margin-top:10px;
+/* The indicator extends into the first row of actions below the tabs. */
+:root[data-duo=compact] #newProject,
+:root[data-duo=compact] #habits .v916-week-actions,
+:root[data-duo=compact] #week .v94-week-tools,
+:root[data-duo=compact] #today [data-bp-today-card]:nth-child(1 of [data-bp-today-card]) > .card-heading,
+:root[data-duo=compact] #goalsList > :first-child summary,
+:root[data-duo=compact] #customize .stack > :first-child .segmented {
+  margin-inline-end:calc(var(--duo-corner) - 16px);
+}
+:root[data-duo=compact] #week .v4-week-calendar > .card-heading {flex-wrap:wrap}
+:root[data-duo=compact] #week .v94-week-tools {margin-inline-start:0}
+:root[data-duo=compact] .bp-area-tile-wrap:nth-child(2) .bp-area-appearance-button {
+  right:calc(var(--duo-corner) - 12px);
+}
+@media(max-width:405px) {
+  :root[data-duo=compact] .bp-area-tile-wrap:nth-child(2) .bp-area-appearance-button {
+    top:76px;right:6px;
+  }
+  :root[data-duo=compact] .bp-area-tile-wrap:nth-child(2) .bp-area-tile-title {padding-right:32px}
 }
 :root[data-duo=compact] #v76Editor #v928FocusMenu {
   max-width:calc(100vw - var(--duo-corner) - 20px);
@@ -526,4 +549,9 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   :root[data-duo=rail] #wbMain:has(#wbCheckins) > :not(.wb-block) {grid-column:1/-1;margin:0}
   :root[data-duo=rail] #wbMain:has(#wbCheckins) > .wb-block {min-width:0;margin:0;padding:12px}
   :root[data-duo=rail] #wbMain:has(#wbCheckins) .wb-habit-row {grid-template-columns:minmax(72px,1fr) repeat(7,minmax(30px,1fr));gap:2px}
+}
+
+:root[data-duo=compact] #projectWorkspace:has(#projectNotes:not([hidden])) .v6-project-head .v814-project-tools {
+  flex-basis:calc(100% - var(--duo-corner)); width:auto;
+  margin-inline-end:var(--duo-corner);
 }
