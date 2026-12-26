@@ -299,3 +299,54 @@ test('Notes uses the project header to switch pages and restores projects on exi
   await expect(project).toBeVisible();
   await expect(picker).toBeHidden();
 });
+
+test('folded status corner clears header controls without narrowing Plan cards',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const clear=async selector=>{
+    const item=page.locator(selector);
+    await expect(item).toBeVisible();
+    await expect.poll(()=>item.evaluate(el=>{
+      const r=el.getBoundingClientRect();
+      return r.top>=156 || r.right<=innerWidth-76;
+    }),{message:selector}).toBe(true);
+  };
+  await page.evaluate(()=>{state.tasks.push({id:'corner',title:'Corner',priority:true,done:false,dueDate:localToday()});render()});
+  await clear('#bpTodayProgress');
+  await page.locator('[data-tab=myplan]').click();
+  for(const width of [466,400,350,320]){
+    await page.setViewportSize({width,height:650});
+    await clear('[data-plan-tab=habits]');
+    const tabs=page.locator('#myplan > .plan-tabs');
+    expect(await tabs.evaluate(el=>Array.from(el.children).every(b=>
+      b.clientHeight>=44 && b.scrollWidth<=b.clientWidth+1))).toBe(true);
+    await page.locator('[data-plan-tab=habits]').click();
+    await expect(page.locator('#habits')).toBeVisible();
+    const card=await page.locator('#habits .card').first().boundingBox();
+    const plan=await page.locator('#myplan').boundingBox();
+    expect(card.width).toBeGreaterThanOrEqual(plan.width-2);
+  }
+  await page.setViewportSize(folded);
+  await page.locator('#paletteLauncher').click();
+  await expect(page.locator('#customTitle')).toBeHidden();
+  await clear('#closeCustomize');
+  await page.locator('#duoView').selectOption('week');
+  await page.locator('.bottom-nav [data-tab=week]').click();
+  await clear('#wbWeekLaunch');
+  await page.locator('#wbWeekLaunch').click();
+  await clear('[data-wb-close]');
+  await page.locator('[data-wb-close]').click();
+  await page.locator('[data-tab=brainstorm]').click();
+  await expect(page.locator('#brainstormTitle')).toBeHidden();
+  await clear('#newProject');
+  await page.locator('#newProject').click();
+  await submitSheet(page,'Folded workspace');
+  await clear('#renameProject');
+  await page.locator('[data-v919-project-open="notes"]').click();
+  await clear('#v76PageMore');
+  await page.locator('#v928Focus').click();
+  await clear('#v928FocusExit');
+  await page.locator('#v928FocusExit').click();
+  await page.setViewportSize(wide);
+  await page.locator('[data-tab=myplan]').click();
+  await expect(page.locator('#myplan > .plan-tabs')).toHaveCSS('margin-right','0px');
+});
