@@ -41,7 +41,9 @@ for(const [device,width,height] of [['phone',390,844],['pad',1194,834],['ipad',1
     await page.locator('[data-environment="forest"]').click();
     await page.locator('#closeCustomize').click();
     await page.locator('.bottom-nav [data-tab="week"]').click();
-    await expect(page.locator('#weekLabel')).toHaveText('3 events');await shot('week');
+    await expect(page.locator('#weekLabel')).toHaveCount(0);
+    await expect(page.locator('#weekGrid .bp-cal-event')).toHaveCount(3);
+    await shot('week');
     await page.locator('#wbWeekLaunch').click();await shot('review');
     await page.locator('[data-wb-close]').click();
     await page.evaluate(()=>{state.appearance='dark';applyTheme();tab('brainstorm');v6OpenProject('p0');});

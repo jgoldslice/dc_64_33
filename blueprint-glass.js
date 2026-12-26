@@ -170,8 +170,10 @@
 // Keep the same navigation, forms and notebook mounted across window changes.
 document.addEventListener('DOMContentLoaded', () => {
   const root = document.documentElement;
-  if (root.classList.contains('bp-ipad-workspace') ||
-      !/iPhone/.test(navigator.userAgent) || !navigator.maxTouchPoints || !matchMedia('(any-pointer: coarse)').matches) return;
+  // Some mobile WebKit views expose touch events without a coarse pointer.
+  // Keep the phone and geometry checks independent of attached pointing devices.
+  const touch = navigator.maxTouchPoints > 0 || 'ontouchstart' in window;
+  if (root.classList.contains('bp-ipad-workspace') || !/iPhone/.test(navigator.userAgent) || !touch) return;
 
   // A conventional tall phone keeps its original four-tab bar. Once a
   // roomy inner window opens, keep Duo active even in narrow split views.
@@ -209,31 +211,17 @@ function startDuo() {
   picker.innerHTML = '<option value="auto">Auto</option><option value="today">Today</option><option value="week">Week</option>';
   document.querySelector('.app-header').append(picker);
 
-  function control(id, icon) {
-    const button = document.createElement('button');
-    button.id = id;
-    button.type = 'button';
-    button.innerHTML = '<svg aria-hidden="true" class="icon"><use href="#i-'+icon+'"/></svg><span></span>';
-    nav.append(button);
-    return button;
-  }
-  const labels = control('duoLabels','plan');
-  labels.querySelector('svg').innerHTML = '<path d="M4 6h2m4 0h10M4 12h2m4 0h10M4 18h2m4 0h10"/>';
-  const shortcut = control('duoAction','calendar');
-  function label(button, value) {
-    button.title = value;
-    button.setAttribute('aria-label',value);
-    button.querySelector('span').textContent = value;
-  }
+  const labels = document.getElementById('duoLabels');
+  labels.hidden = false;
   function setLabels(on) {
     root.toggleAttribute('data-duo-labels',on);
-    labels.setAttribute('aria-pressed',String(on));
-    label(labels,on?'Hide labels':'Show labels');
+    labels.setAttribute('aria-checked',String(on));
   }
   setLabels(read('labels')==='true');
   labels.onclick = () => {
-    setLabels(!root.hasAttribute('data-duo-labels'));
-    remember('labels',labels.getAttribute('aria-pressed'));
+    const on = !root.hasAttribute('data-duo-labels');
+    setLabels(on);
+    remember('labels',String(on));
   };
   // Follow the existing week grid. Keep its day sheet as the editor.
   const grid = document.getElementById('weekGrid');
@@ -286,8 +274,7 @@ function startDuo() {
   picker.onchange = () => { remember(viewKey(),picker.value); adapt(); };
   let lastContext;
   function refresh() {
-    const context = [active(),target(),document.getElementById('projectWorkspace').hidden,
-      document.getElementById('projectNotes').hidden].join('/');
+    const context = [active(),target(),document.getElementById('projectWorkspace').hidden].join('/');
     if (context === lastContext) return;
     lastContext = context;
     picker.hidden = !planner();
@@ -297,16 +284,6 @@ function startDuo() {
       const button = nav.querySelector('[data-tab="'+name+'"]');
       button.hidden = name!==current;
     }
-    const notes = active()==='brainstorm' && !document.getElementById('projectWorkspace').hidden &&
-      !document.getElementById('projectNotes').hidden;
-    const [title,icon,id] = notes ? ['New page','plan','v76NewPage'] :
-      active()==='brainstorm' ? ['New project','brainstorm','newProject'] :
-      active()==='myplan' ? ['Design week','calendar','wbWeekLaunch'] :
-      ['Add event','clock','addWeekEvent'];
-    label(shortcut,title);
-    shortcut.querySelector('use').setAttribute('href','#i-'+icon);
-    shortcut.onclick = () => document.getElementById(id)?.click();
-    shortcut.hidden = active()==='customize';
     const capture = document.getElementById('duoCapture');
     if (capture) capture.hidden = active()!=='brainstorm' || document.getElementById('projectWorkspace').hidden;
   }
@@ -324,7 +301,7 @@ function startDuo() {
   };
   document.getElementById('bpQuickAddMenu').append(capture);
   const observer = new MutationObserver(refresh);
-  document.querySelectorAll('.view,#projectWorkspace,#projectNotes').forEach(el =>
+  document.querySelectorAll('.view,#projectWorkspace').forEach(el =>
     observer.observe(el,{attributes:true,attributeFilter:['class','hidden']}));
   let scheduled = false;
   function resume() {
@@ -338,8 +315,19 @@ function startDuo() {
   document.addEventListener('focusout',resume);
   document.addEventListener('close',resume,true);
   document.addEventListener('click',resume);
+  const reduceDock = matchMedia('(prefers-reduced-motion: reduce)');
   let transition;
-  function stopTransition() { transition?.cancel(); }
+  function stopTransition() {
+    transition?.cancel();
+    transition = null;
+  }
+  reduceDock.addEventListener('change',stopTransition);
+  nav.addEventListener('pointerdown',stopTransition,{passive:true});
+  // Keyboard shortcuts can open Quick Add mid-fold. Measure the settled dock.
+  document.getElementById('bpQuickAdd').addEventListener('click',stopTransition,true);
+  new MutationObserver(()=>{
+    if (root.dataset.worldMotion==='still') stopTransition();
+  }).observe(root,{attributes:true,attributeFilter:['data-world-motion']});
   function layout() {
     const mode = expanded.matches ? (landscape.matches?'rail':'portrait') : 'compact';
     if (root.dataset.duo===mode) return;
@@ -352,15 +340,13 @@ function startDuo() {
     document.dispatchEvent(new Event('blueprint-layout'));
     if (!oldMode || (oldMode==='compact') !== (mode==='compact')) adapt();
     refresh();
-    transition?.cancel();
-    if (oldMode && (oldMode==='rail') !== (mode==='rail') && document.getElementById('bpQuickAddMenu').hidden && nav.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    stopTransition();
+    if (oldMode && (oldMode==='rail') !== (mode==='rail') && document.getElementById('bpQuickAddMenu').hidden && nav.animate && !reduceDock.matches && root.dataset.worldMotion!=='still') {
       // Keep the thumb end anchored. Animate only the composited dock.
       transition = nav.animate([
-        {transform:mode==='rail'?'translate(-20px,32px) scaleY(.76)':'translate(30px,-20px) scaleX(.76)',opacity:.76},
+        {transform:mode==='rail'?'translateX(6px)':'translateY(6px)',opacity:.86},
         {transform:'none',opacity:1}
-      ],{duration:230,easing:'cubic-bezier(.2,.8,.24,1)'});
-      nav.addEventListener('pointerdown',stopTransition,{once:true});
-
+      ],{duration:180,easing:'cubic-bezier(.2,.8,.24,1)'});
     }
   }
   expanded.addEventListener('change',layout);

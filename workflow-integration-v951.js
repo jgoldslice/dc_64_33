@@ -109,6 +109,10 @@
         bridge.nativePromise('BlueprintFeedback','complete',{finished}).catch(()=>{});
       }
       if(reachedGoal)BlueprintSheet.toast('Goal complete · '+goal.title);
+      if(document.documentElement.dataset.worldMotion==='still')return;
+      const task=input.dataset.taskCheck&&findTask(input.dataset.taskCheck);
+      const finale=task?.priority&&!state.tasks.some(t=>t.priority&&!t.done);
+      window.BlueprintWorlds?.signal(finale?'priorities':reachedGoal||input.dataset.v6Check?'milestone':input.dataset.habitCheck?'habit':'task');
       if(advanced){
         sweep=arc.animate?.([{strokeDashoffset:before},{strokeDashoffset:arc.style.strokeDashoffset}],
           {duration:420,easing:'cubic-bezier(.18,.78,.24,1)'});
@@ -117,6 +121,7 @@
       }
       const mark=document.createElement('span');
       mark.className='bp-check-burst'+(finished?' is-finale':'');
+      if(input.dataset.habitCheck)mark.classList.add('is-habit');
       mark.setAttribute('aria-hidden','true');
       // Today re-sorts priorities on save. Never draw a tick over the next
       // unchecked task. If the original left the list, only emit particles.

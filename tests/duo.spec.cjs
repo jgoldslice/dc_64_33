@@ -13,7 +13,10 @@ test('one dock, remembered labels and independent view choices',async({page})=>{
   await expect(page.locator('#week')).toBeVisible();
   await expect(nav).toHaveCSS('flex-direction','column');
   await expect(nav.locator('[data-tab]:visible')).toHaveCount(3);
-  await page.locator('#duoLabels').click();
+  await expect(nav.locator('#duoLabels,#duoAction')).toHaveCount(0);
+  await page.locator('#paletteLauncher').click();
+  await page.locator('#customize #duoLabels').click();
+  await page.locator('#closeCustomize').click();
   await expect(nav.locator('[data-tab=week] span')).toBeVisible();
   await expect.poll(async()=> (await nav.boundingBox()).x >=
     await page.locator('main').evaluate(el=>el.getBoundingClientRect().right)).toBe(true);
@@ -24,7 +27,7 @@ test('one dock, remembered labels and independent view choices',async({page})=>{
   await expect(page.locator('#duoView')).toHaveValue('auto');
   await page.setViewportSize(wide);
   await expect(page.locator('#duoView')).toHaveValue('today');
-  await expect(page.locator('#duoLabels')).toHaveAttribute('aria-pressed','true');
+  await expect(page.locator('#duoLabels')).toHaveAttribute('aria-checked','true');
 });
 test('Quick Add draft survives folding, cancel resumes auto without a task write',async({page})=>{
   const before=await page.evaluate(()=>JSON.stringify(state.tasks));
@@ -42,17 +45,16 @@ test('Quick Add draft survives folding, cancel resumes auto without a task write
 test('context and immersive chrome survive resize under reduced motion',async({page})=>{
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.setViewportSize(wide);
-  await page.locator('[data-tab=myplan]').click();
-  await expect(page.locator('#duoAction')).toHaveAccessibleName('Design week');
-  await page.locator('#duoAction').click();
+  await expect(page.locator('#weekLabel')).toHaveCount(0);
+  await page.locator('#wbWeekLaunch').click();
   await expect(page.locator('.wb-sheet')).toBeVisible();
   await page.setViewportSize(folded);
   await expect(page.locator('.wb-sheet')).toBeVisible();
   await page.evaluate(()=>BlueprintWeekly.close());
   await page.setViewportSize(wide);
-  await expect(page.locator('#myplan')).toHaveClass(/active/);
+  await expect(page.locator('#week')).toHaveClass(/active/);
   await page.locator('[data-tab=brainstorm]').click();
-  await expect(page.locator('#duoAction')).toHaveAccessibleName('New project');
+  await expect(page.locator('#duoAction')).toHaveCount(0);
   await page.locator('#newProject').click();
   await submitSheet(page,'Fold notebook');
   await page.locator('[data-v919-project-open="notes"]').click();
@@ -76,7 +78,7 @@ test('completions survive repeated expansion and an unfinished event',async({pag
   await habit.check();
   await page.locator('#v77TodayPriorities [data-task-check="lab"]').check();
   await page.setViewportSize(wide);
-  await page.locator('#duoAction').click();
+  await page.locator('#addWeekEvent').click();
   await page.locator('#v87EventName').fill('Meeting draft');
   await page.setViewportSize(folded);
   await expect(page.locator('#v87EventName')).toHaveValue('Meeting draft');
@@ -141,4 +143,37 @@ test('offline edits survive a fold, cached launch and reconnect exactly once',as
     await expect(page.locator('#bpQuickAdd')).toBeVisible();
     expect(await page.evaluate(()=>state.tasks.filter(t=>t.id==='offline-duo').map(t=>t.done))).toEqual([true]);
   }
+});
+
+test('Plan shows only the selected section across a fold',async({page})=>{
+  await page.setViewportSize(wide);
+  await page.locator('[data-tab=myplan]').click();
+  for(const name of ['tasks','habits']){
+    await page.locator('[data-plan-tab="'+name+'"]').click();
+    for(const size of [wide,folded,wide]){
+      await page.setViewportSize(size);
+      await expect(page.locator('#'+name)).toBeVisible();
+      await expect(page.locator('#'+(name==='tasks'?'habits':'tasks'))).toBeHidden();
+    }
+  }
+});
+
+test('side dock and weekly close respect system insets',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addStyleTag({content:':root[data-duo]{--duo-safe-top:54px;--duo-safe-right:24px}'});
+  await page.setViewportSize(wide);
+  await expect(page.locator('#week')).toBeVisible();
+  await expect.poll(()=>page.locator('.bottom-nav').evaluate(el=>innerWidth-el.getBoundingClientRect().right)).toBe(24);
+  await page.locator('#wbWeekLaunch').click();
+  const close=page.locator('[data-wb-close]');
+  for(const size of [wide,folded,portrait,{width:740,height:500}]){
+    await page.setViewportSize(size);
+    await expect(close).toBeVisible();
+    const box=await close.boundingBox();
+    expect(box.y).toBeGreaterThanOrEqual(54);
+    expect(box.x+box.width).toBeLessThanOrEqual(size.width-24);
+    await close.click({trial:true});
+  }
+  await close.click();
+  await expect(page.locator('.wb-sheet')).toBeHidden();
 });
