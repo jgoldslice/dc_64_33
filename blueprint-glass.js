@@ -209,7 +209,19 @@ function startDuo() {
   picker.id = 'duoView';
   picker.setAttribute('aria-label','Planner view for this window size');
   picker.innerHTML = '<option value="auto">Auto</option><option value="today">Today</option><option value="week">Week</option>';
-  document.querySelector('.app-header').append(picker);
+  const field = document.createElement('label');
+  field.className = 'duo-view-setting';
+  const caption = document.createElement('span');
+  field.append(caption,picker);
+  document.getElementById('duoLabels').before(field);
+
+  const palette = document.getElementById('paletteLauncher');
+  const name = document.createElement('span');
+  name.textContent = 'Customize';
+  palette.append(name);
+  palette.setAttribute('aria-label','Customize');
+  palette.title = 'Customize';
+  nav.append(palette);
 
   const labels = document.getElementById('duoLabels');
   labels.hidden = false;
@@ -271,13 +283,16 @@ function startDuo() {
       document.activeElement.matches('input,textarea,[contenteditable="true"]');
     if (!pending && active() !== target()) tab(target());
   }
-  picker.onchange = () => { remember(viewKey(),picker.value); adapt(); };
+  picker.onchange = () => { remember(viewKey(),picker.value); refresh(); };
   let lastContext;
   function refresh() {
     const context = [active(),target(),document.getElementById('projectWorkspace').hidden].join('/');
     if (context === lastContext) return;
     lastContext = context;
-    picker.hidden = !planner();
+    // Done and the palette toggle return to the configured planner view.
+    // Preserve the return path to Plan or a project when editing settings there.
+    if (active()==='customize' && ['today','week'].includes(lastMainTab))
+      lastMainTab = target();
     if (!planner()) pending = false;
     const current = planner()?active():target();
     for (const name of ['today','week']) {
@@ -335,6 +350,7 @@ function startDuo() {
     root.dataset.duo = mode;
     updateDay();
     root.classList.add('bp-glass-tabs');
+    caption.textContent = expanded.matches ? 'Expanded planner view' : 'Compact planner view';
     const saved = read(viewKey());
     picker.value = ['today','week'].includes(saved)?saved:'auto';
     document.dispatchEvent(new Event('blueprint-layout'));
