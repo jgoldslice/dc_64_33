@@ -240,6 +240,7 @@ test('project name and library fields follow the keyboard and the workspace uses
   await page.setViewportSize(wide);
   await expect(page.locator('#projectHome')).toBeHidden();
   await expect(page.locator('#v814ProjectSelect')).toBeVisible();
+  await expect(page.locator('#projectTitle')).toHaveCSS('position','absolute');
   await expect.poll(()=>page.evaluate(()=>document.querySelector('#projectWorkspace').clientWidth /
     document.querySelector('#brainstorm').clientWidth)).toBeGreaterThan(.95);
   await page.locator('[data-v919-capture-open]:visible').first().click();

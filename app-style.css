@@ -383,7 +383,7 @@
 :root[data-theme=dark][data-landscape=solar]{--world:url(world-lunar.webp)}
 #bpCardGlass{margin-top:10px}
 #bpCardGlass summary{line-height:44px;font-weight:700;cursor:pointer}
-#bpCardGlass .bp-style-fields{gap:8px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--surface) 86%,transparent)}
+#bpCardGlass .bp-style-fields{gap:8px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--surface) 18%,transparent)}
 #bpCardGlass :is(small,.segmented){grid-column:1/-1}
 #bpCardGlass .segmented{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 #bpCardGlass :is(input,button){min-height:44px;padding-inline:2px}
@@ -412,23 +412,29 @@
   background:url(world-lunar.webp) center 22%/cover
 }
 :root[data-theme=dark] #bpEnvironments button[data-environment=solar] svg>*{display:none}
-@media (not (prefers-reduced-transparency:reduce)) and (forced-colors:none){
-  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
-    :root[data-world-art] :is(#today,#week,#myplan,#brainstorm,#customize)
-    :is(.card,.v951-project-pulse,.v951-project-connections,.day-card,.wb-block):not(.card *):not(:has(dialog,[aria-modal=true],#projectNotes)){
-      background:linear-gradient(145deg,var(--bp-sheen,#ffffff10),transparent 46%),color-mix(in srgb,var(--surface) var(--bp-card-opacity,55%),transparent);
-      border-color:var(--bp-rim,color-mix(in srgb,white 34%,var(--line)));
-      box-shadow:inset 0 1px 1px var(--bp-highlight,#ffffff38),0 5px 18px #0616321a;
-      -webkit-backdrop-filter:blur(var(--bp-card-blur,12px)) saturate(120%);
-      backdrop-filter:blur(var(--bp-card-blur,12px)) saturate(120%)
-    }
-  }
+/* The dock and cards share the same positive accessibility check.
+   Opacity works independently of blur and forced-colors feature support. */
+:root[data-world-art]:not([data-solid-cards]) :is(#today,#week,#myplan,#brainstorm,#customize)
+:is(.card,.v951-project-pulse,.v951-project-connections,.wb-block):not(.card *):not(:has(dialog,[aria-modal=true],#projectNotes)){
+  background:color-mix(in srgb,var(--surface) var(--bp-card-opacity,55%),transparent);
+  background-image:linear-gradient(145deg,var(--bp-sheen,#ffffff10),transparent 46%);
+  border-color:var(--bp-rim,color-mix(in srgb,white 34%,var(--line)));
+  box-shadow:inset 0 1px 1px var(--bp-highlight,#ffffff38),0 5px 18px #0616321a;
+  -webkit-backdrop-filter:blur(var(--bp-card-blur,12px)) saturate(120%);
+  backdrop-filter:blur(var(--bp-card-blur,12px)) saturate(120%)
+}
+/* Let the calendar's single backdrop show through its nested days. */
+:root[data-world-art]:not([data-solid-cards]) #week #weekGrid .day-card{
+  background:transparent
+}
+:root[data-world-art]:not([data-solid-cards]) #week #weekGrid :is(.day-card,.weekend-half).today{
+  background:color-mix(in srgb,var(--primary) 14%,transparent)
 }
 @media(prefers-reduced-transparency:reduce){#bpWorld{display:none}}
 :root[data-world-art] .shell>.app-header .brand-home{color:white!important;text-shadow:0 1px 4px #001e28}
 :root[data-world-art][data-landscape] #today .v99-today-heading{background:linear-gradient(90deg,#052e32b8,transparent 45%,#052e32b8);box-shadow:none}
 :root[data-world-motion] #today #bpHorizon{display:none}
-:root[data-world-art] :is(#customize,#brainstorm)>.view-header{background:var(--surface);border-radius:20px 7px;padding-inline:10px}
+:root[data-world-art] #brainstorm>.view-header{background:var(--surface);border-radius:20px 7px;padding-inline:10px}
 :root[data-landscape=forest] :is(.wb-block,.v951-project-pulse,.v919-summary-card,#week .day-card){border-radius:19px 6px}
 :root[data-landscape=forest] #bpTodayArc{stroke-linecap:round;stroke-dasharray:100;stroke:#ffdf86}
 :root[data-landscape=forest] #today .habit-today:has(:checked){box-shadow:inset 3px 0 var(--primary-ui)}
@@ -443,7 +449,19 @@
 @keyframes bp-glints{to{transform:translateY(-7px)}}
 @media(forced-colors:active){#bpWorld{display:none}}
 :root[data-world-art] #weekTitle{color:white;text-shadow:0 1px 4px #001b26}
-:root[data-world-art] #week .week-controls{background:var(--surface);border-radius:15px}
+#customize>.view-header,#week .week-controls{background:transparent;box-shadow:none}
+:root[data-world-art] #customize #closeCustomize,
+:root[data-world-art] #week .week-controls :is(#prevWeek,#nextWeek,#wbWeekLaunch),
+:root[data-world-art] #week .v94-week-tools .v94-week-arrow{
+  background:transparent;border-color:transparent;box-shadow:none;
+  color:white;text-shadow:0 1px 3px #251701,0 0 6px #251701b3;min-height:44px;min-width:44px
+}
+:root[data-world-art] #week .v94-week-tools .v94-week-arrow{
+  color:var(--primary-ui);text-shadow:none
+}
+:root[data-solid-cards][data-world-art] :is(#week .week-controls button,#customize #closeCustomize,#weekTitle){
+  color:var(--ink);text-shadow:none
+}
 :root[data-world-art] :is(.v6-project-head,.plan-tabs){background:var(--surface);border-radius:16px}
 :root[data-world-art] .app-header #paletteLauncher{background:var(--surface);border-radius:15px}
 :root[data-landscape=forest] .bp-check-burst.is-habit::before{
@@ -462,8 +480,10 @@
 :root[data-world-art] .bottom-nav{box-shadow:0 6px 22px #082f2e22,inset 0 1px 1px #fff9}
 :root[data-world-art][data-landscape=forest] .bottom-nav #bpQuickAdd::after{content:"";position:absolute;right:3px;top:2px;width:12px;height:15px;background:var(--bp-sprig) center/contain no-repeat;pointer-events:none}
 :root[data-world-art] .bottom-nav #bpQuickAdd{position:relative}
-:root[data-world-art] #projectWorkspace #projectTitle{
-  background:var(--surface);border-radius:6px 15px;width:fit-content;max-width:100%;padding-inline:10px
+/* The picker already names the project. Retain the heading for screen readers. */
+#projectWorkspace:has(#v814ProjectSelect option) #projectTitle{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
+  margin:0;padding:0;white-space:nowrap
 }
 :root[data-world-art] #projectWorkspace #backProjects{background:var(--surface);border-radius:14px}
 #bpWorldSettings select{border:1px solid var(--line);border-radius:14px;padding-inline:12px}

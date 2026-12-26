@@ -136,6 +136,31 @@
       document.querySelector('.app-header').prepend(palette);
     }
 
+    // The bottom bar and side dock have independent label preferences.
+    const tabLabels=document.createElement('button');
+    tabLabels.id='bpTabLabels';
+    tabLabels.type='button';
+    tabLabels.className='bp-switch';
+    tabLabels.setAttribute('role','switch');
+    tabLabels.textContent='Show tab bar labels';
+    document.getElementById('duoLabels').before(tabLabels);
+    const labelKey='blueprint-tab-labels';
+    for(const tab of document.querySelectorAll('.bottom-nav [data-tab]')){
+      if(!tab.hasAttribute('aria-label'))tab.setAttribute('aria-label',tab.textContent.trim());
+    }
+    function showLabels(show){
+      root.toggleAttribute('data-icons-only',!show);
+      tabLabels.setAttribute('aria-checked',String(show));
+    }
+    let visible=true;
+    try{visible=localStorage.getItem(labelKey)!=='false'}catch{}
+    showLabels(visible);
+    tabLabels.onclick=()=>{
+      const show=root.hasAttribute('data-icons-only');
+      showLabels(show);
+      try{localStorage.setItem(labelKey,String(show))}catch{}
+    };
+
     const slider = document.getElementById('bpGlassOpacity');
     const valueLabel = document.getElementById('bpGlassOpacityValue');
     const notice = document.getElementById('bpGlassOpacityNotice');
@@ -148,6 +173,7 @@
     }
 
     function updateControl() {
+      root.toggleAttribute('data-solid-cards',solid.matches);
       slider.disabled = solid.matches;
       notice.hidden = !solid.matches;
       if (solid.matches) slider.setAttribute('aria-describedby', notice.id);
