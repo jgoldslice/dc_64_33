@@ -367,7 +367,6 @@
 #week #wbWeekLaunch [data-wb-launch-label]{min-width:0;font-size:inherit}
 #week #wbWeekLaunch{flex-shrink:0}
 @media(max-width:380px){
-  #week .week-controls #weekLabel{min-width:0;flex:1}
 }
 
 /* Forest uses the existing masthead footprint, even on the Week spread. */

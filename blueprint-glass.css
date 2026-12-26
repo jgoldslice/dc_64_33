@@ -221,7 +221,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 .bp-ipad-workspace #today.view.active, .bp-ipad-workspace #week.view.active { display:flex; flex-direction:column; justify-content:flex-start }
 .bp-ipad-workspace #today .view-header, .bp-ipad-workspace #week .week-top { flex:none; margin-block:0 6px }
 .bp-ipad-workspace #week .week-top h1 { font-size:clamp(18px,2vw,28px); margin:0 }
-.bp-ipad-workspace #weekLabel { display:none }
 .bp-ipad-workspace #today > .stack.v917-today-grid, .bp-ipad-workspace #week > .week-layout {
   flex:1; min-height:0; align-content:start;
 }
@@ -337,7 +336,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 /* Window classes apply to touch workspaces outside the dedicated iPad shell. */
 :root[data-duo] .bottom-nav > [hidden],
 :root[data-duo] #duoView[hidden],
-:root[data-duo]:not([data-duo=rail]) :is(#duoAction,#duoLabels),
 :root[data-duo] body.v928-notes-focus .bottom-nav {
   display:none!important;
 }
@@ -353,14 +351,18 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   background:var(--wash); color:var(--primary-ui); border-radius:50%; order:5;
 }
 :root[data-duo] .bottom-nav #bpQuickAdd .bp-quick-label {display:none}
+:root[data-duo] {
+  --duo-safe-top:env(safe-area-inset-top,0px);
+  --duo-safe-right:env(safe-area-inset-right,0px);
+}
 :root[data-duo=rail] {
   --dock-width:62px;
-  --dock-edge:max(10px,env(safe-area-inset-right));
+  --dock-edge:max(4px,var(--duo-safe-right));
 }
 :root[data-duo=rail][data-duo-labels] {--dock-width:112px}
 :root[data-duo=rail] body .shell {
   margin:0; width:auto; max-width:none;
-  padding:calc(env(safe-area-inset-top) + 12px) calc(var(--dock-edge) + var(--dock-width) + 14px)
+  padding:calc(env(safe-area-inset-top) + 12px) calc(var(--dock-edge) + var(--dock-width) + 8px)
     calc(env(safe-area-inset-bottom) + 18px) max(14px,env(safe-area-inset-left));
 }
 :root[data-duo=rail] .bottom-nav {
@@ -370,14 +372,11 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   max-height:calc(90dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   overflow:auto; overscroll-behavior:contain; z-index:6;
 }
-:root[data-duo=rail] body .bottom-nav > button:is([data-tab],#duoAction,#duoLabels) {
+:root[data-duo=rail] body .bottom-nav > button[data-tab] {
   flex:none; display:flex; flex-direction:column; justify-content:center;
   align-items:center; width:100%; min-height:48px; padding:5px 2px; gap:3px;
   border-radius:18px; font-size:.75rem; line-height:1.15; text-align:center;
 }
-:root[data-duo=rail] :is(#duoLabels,#duoAction) {background:transparent;color:var(--ink);border:0}
-:root[data-duo=rail] #duoLabels {order:-1}
-:root[data-duo=rail] #duoAction {order:4;background:var(--wash)}
 :root[data-duo=rail] .bottom-nav button:active {filter:brightness(.91)}
 :root[data-duo=rail]:not([data-duo-labels]) .bottom-nav > button span {display:none!important}
 :root[data-duo=rail][data-duo-labels] body .bottom-nav > button:not(#bpQuickAdd) span {display:block}
@@ -387,13 +386,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   align-items:start; gap:12px;
 }
 :root[data-duo=rail] #week .week-v4 > .card {min-width:0;overflow:auto}
-:root[data-duo=rail] #myplan.active:has(:is(#tasks,#habits).active) {
-  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px; align-items:start;
-}
-:root[data-duo=rail] #myplan .plan-tabs {grid-column:1/-1}
-:root[data-duo=rail] #myplan:has(:is(#tasks,#habits).active) :is(#tasks,#habits) {
-  display:block; min-width:0;
-}
 :root[data-duo=rail] #brainstorm.active:has(#projectWorkspace:not([hidden])):has(#projectNotes[hidden]) {
   display:grid;grid-template-columns:minmax(145px,24%) minmax(0,1fr);gap:12px;
 }
@@ -403,7 +395,12 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 }
 :root[data-duo=rail] #projectHome[hidden] :is(#projectGrid,.card-heading) {display:grid;grid-template-columns:1fr}
 :root[data-duo=rail] #projectWorkspace {min-width:0}
-:root[data-duo=rail] .wb-sheet {height:calc(100dvh - 24px)}
+:root[data-duo] .wb-back {
+  padding:var(--duo-safe-top) var(--duo-safe-right) 0 env(safe-area-inset-left,0px);
+  grid-template: minmax(0,1fr) / minmax(0,1fr);
+}
+:root[data-duo] .wb-sheet {height:min(840px,100%);max-height:100%}
+:root[data-duo] .wb-header {padding-top:12px}
 :root[data-duo=rail] .wb-header {padding:10px 16px}
 :root[data-duo=rail] .wb-task-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 :root[data-duo=rail] .wb-overview-sections {grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -434,7 +431,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
 .duo-day button {min-height:44px}
 :root[data-duo=rail] #projectNotes .v93-layout-tools {display:flex}
 
-:root[data-duo] .bottom-nav #duoLabels svg {fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:1.8}
 :root[data-duo=rail] .bottom-nav #bpQuickAdd .icon {stroke:currentColor!important}
 :root[data-duo=rail] #week .v4-week-calendar .card-heading {flex-wrap:wrap;gap:8px}
 :root[data-duo=rail] #week .week-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -448,7 +444,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   box-shadow:inset 0 1px 1px #fff5,0 2px 6px #0002;
 }
 :root[data-duo] .bottom-nav #bpQuickAdd.bp-quick-add .icon {stroke:currentColor!important}
-:root[data-duo=rail] .bottom-nav #duoAction[hidden] {display:none!important}
 :root[data-duo=rail] #week .day-card:not(.weekend) {min-height:100px;padding:10px}
 :root[data-duo=rail] #week :is(.bp-cal-due,.bp-cal-task) {
   display:grid;grid-template-columns:36px minmax(0,1fr);gap:0 4px;margin:3px 0;
