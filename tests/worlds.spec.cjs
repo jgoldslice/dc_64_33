@@ -95,3 +95,46 @@ test('art spans the viewport and glass leaves the scene when disabled',async({pa
   await expect(scene).toBeHidden();
   expect(await blur()).toBe('none');
 });
+
+test('glass controls preview, persist and keep tab opacity independent',async({page})=>{
+  await page.goto('/');
+  await expect(page.locator('#openingOverlay')).toBeHidden();
+  await page.evaluate(()=>tab('customize'));
+  await page.locator('[data-environment=solar]').click();
+  const panel=page.locator('#bpCardGlass');
+  await panel.locator('summary').click();
+  const bar=page.locator('#bpGlassOpacity');
+  const original=await bar.inputValue();
+  const card=page.locator('#bpAppStylePanel');
+  const opacity=panel.getByRole('slider',{name:'Card opacity'});
+  await expect(opacity).toHaveValue('55');
+  const frosted=await card.evaluate(el=>getComputedStyle(el).backgroundColor);
+  await panel.getByRole('button',{name:'Clear',exact:true}).click();
+  await expect(opacity).toHaveValue('30');
+  expect(await card.evaluate(el=>getComputedStyle(el).backgroundColor)).not.toEqual(frosted);
+  await panel.getByRole('button',{name:'Solid'}).click();
+  await expect(opacity).toHaveValue('100');
+  await panel.getByRole('button',{name:'Frosted'}).click();
+  await expect(card).toHaveCSS('background-color',frosted);
+  await opacity.press('ArrowLeft');
+  await panel.getByRole('slider',{name:'Background blur'}).press('Home');
+  await panel.getByRole('slider',{name:'Environment brightness'}).press('End');
+  await panel.getByRole('switch').click();
+  await expect(card).toHaveCSS('border-top-color','rgba(0, 0, 0, 0)');
+  await expect(page.locator('#bpWorld')).toHaveCSS('filter','brightness(1)');
+  await expect(bar).toHaveValue(original);
+  await page.reload();
+  await expect(page.locator('#bp-glass-opacity')).toHaveValue('54');
+  await expect(page.locator('#bp-glass-blur')).toHaveValue('0');
+  await expect(page.locator('#bp-glass-brightness')).toHaveValue('100');
+  await expect(page.locator('#bpCardEdges')).toHaveAttribute('aria-checked','false');
+  await expect(bar).toHaveValue(original);
+});
+
+test('invalid glass preferences use safe defaults',async({page})=>{
+  await page.addInitScript(()=>localStorage.setItem('blueprint-card-glass','{"opacity":0,"brightness":200,"blur":"bad"}'));
+  await page.goto('/');
+  await expect(page.locator('#bp-glass-opacity')).toHaveValue('55');
+  await expect(page.locator('#bp-glass-brightness')).toHaveValue('85');
+  await expect(page.locator('#bp-glass-blur')).toHaveValue('12');
+});

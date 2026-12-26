@@ -381,18 +381,32 @@
 :root[data-landscape=solar]{--world:url(world-solar.webp)}
 :root[data-theme=dark][data-landscape=forest]{--world:url(world-forest.webp)}
 :root[data-theme=dark][data-landscape=solar]{--world:url(world-lunar.webp)}
+#bpCardGlass{margin-top:10px}
+#bpCardGlass summary{line-height:44px;font-weight:700;cursor:pointer}
+#bpCardGlass .bp-style-fields{gap:8px;padding:10px;border-radius:14px;background:color-mix(in srgb,var(--surface) 86%,transparent)}
+#bpCardGlass :is(small,.segmented){grid-column:1/-1}
+#bpCardGlass .segmented{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#bpCardGlass :is(input,button){min-height:44px;padding-inline:2px}
+#bpCardGlass output{font-variant-numeric:tabular-nums}
+:root[data-world-art] .bp-glass-hint,.bp-glass-reduced{display:none}
+@media (prefers-reduced-transparency:reduce),(forced-colors:active){
+  #bpCardGlass .bp-glass-reduced{display:block}
+  #bpCardGlass .bp-style-fields{background:var(--surface)}
+}
+:root[data-glass-flat]{--bp-rim:transparent;--bp-sheen:transparent;--bp-highlight:transparent}
 #bpWorld{
+  filter:brightness(var(--bp-card-brightness,85%));
   contain:strict;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
   background:var(--bg) var(--world) center top/cover no-repeat
 }
 #bpWorld svg{display:block;width:100%;height:100%}
 #bpWorld::after{
   content:"";position:absolute;inset:0;
-  background:linear-gradient(var(--phase,transparent),transparent 54%),color-mix(in srgb,var(--bg) 27%,transparent)
+  background:linear-gradient(var(--phase,transparent),transparent 54%),color-mix(in srgb,var(--bg) 12%,transparent)
 }
 #bpWorld[data-phase=night]{--phase:#15246630}
 #bpWorld:is([data-phase=dawn],[data-phase=golden],[data-phase=evening]){--phase:#fa812431}
-:root[data-theme=dark] #bpWorld::after{background-color:#050c2261}
+:root[data-theme=dark] #bpWorld::after{background-color:#050c2226}
 :root[data-theme=dark] #bpEnvironments button[data-environment=solar]{background:#151b39}
 :root[data-theme=dark] #bpEnvironments button[data-environment=solar] svg{
   background:url(world-lunar.webp) center 22%/cover
@@ -402,11 +416,11 @@
   @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
     :root[data-world-art] :is(#today,#week,#myplan,#brainstorm,#customize)
     :is(.card,.v951-project-pulse,.v951-project-connections,.day-card,.wb-block):not(.card *):not(:has(dialog,[aria-modal=true],#projectNotes)){
-      background:linear-gradient(145deg,#ffffff10,transparent 46%),color-mix(in srgb,var(--surface) 81%,transparent);
-      border-color:color-mix(in srgb,white 34%,var(--line));
-      box-shadow:inset 0 1px 1px #ffffff38,0 5px 18px #0616321a;
-      -webkit-backdrop-filter:blur(12px) saturate(120%);
-      backdrop-filter:blur(12px) saturate(120%)
+      background:linear-gradient(145deg,var(--bp-sheen,#ffffff10),transparent 46%),color-mix(in srgb,var(--surface) var(--bp-card-opacity,55%),transparent);
+      border-color:var(--bp-rim,color-mix(in srgb,white 34%,var(--line)));
+      box-shadow:inset 0 1px 1px var(--bp-highlight,#ffffff38),0 5px 18px #0616321a;
+      -webkit-backdrop-filter:blur(var(--bp-card-blur,12px)) saturate(120%);
+      backdrop-filter:blur(var(--bp-card-blur,12px)) saturate(120%)
     }
   }
 }

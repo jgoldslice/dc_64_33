@@ -162,6 +162,77 @@
     button.innerHTML=landscape(id)+'<span>'+theme.label+'</span>';
     choices.append(button);
   }
+  // Device preferences like tab opacity. Never write planner state during a drag.
+  function setupCardGlass(){
+    const storageKey='blueprint-card-glass';
+    const panel=document.createElement('details');
+    panel.id='bpCardGlass';
+    panel.innerHTML=`<summary>Liquid Glass</summary>
+      <div class="bp-style-fields">
+        <small class="bp-glass-hint">Choose a landscape and turn on Show artwork to see glass cards.</small>
+        <small class="bp-glass-reduced">Your display settings keep cards opaque.</small>
+        <div class="segmented" role="group" aria-label="Card opacity presets">
+          <button type="button" data-opacity="30">Clear</button>
+          <button type="button" data-opacity="55">Frosted</button>
+          <button type="button" data-opacity="100">Solid</button>
+        </div>
+        <button type="button" id="bpCardEdges" class="bp-switch" role="switch" aria-checked="true">Glass edge highlights</button>
+        <small role="status" hidden>Changes apply here but could not be saved on this device.</small>
+      </div>`;
+    document.querySelector('#customize [data-appearance]').closest('.card').append(panel);
+    const edges=$id('bpCardEdges'),notice=panel.querySelector('[role=status]');
+    const presets=panel.querySelectorAll('[data-opacity]');
+    const sliders={};
+    let saved={};
+    try{saved=JSON.parse(localStorage.getItem(storageKey))||{}}catch{}
+    edges.setAttribute('aria-checked',String(saved.edges!==false));
+    function preview(){
+      for(const [key,input] of Object.entries(sliders)){
+        const value=input.value+input.dataset.unit;
+        root.style.setProperty('--bp-card-'+key,value);
+        input.setAttribute('aria-valuetext',value);
+        input.parentElement.querySelector('output').value=value;
+      }
+      root.toggleAttribute('data-glass-flat',edges.getAttribute('aria-checked')==='false');
+      for(const button of presets){
+        const active=button.dataset.opacity===sliders.opacity.value;
+        button.classList.toggle('selected',active);
+        button.setAttribute('aria-pressed',String(active));
+      }
+    }
+    function persist(){
+      const prefs={edges:edges.getAttribute('aria-checked')==='true'};
+      for(const [key,input] of Object.entries(sliders))prefs[key]=input.valueAsNumber;
+      try{localStorage.setItem(storageKey,JSON.stringify(prefs));notice.hidden=true}
+      catch{notice.hidden=false}
+    }
+    for(const [key,label,min,max,initial,unit] of [
+      ['opacity','Card opacity',15,100,55,'%'],
+      ['blur','Background blur',0,30,12,'px'],
+      ['brightness','Environment brightness',25,100,85,'%']
+    ]){
+      const row=document.createElement('label');
+      row.className='bp-style-radius';
+      row.innerHTML=`<span>${label}<output aria-hidden="true" for="bp-glass-${key}"></output></span>
+        <input id="bp-glass-${key}" aria-label="${label}" type="range" min="${min}" max="${max}" data-unit="${unit}">`;
+      edges.before(row);
+      const input=sliders[key]=row.querySelector('input');
+      const value=saved[key];
+      input.value=Number.isInteger(value)&&value>=min&&value<=max?value:initial;
+      input.addEventListener('input',preview);
+      input.addEventListener('change',persist);
+    }
+    for(const button of presets)button.addEventListener('click',()=>{
+      sliders.opacity.value=button.dataset.opacity;
+      preview();persist();
+    });
+    edges.addEventListener('click',()=>{
+      edges.setAttribute('aria-checked',String(edges.getAttribute('aria-checked')!=='true'));
+      preview();persist();
+    });
+    preview();
+  }
+  setupCardGlass();
   const illustration=document.createElement('div');
   illustration.setAttribute('aria-hidden','true');
   illustration.id='bpHorizon';
