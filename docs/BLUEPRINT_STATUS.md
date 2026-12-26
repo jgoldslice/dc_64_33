@@ -1,5 +1,11 @@
 # Blueprint — Development Status
 
+## 2026-12-25 — Duo device feedback · PR #128
+
+- Branch `duo/device-layout-refinements` builds on Worlds #127 at `b2e4a9e24f62`. `2aa8d70774b5` moves Show side dock labels into Customize → Environment with the existing local preference, removes the contextual shortcut, keeps Quick Add, uses the right safe inset with a 4px minimum and protects the weekly close control. Week omits the event total on all sizes. Plan shows Tasks and Habits independently. Cache `canvas-v995-duo-dock`. No changes to sync, planner formats or native plugins.
+- Four legacy preview assertions expected the removed count. `8b24259f9d30e6207edd18439d6b02600d932dd6` checks the three calendar entries instead. [CI](https://github.com/jgoldslice/dc_64_33/actions/runs/51894904183) passed 86 Node, 501 browser and 53 additional WebKit tests with one skipped. Local Chromium binary unavailable. Disposable staging verified 83 assets with synthetic share and Firebase fixtures.
+- Native verification pending. From a full checkout with the branch fetched run `python3 scripts/stage-ios-web.py "$wrapper/www" --ref 8b24259f9d30e6207edd18439d6b02600d932dd6` against a verified wrapper copy. Run `./node_modules/.bin/cap copy ios` there, verify share hooks and Firebase configuration, then build App in ios/App/App.xcodeproj with existing signing and com.jgoldslice.canvas. Check status icon alignment and weekly close reach on the physical Duo across rotations. No merge, publication or installation.
+
 ## 2026-12-24 — Duo compatibility and motion review · PR #127
 
 - **Implemented.** Compared the Worlds branch with main `5c2b4724f2f0`. Commit `b3fab416dac6` updates `blueprint-glass.js` to keep full-size buttons during a 6 px, 180 ms dock transition. Still and Reduce Motion suppress that transition. A pointer press or Quick Add shortcut cancels it before menu placement. `sw.js` advances the shell cache to `canvas-v994-duo` with the same asset list. Rollback can restore the previous scripts with a fresh cache version. No changes to planner records, sync or backups.
