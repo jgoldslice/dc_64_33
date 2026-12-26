@@ -363,11 +363,8 @@
 :root[data-landscape]:not([data-landscape=blueprint]) #wbWeekLaunch :is(span,small){
   color:inherit
 }
-/* Only the event count needs a reserved width in the Week toolbar. */
 #week #wbWeekLaunch [data-wb-launch-label]{min-width:0;font-size:inherit}
 #week #wbWeekLaunch{flex-shrink:0}
-@media(max-width:380px){
-}
 
 /* Forest uses the existing masthead footprint, even on the Week spread. */
 #bpWorldSettings{margin-block:8px;border-top:1px solid var(--line)}
