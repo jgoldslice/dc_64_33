@@ -374,9 +374,43 @@
 #bpWorldSettings select{width:auto;min-height:44px;color:var(--ink);background:var(--surface)}
 #bpWorldSettings input{width:22px;height:22px;accent-color:var(--primary-ui)}
 :root[data-world-art] body{isolation:isolate}
-#bpWorld{contain:strict;position:absolute;inset:0 0 auto;z-index:-1;pointer-events:none;overflow:hidden;height:calc(176px + env(safe-area-inset-top));background:#123c39;mask-image:linear-gradient(black 91%,transparent)}
+/* One stationary scene behind all views. Keep the sun/moon in frame on wide screens. */
+:root[data-landscape=forest]{--world:url(world-woodland.webp)}
+:root[data-landscape=ocean]{--world:url(world-ocean.webp)}
+:root[data-landscape=mountain]{--world:url(world-mountain.webp)}
+:root[data-landscape=solar]{--world:url(world-solar.webp)}
+:root[data-theme=dark][data-landscape=forest]{--world:url(world-forest.webp)}
+:root[data-theme=dark][data-landscape=solar]{--world:url(world-lunar.webp)}
+#bpWorld{
+  contain:strict;position:fixed;inset:0;z-index:-1;pointer-events:none;overflow:hidden;
+  background:var(--bg) var(--world) center top/cover no-repeat
+}
 #bpWorld svg{display:block;width:100%;height:100%}
-#bpWorld::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#062f30e0,transparent 42%),linear-gradient(transparent 39%,#092d3077 84%,var(--bg))}
+#bpWorld::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(var(--phase,transparent),transparent 54%),color-mix(in srgb,var(--bg) 27%,transparent)
+}
+#bpWorld[data-phase=night]{--phase:#15246630}
+#bpWorld:is([data-phase=dawn],[data-phase=golden],[data-phase=evening]){--phase:#fa812431}
+:root[data-theme=dark] #bpWorld::after{background-color:#050c2261}
+:root[data-theme=dark] #bpEnvironments button[data-environment=solar]{background:#151b39}
+:root[data-theme=dark] #bpEnvironments button[data-environment=solar] svg{
+  background:url(world-lunar.webp) center 22%/cover
+}
+:root[data-theme=dark] #bpEnvironments button[data-environment=solar] svg>*{display:none}
+@media (not (prefers-reduced-transparency:reduce)) and (forced-colors:none){
+  @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+    :root[data-world-art] :is(#today,#week,#myplan,#brainstorm,#customize)
+    :is(.card,.v951-project-pulse,.v951-project-connections,.day-card,.wb-block):not(.card *):not(:has(dialog,[aria-modal=true],#projectNotes)){
+      background:linear-gradient(145deg,#ffffff10,transparent 46%),color-mix(in srgb,var(--surface) 81%,transparent);
+      border-color:color-mix(in srgb,white 34%,var(--line));
+      box-shadow:inset 0 1px 1px #ffffff38,0 5px 18px #0616321a;
+      -webkit-backdrop-filter:blur(12px) saturate(120%);
+      backdrop-filter:blur(12px) saturate(120%)
+    }
+  }
+}
+@media(prefers-reduced-transparency:reduce){#bpWorld{display:none}}
 :root[data-world-art] .shell>.app-header .brand-home{color:white!important;text-shadow:0 1px 4px #001e28}
 :root[data-world-art][data-landscape] #today .v99-today-heading{background:linear-gradient(90deg,#052e32b8,transparent 45%,#052e32b8);box-shadow:none}
 :root[data-world-motion] #today #bpHorizon{display:none}
@@ -424,10 +458,6 @@
 :root[data-landscape=ocean]{--shade:#032c4b;--route:#82f8ed;--corner:26px;--glass:#3189b5}
 :root[data-landscape=mountain]{--shade:#172841;--route:#ffd27c;--corner:6px;--glass:#475776}
 :root[data-landscape=solar]{--shade:#100f31;--route:#ffddab;--corner:17px;--glass:#765584}
-:root[data-world-art]:not([data-landscape=forest]) #bpWorld::after{
-  background:linear-gradient(90deg,color-mix(in srgb,var(--shade) 92%,transparent),transparent 44%),
-    linear-gradient(transparent 37%,color-mix(in srgb,var(--shade) 54%,transparent) 85%,var(--bg))
-}
 :root[data-world-art]:not([data-landscape=forest]) #today .v99-today-heading{
   background:linear-gradient(90deg,var(--shade) 6%,transparent 45% 53%,var(--shade) 94%);border-radius:var(--corner)
 }

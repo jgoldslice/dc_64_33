@@ -1,5 +1,11 @@
 # Blueprint — Development Status
 
+## 2026-12-25 — Full-screen worlds and Cosmos · PR #131
+
+- Branch `worlds/full-screen-glass` builds on #130. Commit `615d31d2aae19271441d066ebe3e51275f3da100` adds six offline WebP scenes, a single fixed scene with SVG reactions and frosted outer cards. Cosmos follows resolved appearance (sun in light, moon in dark, phone preference in System). Existing `solar` preference stays intact. Cache `canvas-v998-glass-worlds`.
+- [CI](https://github.com/jgoldslice/dc_64_33/actions/runs/51902080340) passed 86 Node, 508 browser and 53 additional WebKit tests with one skip. Includes tests for appearance changes, full-height scenes, artwork off and inherited simulated Duo clearance. Scratch iOS staging matched all six assets, app-style.js, app-style.css and sw.js byte for byte.
+- Pending review and physical Duo checks for status overlay, contrast, scroll performance and PencilKit. No deployment or device install. After approval, from the full checkout run `python3 scripts/stage-ios-web.py "$wrapper/www" --ref 615d31d2aae19271441d066ebe3e51275f3da100`, then `npx cap copy ios` in the Capacitor wrapper and run App in Xcode in place with existing signing and `com.jgoldslice.canvas`.
+
 ## 2026-12-25 — Folded Duo status clearance · PR #130
 
 - Stacked on #129 at `a56ebfdcbe46`. Branch `duo/folded-status-clearance`. `1a91cb4a1a64` narrows the compact Plan selector and adjusts top controls. `708881ca6fd9` removes redundant Brainstorm and Customize headings on Duo, retains date headings and protects project creation and nearby actions. Card widths, storage, native code and sync are unchanged. Cache `canvas-v997-folded-corner`.
