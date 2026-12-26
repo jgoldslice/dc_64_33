@@ -206,3 +206,69 @@ test('Duo reclaims the header and keeps Customize reachable below the status clu
     await expect(page.locator('#customize')).toBeHidden();
   }
 });
+
+async function keyboard(page,height,top=0){
+  await page.evaluate(({height,top})=>{
+    Object.defineProperties(window.visualViewport,{
+      height:{configurable:true,value:height},offsetTop:{configurable:true,value:top}
+    });
+    visualViewport.dispatchEvent(new Event('resize'));
+    visualViewport.dispatchEvent(new Event('scroll'));
+  },{height,top});
+}
+async function aboveKeyboard(locator,height,top=0){
+  await expect.poll(async()=>{
+    const r=await locator.boundingBox();
+    return !!r && r.y>=top-1 && r.y+r.height<=top+height+1;
+  }).toBe(true);
+}
+test('project name and library fields follow the keyboard and the workspace uses the project column',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.setViewportSize(wide);
+  await page.locator('[data-tab=brainstorm]').click();
+  await page.locator('#newProject').click();
+  const name=page.locator('#bpSheet input');
+  await name.fill('Design study');
+  await keyboard(page,270,22);
+  await aboveKeyboard(name,270,22);
+  await aboveKeyboard(page.locator('#bpSheet [type=submit]'),270,22);
+  await page.setViewportSize(folded);
+  await expect(name).toHaveValue('Design study');
+  await aboveKeyboard(name,270,22);
+  await submitSheet(page);
+  await keyboard(page,wide.height);
+  await page.setViewportSize(wide);
+  await expect(page.locator('#projectHome')).toBeHidden();
+  await expect(page.locator('#v814ProjectSelect')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>document.querySelector('#projectWorkspace').clientWidth /
+    document.querySelector('#brainstorm').clientWidth)).toBeGreaterThan(.95);
+  await page.locator('[data-v919-capture-open]:visible').first().click();
+  await page.locator('#v919CaptureName').focus();
+  await keyboard(page,280);
+  await aboveKeyboard(page.locator('#v919CaptureName'),280);
+  await keyboard(page,wide.height);
+  await page.locator('#v919CaptureCancel').click();
+  await page.locator('#backProjects').click();
+  await expect(page.locator('#projectHome')).toBeVisible();
+});
+test('Quick Add and Week event title fields stay above a simulated keyboard',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  for(const kind of ['task','habit','goal','event']){
+    await page.locator('#bpQuickAdd').click();
+    await page.locator('[data-bp-quick-kind="'+kind+'"]').click();
+    const title=page.locator('#modalFields [name=title]');
+    await title.fill('Keep my draft');
+    await keyboard(page,300,10);
+    await aboveKeyboard(title,300,10);
+    await aboveKeyboard(page.locator('#modalForm [type=submit]'),300,10);
+    await expect(title).toHaveValue('Keep my draft');
+    await keyboard(page,folded.height);
+    await page.locator('#cancelModal').click();
+  }
+  await page.setViewportSize(wide);
+  await page.locator('#addWeekEvent').click();
+  await page.locator('#v87EventName').focus();
+  await keyboard(page,280);
+  await aboveKeyboard(page.locator('#v87EventName'),280);
+  await aboveKeyboard(page.locator('#v87EventForm [type=submit]'),280);
+});

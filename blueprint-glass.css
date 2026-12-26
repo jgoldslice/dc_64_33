@@ -407,14 +407,6 @@ html.bp-ipad-workspace, .bp-ipad-workspace body { height:100%; overflow:hidden; 
   align-items:start; gap:12px;
 }
 :root[data-duo=rail] #week .week-v4 > .card {min-width:0;overflow:auto}
-:root[data-duo=rail] #brainstorm.active:has(#projectWorkspace:not([hidden])):has(#projectNotes[hidden]) {
-  display:grid;grid-template-columns:minmax(145px,24%) minmax(0,1fr);gap:12px;
-}
-:root[data-duo=rail] #brainstorm > :not(#projectHome,#projectWorkspace) {grid-column:1/-1}
-:root[data-duo=rail] #brainstorm.active:has(#projectWorkspace:not([hidden])):has(#projectNotes[hidden]) #projectHome[hidden] {
-  display:block!important; position:sticky; top:12px; align-self:start; max-height:85dvh; overflow:auto;
-}
-:root[data-duo=rail] #projectHome[hidden] :is(#projectGrid,.card-heading) {display:grid;grid-template-columns:1fr}
 :root[data-duo=rail] #projectWorkspace {min-width:0}
 :root[data-duo] .wb-back {
   padding:var(--duo-safe-top) var(--duo-safe-right) 0 env(safe-area-inset-left,0px);

@@ -26,3 +26,31 @@ body.v937-pencilkit-native #v76Editor.v928-focus-mode .v811-note-body {height:au
 #bpToast {position:fixed;z-index:10000;pointer-events:none;bottom:calc(env(safe-area-inset-bottom) + 72px);left:50%;transform:translateX(-50%);width:max-content;max-width:90vw;padding:8px 14px;border-radius:12px;background:var(--ink);color:var(--surface);font-size:.9rem}
 
 .v811-page-link {-webkit-touch-callout:none;user-select:none}
+
+/* Start touch entry near the upper third before the keyboard opens. */
+#bpSheet.bp-entry, #bpSheet[data-bp-viewport] {
+  --entry-gap:max(8px,env(safe-area-inset-top,0px));
+  --entry-height:var(--bp-visible-height,100dvh);
+  position:fixed; margin:0 auto; left:0!important; right:0; bottom:auto;
+  top:calc(var(--bp-visible-top,0px) + max(var(--entry-gap), (var(--entry-height) - 330px) / 3))!important;
+  max-height:calc(var(--entry-height) - max(var(--entry-gap), (var(--entry-height) - 330px) / 3) - 8px);
+  overflow-y:auto; overscroll-behavior:contain;
+}
+#bpSheet.bp-entry form {gap:10px;padding:14px}
+:is(.modal-back,.v87-event-back,.v919-capture-back,.wb-back)[data-bp-viewport] {
+  top:var(--bp-visible-top); bottom:auto; height:var(--bp-visible-height);
+  padding-block:max(6px,env(safe-area-inset-top,0px)) 6px;
+  grid-template-rows:minmax(0,1fr);
+}
+[data-bp-viewport] > :is(.modal,.v87-event-sheet,.v919-capture-sheet,.wb-sheet) {
+  min-height:0; max-height:100%; padding-block:8px; gap:8px;
+}
+[data-bp-viewport] > #v87EventForm {
+  grid-template-rows:auto minmax(0,1fr) auto; overflow:hidden;
+}
+[data-bp-viewport] #v87EventForm .v87-event-content {
+  overflow-y:auto; grid-auto-rows:max-content; align-content:start;
+}
+[data-bp-viewport] > .wb-sheet {padding:0;gap:0}
+[data-bp-viewport] .wb-header,[data-bp-viewport] .wb-footer {padding-block:4px}
+[data-bp-viewport] .wb-progress-nav {margin-top:2px}
