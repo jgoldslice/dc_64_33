@@ -1,5 +1,11 @@
 # Blueprint — Development Status
 
+## 2026-12-25 — Adjustable Liquid Glass · PR #132
+
+- Branch `worlds/glass-controls` on #131. Commit `b3bf9711211f4e0d56768714ab595ea0740ccc52` updates app-style.js, app-style.css, sw.js (canvas-v999-glass-controls) and tests/worlds.spec.cjs. Customize → Appearance → Liquid Glass provides 30/55/100% presets and live opacity (55% default), blur (12px), brightness (85%) and edge highlights. Preferences stay on device, independent of the tab bar slider. Select an illustrated environment with artwork enabled. System transparency protections still apply.
+- [CI](https://github.com/jgoldslice/dc_64_33/actions/runs/51905232955) passed 86 Node, 510 browser and 53 additional WebKit tests with one skip, including new preference persistence and invalid value coverage in the browser suite. Disposable iOS staging matched JS, CSS and service worker. No native install or deployment. Verify readability, scrolling and touch sliders on the physical Duo.
+- For a reviewed device build use the #131 procedure below with ref `b3bf9711211f4e0d56768714ab595ea0740ccc52` instead of the older Cosmos commit.
+
 ## 2026-12-25 — Full-screen worlds and Cosmos · PR #131
 
 - Branch `worlds/full-screen-glass` builds on #130. Commit `615d31d2aae19271441d066ebe3e51275f3da100` adds six offline WebP scenes, a single fixed scene with SVG reactions and frosted outer cards. Cosmos follows resolved appearance (sun in light, moon in dark, phone preference in System). Existing `solar` preference stays intact. Cache `canvas-v998-glass-worlds`.
